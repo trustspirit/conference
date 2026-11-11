@@ -38,7 +38,7 @@ export function useRecommendations() {
   return useQuery({
     queryKey: [
       ...(appUser?.role === 'bishop'
-        ? queryKeys.recommendations.byWard(appUser.ward)
+        ? [...queryKeys.recommendations.byWard(appUser.ward), appUser.stake]
         : appUser?.role === 'stake_president'
           ? queryKeys.recommendations.byStake(appUser.stake)
           : queryKeys.recommendations.all()),
@@ -47,8 +47,10 @@ export function useRecommendations() {
     queryFn: async () => {
       const constraints: QueryConstraint[] = [orderBy('createdAt', 'desc')]
       if (conferenceId) constraints.unshift(where('conferenceId', '==', conferenceId))
+      // Same scoping as useApplications: the filters must prove the query
+      // stays inside what the security rules let this leader read.
       if (appUser?.role === 'bishop') {
-        constraints.unshift(where('ward', '==', appUser.ward))
+        constraints.unshift(where('stake', '==', appUser.stake), where('ward', '==', appUser.ward))
       } else if (appUser?.role === 'stake_president') {
         constraints.unshift(where('stake', '==', appUser.stake))
       }

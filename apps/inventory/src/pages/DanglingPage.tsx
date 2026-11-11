@@ -26,13 +26,16 @@ export default function DanglingPage() {
   }, [projects, now])
 
   const danglingItems = useMemo(() => {
+    const projectsById = new Map(projects.map((p) => [p.id, p]))
     return allItems.filter((item) => {
-      const hasExpiredProject = item.projectIds.some((pid) => {
-        const proj = projects.find((p) => p.id === pid)
-        return proj && now > proj.endDate
+      if (item.projectIds.some((pid) => activeProjectIds.has(pid))) return false
+      // An item with no project at all, or pointing at a project that was deleted, is not
+      // reachable from any project view, so it has to surface here.
+      if (item.projectIds.length === 0) return true
+      return item.projectIds.some((pid) => {
+        const proj = projectsById.get(pid)
+        return !proj || now > proj.endDate
       })
-      const hasActiveProject = item.projectIds.some((pid) => activeProjectIds.has(pid))
-      return hasExpiredProject && !hasActiveProject
     })
   }, [allItems, projects, activeProjectIds, now])
 
@@ -58,7 +61,8 @@ export default function DanglingPage() {
             delete next[item.id]
             return next
           })
-        }
+        },
+        onError: () => toast({ variant: 'danger', message: t('items.moveFailed') })
       }
     )
   }
@@ -113,7 +117,7 @@ export default function DanglingPage() {
                     <div className="flex flex-wrap gap-1">
                       {item.projectIds.map((pid) => {
                         const proj = projects.find((p) => p.id === pid)
-                        const isExpired = proj && now > proj.endDate
+                        const isExpired = !proj || now > proj.endDate
                         return (
                           <span
                             key={pid}
@@ -121,7 +125,7 @@ export default function DanglingPage() {
                               isExpired ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-600'
                             }`}
                           >
-                            {proj?.name || pid.slice(0, 6)}
+                            {proj?.name || `${t('dangling.deletedProject')} (${pid.slice(0, 6)})`}
                           </span>
                         )
                       })}

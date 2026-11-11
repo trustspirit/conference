@@ -5,11 +5,16 @@ interface ExportOptions {
   filename?: string
 }
 
-const escapeCSVValue = (value: string | number | boolean | null | undefined): string => {
+export const escapeCSVValue = (value: string | number | boolean | null | undefined): string => {
   if (value === null || value === undefined) return ''
-  const stringValue = String(value)
-  // Escape quotes and wrap in quotes if contains comma, quote, or newline
-  if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
+  let stringValue = String(value)
+  // Spreadsheet apps run text cells starting with these characters as formulas. A leading
+  // apostrophe makes them plain text. Real numbers are left alone so they stay numeric.
+  if (typeof value === 'string' && /^[=+\-@\t\r]/.test(stringValue)) {
+    stringValue = `'${stringValue}`
+  }
+  // Escape quotes and wrap in quotes if contains comma, quote, or line break
+  if (/[",\n\r]/.test(stringValue)) {
     return `"${stringValue.replace(/"/g, '""')}"`
   }
   return stringValue

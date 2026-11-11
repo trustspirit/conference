@@ -11,6 +11,7 @@ import {
 import type { CreateScheduleData, UpdateScheduleData } from '../services/firebase'
 import { addToastAtom } from './toastStore'
 import { getErrorMessage } from '../utils/errorMessage'
+import i18n from '../i18n'
 
 // Schedule events state
 export const schedulesAtom = atom<ScheduleEvent[]>([])
@@ -106,10 +107,23 @@ export const setupScheduleListenerAtom = atom(null, (_get, set) => {
   if (unsubscribeSchedules) return // Already subscribed
 
   try {
-    unsubscribeSchedules = subscribeToSchedules((data) => {
-      set(schedulesAtom, data)
-      set(isLoadingSchedulesAtom, false)
-    })
+    unsubscribeSchedules = subscribeToSchedules(
+      (data) => {
+        set(schedulesAtom, data)
+        set(isLoadingSchedulesAtom, false)
+      },
+      (error) => {
+        console.error('Schedule listener error:', error)
+        set(isLoadingSchedulesAtom, false)
+        // A dead listener must not block a later re-subscribe
+        unsubscribeSchedules = null
+        set(addToastAtom, {
+          message: getErrorMessage(error, i18n.t('toast.realtimeDisconnected')),
+          type: 'error',
+          duration: 8000
+        })
+      }
+    )
   } catch (error) {
     console.error('Error setting up schedule listener:', error)
   }

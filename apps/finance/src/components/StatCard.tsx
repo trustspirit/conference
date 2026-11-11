@@ -3,7 +3,7 @@ export default function StatCard({
   value,
   color = 'gray',
   icon,
-  sub,
+  sub
 }: {
   label: string
   value: string

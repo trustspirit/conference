@@ -1,22 +1,20 @@
 import * as admin from 'firebase-admin'
 
-// Aggregates dashboard statistics for a project. Shared by getDashboardStats and the
-// pre-purge summary snapshot so both always report identical numbers.
-export async function computeProjectStats(
-  db: admin.firestore.Firestore,
-  projectId: string,
-  projectData: admin.firestore.DocumentData
+// 금액/추이 집계에서 빼는 상태. 반려·취소된 신청서는 지출이 아니고, 반려 후 재제출하면
+// 원본과 재제출본이 함께 남기 때문에 포함하면 같은 지출이 두 번 잡힌다.
+const EXCLUDED_FROM_AMOUNTS = new Set(['rejected', 'force_rejected', 'cancelled'])
+
+interface StatsItem {
+  budgetCode: number
+  amount: number
+  currency?: string
+}
+
+/** Pure aggregation over request docs — the Firestore read lives in computeProjectStats. */
+export function aggregateProjectStats(
+  requests: admin.firestore.DocumentData[],
+  usdToKrwRate: number
 ) {
-  const usdToKrwRate =
-    (projectData.usdToKrwRate as number | undefined) ??
-    (projectData.opsBudget?.usdToKrwRate as number | undefined) ?? 0
-
-  const snap = await db
-    .collection('requests')
-    .where('projectId', '==', projectId)
-    .select('status', 'totalAmount', 'totalAmountUsd', 'committee', 'items', 'date', 'createdAt')
-    .get()
-
   let total = 0
   let pending = 0
   let reviewed = 0
@@ -24,7 +22,6 @@ export async function computeProjectStats(
   let settled = 0
   let rejected = 0
   let totalAmount = 0
-  let approvedAmount = 0
   let approvedOnlyAmount = 0
   let settledAmount = 0
   let pendingAmount = 0
@@ -36,29 +33,39 @@ export async function computeProjectStats(
   const dailyTrend: Record<string, number> = {}
   const dailyCount: Record<string, number> = {}
 
-  snap.forEach((doc) => {
-    const d = doc.data()
+  for (const d of requests) {
     const status = d.status as string
-    // When project.opsBudget.usdToKrwRate is set, USD items are converted to KRW and
-    // included in all aggregations. When unset (or 0), USD items contribute 0.
+    // When usdToKrwRate is set, USD amounts are converted to KRW and included in all
+    // aggregations. When unset (or 0), USD amounts contribute 0.
     const amount = (d.totalAmount as number) || 0
     const amountUsd = (d.totalAmountUsd as number) || 0
     const effectiveAmount = amount + (usdToKrwRate > 0 ? Math.round(amountUsd * usdToKrwRate) : 0)
     const committee = (d.committee as string) || 'operations'
-    const items = (d.items as { budgetCode: number; amount: number; currency?: string }[]) || []
+    const items = (d.items as StatsItem[]) || []
     const date = (d.date as string) || ''
 
     total++
+
+    if (status === 'pending') {
+      pending++
+      pendingAmount += effectiveAmount
+    } else if (status === 'reviewed') {
+      reviewed++
+      reviewedAmount += effectiveAmount
+    } else if (status === 'approved') {
+      approvedOnly++
+      approvedOnlyAmount += effectiveAmount
+    } else if (status === 'settled') {
+      settled++
+      settledAmount += effectiveAmount
+    } else if (status === 'rejected' || status === 'force_rejected') {
+      rejected++
+    }
+
+    if (EXCLUDED_FROM_AMOUNTS.has(status)) continue
+
     totalAmount += effectiveAmount
-
-    if (status === 'pending') { pending++; pendingAmount += effectiveAmount }
-    else if (status === 'reviewed') { reviewed++; reviewedAmount += effectiveAmount }
-    else if (status === 'approved') { approvedOnly++; approvedOnlyAmount += effectiveAmount }
-    else if (status === 'settled') { settled++; settledAmount += effectiveAmount }
-    else if (status === 'rejected' || status === 'force_rejected') { rejected++ }
-
     const isApproved = status === 'approved' || status === 'settled'
-    approvedAmount = approvedOnlyAmount + settledAmount
 
     if (!byCommittee[committee]) byCommittee[committee] = { count: 0, amount: 0, approvedAmount: 0 }
     byCommittee[committee].count++
@@ -69,12 +76,12 @@ export async function computeProjectStats(
       const code = item.budgetCode
       if (!byBudgetCode[code]) byBudgetCode[code] = { count: 0, amount: 0, approvedAmount: 0 }
       byBudgetCode[code].count++
-      // When project.opsBudget.usdToKrwRate is set, USD items are converted to KRW and
-      // included in all aggregations. When unset (or 0), USD items contribute 0.
       const itemCurrency = item.currency || 'KRW'
       const itemEffectiveKrw =
         itemCurrency === 'USD'
-          ? (usdToKrwRate > 0 ? Math.round(item.amount * usdToKrwRate) : 0)
+          ? usdToKrwRate > 0
+            ? Math.round(item.amount * usdToKrwRate)
+            : 0
           : item.amount
       byBudgetCode[code].amount += itemEffectiveKrw
       if (isApproved) byBudgetCode[code].approvedAmount += itemEffectiveKrw
@@ -87,7 +94,7 @@ export async function computeProjectStats(
       dailyCount[date] = (dailyCount[date] || 0) + 1
       monthlyCount[month] = (monthlyCount[month] || 0) + 1
     }
-  })
+  }
 
   return {
     total,
@@ -97,7 +104,7 @@ export async function computeProjectStats(
     settled,
     rejected,
     totalAmount,
-    approvedAmount,
+    approvedAmount: approvedOnlyAmount + settledAmount,
     approvedOnlyAmount,
     settledAmount,
     pendingAmount,
@@ -110,6 +117,30 @@ export async function computeProjectStats(
     dailyCount,
     usdToKrwRate
   }
+}
+
+// Aggregates dashboard statistics for a project. Shared by getDashboardStats and the
+// pre-purge summary snapshot so both always report identical numbers.
+export async function computeProjectStats(
+  db: admin.firestore.Firestore,
+  projectId: string,
+  projectData: admin.firestore.DocumentData
+) {
+  const usdToKrwRate =
+    (projectData.usdToKrwRate as number | undefined) ??
+    (projectData.opsBudget?.usdToKrwRate as number | undefined) ??
+    0
+
+  const snap = await db
+    .collection('requests')
+    .where('projectId', '==', projectId)
+    .select('status', 'totalAmount', 'totalAmountUsd', 'committee', 'items', 'date', 'createdAt')
+    .get()
+
+  return aggregateProjectStats(
+    snap.docs.map((doc) => doc.data()),
+    usdToKrwRate
+  )
 }
 
 // 리포트에 보존할 항목 상세에 포함되는 상태 (프론트 BUDGET_COUNTED_STATUSES와 동일).
@@ -210,4 +241,3 @@ export async function archiveProjectSummary(
     await ref.set({ ...summary, items: [], itemsTruncated: true })
   }
 }
-

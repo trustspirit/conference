@@ -37,7 +37,10 @@
       "invalidToken": "Invalid or missing access token.",
       "invalidCode": "Invalid personal code.",
       "failedLoad": "Failed to load survey.",
-      "submissionFailed": "Submission failed. Please try again."
+      "submissionFailed": "Submission failed. Please try again.",
+      "rateLimited": "Too many requests. Please try again later.",
+      "alreadyRegistered": "This email is already registered. Use your personal code to edit your registration, or use \"Forgot your code?\" below.",
+      "invalidInput": "Please check your answers. A required field is empty or a value is not valid."
     },
     "success": {
       "registered": "Registered!",
@@ -55,7 +58,7 @@
       "submit": "Find Code",
       "notFound": "No registration found with this email.",
       "error": "An error occurred. Please try again.",
-      "sent": "Your code has been sent to your email.",
+      "sent": "If this email is registered, the code has been sent. Please check your inbox.",
       "rateLimited": "Too many requests. Please try again later."
     }
   },
@@ -66,7 +69,7 @@
     "copyLink": "Copy Link",
     "activate": "Activate",
     "deactivate": "Deactivate",
-    "deleteConfirm": "Delete this survey?",
+    "deleteConfirm": "Delete this survey and all of its responses? This cannot be undone.",
     "responses": "responses",
     "notFound": "Survey not found",
     "noDescription": "No description",
@@ -88,7 +91,9 @@
       "ward": "Ward",
       "code": "Code",
       "date": "Date"
-    }
+    },
+    "loadFailed": "Failed to load surveys.",
+    "deleteFailed": "Failed to delete the survey."
   },
   "dashboard": {
     "totalSurveys": "Total Surveys",
@@ -130,7 +135,8 @@
     "findCodeNotFound": "No registration found with this email.",
     "findCodeError": "An error occurred. Please try again.",
     "adminLink": "Admin Panel",
-    "adminLogin": "Admin Login"
+    "adminLogin": "Admin Login",
+    "lookupError": "Something went wrong while looking up the code. Please try again."
   },
   "admin": {
     "title": "Registration Admin",
@@ -147,7 +153,10 @@
     "listTitle": "Admins",
     "noAdmins": "No admins registered. Anyone can log in.",
     "removeConfirm": "Remove {{email}} from admins?",
-    "removed": "Admin removed"
+    "removed": "Admin removed",
+    "lastAdmin": "At least one admin is required.",
+    "removeFailed": "Failed to remove the admin",
+    "loadFailed": "Failed to load the admin list"
   },
   "toast": {
     "linkCopied": "Link copied to clipboard",

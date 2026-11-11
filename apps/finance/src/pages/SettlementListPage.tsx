@@ -242,10 +242,7 @@ export default function SettlementListPage() {
               <FinanceTable.Head>
                 <tr>
                   <FinanceTable.Th className="w-10">
-                    <Checkbox
-                      checked={allBatchesSelected}
-                      onChange={toggleAllBatches}
-                    />
+                    <Checkbox checked={allBatchesSelected} onChange={toggleAllBatches} />
                   </FinanceTable.Th>
                   <FinanceTable.Th>{t('settlement.settlementDate')}</FinanceTable.Th>
                   <FinanceTable.Th>{t('field.payee')}</FinanceTable.Th>

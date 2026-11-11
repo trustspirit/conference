@@ -8,7 +8,7 @@ vi.mock('pdfjs-dist', () => ({
 }))
 vi.mock('@conference/firebase', () => ({ functions: {} }))
 
-import { expandReceiptImages } from './pdfExport'
+import { expandReceiptImages, signatureImg } from './pdfExport'
 import type { Receipt } from '../types'
 
 const receipt = (fileName: string): Receipt => ({
@@ -97,5 +97,33 @@ describe('expandReceiptImages', () => {
 
     expect(result.map((r) => r.nr.label)).toEqual(['#1 Eve', '#1 Eve', '#2 Eve'])
     expect(result.map((r) => r.img.dataUrl)).toEqual(['data:a1', 'data:a2', 'data:b1'])
+  })
+})
+
+describe('signatureImg', () => {
+  it('renders an image data URI', () => {
+    const html = signatureImg('data:image/png;base64,AAAA', 'signature')
+    expect(html).toBe(
+      '<img src="data:image/png;base64,AAAA" alt="signature" style="max-height:50px;" />'
+    )
+  })
+
+  it('renders nothing for a missing signature', () => {
+    expect(signatureImg(null, 'signature')).toBe('')
+    expect(signatureImg(undefined, 'signature')).toBe('')
+    expect(signatureImg('', 'signature')).toBe('')
+  })
+
+  it('drops values that are not image data URIs', () => {
+    expect(signatureImg('"><h1>Approved</h1><img src="', 'signature')).toBe('')
+    expect(signatureImg('javascript:alert(1)', 'signature')).toBe('')
+    expect(signatureImg('https://evil.example/x.png', 'signature')).toBe('')
+    expect(signatureImg('data:text/html;base64,AAAA', 'signature')).toBe('')
+  })
+
+  it('escapes markup smuggled behind a valid prefix', () => {
+    const html = signatureImg('data:image/png;base64,AA"><script>x</script>', 'signature')
+    expect(html).not.toContain('<script>')
+    expect(html).toContain('&quot;&gt;&lt;script&gt;')
   })
 })

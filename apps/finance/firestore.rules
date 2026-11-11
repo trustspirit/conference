@@ -17,6 +17,17 @@ service cloud.firestore {
       return systemRole() == 'super_admin';
     }
 
+    // A sign-up that has not been assigned to any project yet is "pending" and
+    // must not see other people's data. System admins are always active.
+    function isActiveCaller() {
+      let u = userDoc();
+      return u != null
+        && (
+          u.get('systemRole', null) in ['admin', 'super_admin']
+          || u.get('assignedProjectCount', 0) > 0
+        );
+    }
+
     function projectDoc(projectId) {
       return get(/databases/$(database)/documents/projects/$(projectId)).data;
     }
@@ -61,6 +72,48 @@ service cloud.firestore {
         || projectDoc(projectId).closedAt == null;
     }
 
+    // Every project role except plain 'user'.
+    function staffRoles() {
+      return ['admin', 'finance_ops', 'finance_prep', 'approver_ops', 'approver_prep',
+              'session_director', 'logistic_admin', 'executive'];
+    }
+
+    // The KRW threshold cannot evaluate a USD amount, so a request carrying any
+    // USD is out of reach for basic approvers.
+    function hasNoUsdAmount(data) {
+      return data.get('totalAmountUsd', null) == null || data.totalAmountUsd <= 0;
+    }
+
+    // Rules cannot loop, so the item sum is unrolled up to MAX 10 items — the
+    // same cap the request form enforces. `usd` picks which currency to add up;
+    // an item without a currency is KRW.
+    function itemAmount(items, i, usd) {
+      return items.size() > i && ((items[i].get('currency', 'KRW') == 'USD') == usd)
+        ? items[i].amount
+        : 0;
+    }
+
+    function itemsSum(items, usd) {
+      return itemAmount(items, 0, usd) + itemAmount(items, 1, usd)
+        + itemAmount(items, 2, usd) + itemAmount(items, 3, usd)
+        + itemAmount(items, 4, usd) + itemAmount(items, 5, usd)
+        + itemAmount(items, 6, usd) + itemAmount(items, 7, usd)
+        + itemAmount(items, 8, usd) + itemAmount(items, 9, usd);
+    }
+
+    // The approval threshold and the budget figures read totalAmount /
+    // totalAmountUsd, so a new request may not declare totals that differ from
+    // its items. The tolerance only absorbs floating-point noise in USD cents.
+    function totalsMatchItems(data) {
+      return data.items is list
+        && data.items.size() > 0
+        && data.items.size() <= 10
+        && data.totalAmount is number
+        && data.totalAmount >= 0
+        && math.abs(data.totalAmount - itemsSum(data.items, false)) < 0.01
+        && math.abs(data.get('totalAmountUsd', 0) - itemsSum(data.items, true)) < 0.01;
+    }
+
     function hasProjectRole(projectId, allowed) {
       return callerProjectRole(projectId) in allowed;
     }
@@ -84,10 +137,15 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      // Read: own doc, or any authenticated user (member directory access).
-      // Bank info is internal-tool trust; pre-G effective behavior was "any non-'user' role can read all".
-      allow read: if request.auth != null;
-      allow create: if request.auth.uid == userId;
+      // Read: own doc, or any active caller (member directory access).
+      allow read: if request.auth != null
+        && (request.auth.uid == userId || isActiveCaller());
+      // Roles and the assignment counter are granted server-side or by a
+      // super_admin, never chosen by the account being created.
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.systemRole == 'member'
+        && request.resource.data.get('assignedProjectCount', 0) == 0;
       allow update: if (
           request.auth.uid == userId
           && !('systemRole' in request.resource.data.diff(resource.data).affectedKeys())
@@ -99,7 +157,7 @@ service cloud.firestore {
       allow read: if request.auth != null
         && (
           resource.data.requestedBy.uid == request.auth.uid
-          || callerProjectRole(resource.data.projectId) != null
+          || callerProjectRole(resource.data.projectId) in staffRoles()
         );
       allow create: if request.auth != null
         && projectOpen(request.resource.data.projectId)
@@ -109,6 +167,7 @@ service cloud.firestore {
         && request.resource.data.approvedBy == null
         && request.resource.data.approvalSignature == null
         && request.resource.data.reviewedBy == null
+        && totalsMatchItems(request.resource.data)
         // If this is a resubmission, the original must belong to the same requester.
         // Prevents attaching one's own resubmit to another user's rejected request.
         && (
@@ -186,6 +245,7 @@ service cloud.firestore {
                   || (callerProjectRole(resource.data.projectId) == 'approver_prep' && resource.data.committee == 'preparation')
                 )
                 && resource.data.totalAmount <= projectDoc(resource.data.projectId).directorApprovalThreshold
+                && hasNoUsdAmount(resource.data)
               )
               // Directors, executive, admins: no amount limit
               || (callerProjectRole(resource.data.projectId) == 'session_director' && resource.data.committee == 'operations')
@@ -265,6 +325,10 @@ service cloud.firestore {
     }
     // AI chatbot settings — server-only access via Admin SDK
     match /ai-settings/{docId} {
+      allow read, write: if false;
+    }
+    // Per-user AI chat rate-limit counters — server-only access via Admin SDK
+    match /aiChatUsage/{uid} {
       allow read, write: if false;
     }
     match /settings/{docId} {

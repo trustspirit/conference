@@ -64,12 +64,7 @@ export default function ProjectGeneralSettings({ project }: { project: Project }
     <div className="space-y-3">
       <div>
         <label className="block text-xs text-gray-500 mb-1">{t('project.name')}</label>
-        <TextField
-          size="sm"
-          fullWidth
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
+        <TextField size="sm" fullWidth value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div>
         <label className="block text-xs text-gray-500 mb-1">{t('project.description')}</label>
@@ -154,7 +149,9 @@ export default function ProjectGeneralSettings({ project }: { project: Project }
         <p className="text-xs text-gray-400 mt-1">{t('project.corporateCardReportTitleHint')}</p>
       </div>
       <div>
-        <label className="block text-xs text-gray-500 mb-1">{t('project.defaultReceiptSize')}</label>
+        <label className="block text-xs text-gray-500 mb-1">
+          {t('project.defaultReceiptSize')}
+        </label>
         <Select
           size="sm"
           fullWidth
@@ -169,12 +166,7 @@ export default function ProjectGeneralSettings({ project }: { project: Project }
       </div>
 
       <div className="flex items-center gap-3 pt-3 border-t border-gray-100">
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={handleSave}
-          disabled={saving || !dirty}
-        >
+        <Button variant="primary" size="sm" onClick={handleSave} disabled={saving || !dirty}>
           {saving ? t('common.saving') : t('common.save')}
         </Button>
         {saved && <span className="finance-success-text text-xs">{t('common.saved')}</span>}

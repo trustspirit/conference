@@ -17,6 +17,7 @@ import type { Conference } from '../../types'
 import { APPLY_CONFERENCES_COLLECTION } from '../../collections'
 import { queryKeys } from './queryKeys'
 import { toDate } from './firestoreUtils'
+import { deadlineFromDateInput } from '../../lib/conference'
 
 function mapConference(id: string, data: Record<string, unknown>): Conference {
   return {
@@ -53,10 +54,11 @@ export function useCreateConference() {
       deadline: string | null
       createdBy: string
     }) => {
+      const deadline = data.deadline ? deadlineFromDateInput(data.deadline) : null
       const docRef = await addDoc(collection(db, APPLY_CONFERENCES_COLLECTION), {
         name: data.name,
         description: data.description,
-        deadline: data.deadline ? Timestamp.fromDate(new Date(data.deadline)) : null,
+        deadline: deadline ? Timestamp.fromDate(deadline) : null,
         isActive: true,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),

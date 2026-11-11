@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef } from 'react'
 import type { ChatMessage } from '../types/chat'
 import { sendChatMessage } from '../services/chatApi'
+import { useProject } from '../contexts/ProjectContext'
 
 const MAX_MESSAGES = 20
 
@@ -24,6 +25,8 @@ export function useChat(): UseChatReturn {
   const [error, setError] = useState<string | null>(null)
   const messagesRef = useRef<ChatMessage[]>([])
   messagesRef.current = messages
+  const { currentProject } = useProject()
+  const projectId = currentProject?.id
 
   const isLimitReached = messages.length >= MAX_MESSAGES
 
@@ -47,7 +50,7 @@ export function useChat(): UseChatReturn {
       }))
 
       try {
-        const reply = await sendChatMessage(apiMessages)
+        const reply = await sendChatMessage(apiMessages, projectId)
         const assistantMessage: ChatMessage = {
           id: nextId(),
           role: 'assistant',
@@ -61,7 +64,7 @@ export function useChat(): UseChatReturn {
         setIsLoading(false)
       }
     },
-    [isLoading, isLimitReached]
+    [isLoading, isLimitReached, projectId]
   )
 
   const clearMessages = useCallback(() => {

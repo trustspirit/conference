@@ -50,7 +50,7 @@ export function CollabEditor({ docId, user, people, onDirty }: {
     name: roomName,
     document: ydoc,
     token: async () => {
-      const response = await fetch("/api/collaboration-token", { cache: "no-store" });
+      const response = await fetch(`/api/collaboration-token?document=${encodeURIComponent(roomName)}`, { cache: "no-store" });
       if (!response.ok) throw new Error("Collaboration authentication failed");
       return ((await response.json()) as { token: string }).token;
     },

@@ -13,8 +13,15 @@ export default function SuperAdminUsersPage() {
     <div className="max-w-6xl mx-auto p-4">
       <h1 className="text-2xl font-bold mb-4">Super Admin · Users</h1>
       <div className="border-b mb-4 flex gap-4">
-        <button onClick={() => setTab('unassigned')} className={tab === 'unassigned' ? 'font-bold' : ''}>미할당 사용자</button>
-        <button onClick={() => setTab('all')} className={tab === 'all' ? 'font-bold' : ''}>전체 사용자</button>
+        <button
+          onClick={() => setTab('unassigned')}
+          className={tab === 'unassigned' ? 'font-bold' : ''}
+        >
+          미할당 사용자
+        </button>
+        <button onClick={() => setTab('all')} className={tab === 'all' ? 'font-bold' : ''}>
+          전체 사용자
+        </button>
       </div>
       {tab === 'unassigned' ? <UnassignedUsersTab /> : <AllUsersTab />}
     </div>

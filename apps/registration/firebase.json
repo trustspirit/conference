@@ -32,7 +32,8 @@
   },
   "functions": {
     "source": "functions",
-    "runtime": "nodejs24"
+    "runtime": "nodejs24",
+    "predeploy": ["npm --prefix functions run build"]
   },
   "storage": {
     "rules": "storage.rules"

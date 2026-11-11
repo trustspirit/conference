@@ -73,11 +73,7 @@ export function inferLegacyRejection<T>(doc: {
 }
 
 /** Build the Firestore update for force-rejecting an already approved request. */
-export function buildForceRejectUpdate<T>(
-  rejecter: Actor,
-  rejectionReason: string,
-  timestamp: T
-) {
+export function buildForceRejectUpdate<T>(rejecter: Actor, rejectionReason: string, timestamp: T) {
   return {
     status: 'force_rejected' as const,
     reviewedBy: null,

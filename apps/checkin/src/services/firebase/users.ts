@@ -1,13 +1,4 @@
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  updateDoc,
-  deleteField,
-  query,
-  where
-} from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, updateDoc, deleteField } from 'firebase/firestore'
 import { db } from '@conference/firebase'
 import { USERS_COLLECTION } from './collections'
 
@@ -35,30 +26,6 @@ export async function getUsers(): Promise<AppUser[]> {
       createdAt: data.createdAt?.toDate?.() || undefined
     }
   })
-}
-
-export async function getUserByEmail(email: string): Promise<AppUser | null> {
-  const q = query(
-    collection(db, USERS_COLLECTION),
-    where('email', '==', email.toLowerCase().trim())
-  )
-  const snapshot = await getDocs(q)
-  if (snapshot.empty) return null
-  const docSnap = snapshot.docs[0]
-  const data = docSnap.data()
-  return {
-    uid: docSnap.id,
-    email: data.email || '',
-    name: data.name || '',
-    photoURL: data.photoURL || '',
-    role: data.role as UserRole | undefined,
-    createdAt: data.createdAt?.toDate?.() || undefined
-  }
-}
-
-export async function getUserRole(email: string): Promise<UserRole | null> {
-  const user = await getUserByEmail(email)
-  return user?.role ?? null
 }
 
 export async function setUserRole(uid: string, role: UserRole): Promise<void> {

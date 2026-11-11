@@ -7,5 +7,5 @@ import type { RequestStatus } from '../types'
 export const BUDGET_COUNTED_STATUSES: readonly RequestStatus[] = [
   'reviewed',
   'approved',
-  'settled',
+  'settled'
 ] as const

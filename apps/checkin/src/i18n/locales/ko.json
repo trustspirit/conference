@@ -344,7 +344,13 @@
     "requiredColumnsTitle": "필수 열:",
     "requiredColumnsValue": "name, email",
     "optionalColumnsTitle": "선택 열:",
-    "optionalColumnsValue": "gender, age, stake, ward, phoneNumber (또는 phone), groupName (또는 group), roomNumber (또는 room)"
+    "optionalColumnsValue": "gender, age, stake, ward, phoneNumber (또는 phone), groupName (또는 group), roomNumber (또는 room)",
+    "partialSuccess": "일부 행을 가져오지 못했습니다",
+    "failedRows": "실패",
+    "skippedRows": "건너뜀 (이름/이메일 없음)",
+    "issueLine": "{{row}}행 {{name}}: {{reason}}",
+    "reasonRoomFull": "객실 {{room}}이(가) 만실이라 객실 배정을 건너뛰었습니다",
+    "reasonWriteFailed": "저장 실패 ({{detail}})"
   },
   "auditLog": {
     "title": "변경 이력",
@@ -457,7 +463,10 @@
     "updateRoomFailed": "객실 업데이트에 실패했습니다",
     "removeParticipantFailed": "참가자 제거에 실패했습니다",
     "moveParticipantFailed": "참가자 이동에 실패했습니다",
-    "updateGroupFailed": "그룹 업데이트에 실패했습니다"
+    "updateGroupFailed": "그룹 업데이트에 실패했습니다",
+    "alreadyCheckedIn": "이미 체크인된 참가자입니다",
+    "alreadyCheckedOut": "이미 체크아웃된 기록입니다",
+    "realtimeDisconnected": "실시간 동기화가 중단되었습니다. 페이지를 새로고침해주세요."
   },
   "qr": {
     "scanTitle": "QR 코드 스캔",
@@ -602,7 +611,9 @@
     "signingIn": "로그인 중...",
     "signInFailed": "로그인에 실패했습니다. 다시 시도해주세요.",
     "signOut": "로그아웃",
-    "notAuthorized": "관리자 페이지에 접근할 수 없는 계정입니다."
+    "notAuthorized": "관리자 페이지에 접근할 수 없는 계정입니다.",
+    "roleCheckFailed": "권한 정보를 확인하지 못했습니다. 네트워크 상태를 확인한 뒤 다시 시도해주세요.",
+    "retry": "다시 시도"
   },
   "admin": {
     "title": "사용자 관리",

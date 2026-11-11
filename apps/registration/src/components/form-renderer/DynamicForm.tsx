@@ -176,7 +176,7 @@ function DynamicForm({
 
             {rows.length > 0 && (
               <div className="px-8 py-5 space-y-5">
-                {rows.map((row, ri) => (
+                {rows.map((row) => (
                   <div
                     key={row.map((f) => f.id).join('-')}
                     className={row.length > 1 ? 'flex flex-wrap gap-x-6 gap-y-4' : ''}

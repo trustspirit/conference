@@ -13,7 +13,11 @@ interface Props {
 }
 
 export default function OpsBudgetSummaryCards({
-  categories, inclusions, unassignedCount, usdToKrwRate, onJumpToPicker,
+  categories,
+  inclusions,
+  unassignedCount,
+  usdToKrwRate,
+  onJumpToPicker
 }: Props) {
   const { t } = useTranslation()
   const totals = useMemo(
@@ -29,7 +33,9 @@ export default function OpsBudgetSummaryCards({
       <StatCard
         label={t('dashboard.opsBudget.totalIncluded')}
         value={`₩${totals.grandTotalKrw.toLocaleString('en-US')}`}
-        sub={totals.grandTotalUsd > 0 ? `$${totals.grandTotalUsd.toLocaleString('en-US')}` : undefined}
+        sub={
+          totals.grandTotalUsd > 0 ? `$${totals.grandTotalUsd.toLocaleString('en-US')}` : undefined
+        }
       />
       <StatCard
         label={t('dashboard.opsBudget.totalRemaining')}

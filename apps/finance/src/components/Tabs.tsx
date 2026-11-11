@@ -13,7 +13,10 @@ interface TabsProps<K extends string> {
 }
 
 export default function Tabs<K extends string>({
-  tabs, active, onChange, className = '',
+  tabs,
+  active,
+  onChange,
+  className = ''
 }: TabsProps<K>) {
   if (tabs.length <= 1) return null
   return (
@@ -35,9 +38,10 @@ export default function Tabs<K extends string>({
               if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
               e.preventDefault()
               const idx = tabs.findIndex((t) => t.key === active)
-              const next = e.key === 'ArrowRight'
-                ? (idx + 1) % tabs.length
-                : (idx - 1 + tabs.length) % tabs.length
+              const next =
+                e.key === 'ArrowRight'
+                  ? (idx + 1) % tabs.length
+                  : (idx - 1 + tabs.length) % tabs.length
               onChange(tabs[next].key)
             }}
             className={`px-3 py-2.5 text-sm whitespace-nowrap border-b-2 transition-colors ${

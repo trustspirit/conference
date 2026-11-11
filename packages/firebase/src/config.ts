@@ -7,7 +7,7 @@ import {
   GoogleAuthProvider,
   connectAuthEmulator
 } from 'firebase/auth'
-import { getFirestore, connectFirestoreEmulator, Timestamp } from 'firebase/firestore'
+import { initializeFirestore, connectFirestoreEmulator, Timestamp } from 'firebase/firestore'
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions'
 
 const firebaseConfig = {
@@ -30,7 +30,10 @@ export const auth = initializeAuth(app, {
   popupRedirectResolver: browserPopupRedirectResolver
 })
 export const googleProvider = new GoogleAuthProvider()
-export const db = getFirestore(app)
+// Firestore rejects `undefined` field values by default, which turns every
+// `value || undefined` in a write payload into a runtime failure. Dropping
+// undefined keys matches what callers already expect.
+export const db = initializeFirestore(app, { ignoreUndefinedProperties: true })
 export const functions = getFunctions(app)
 
 // Connect to emulators in development

@@ -17,7 +17,7 @@ interface ChurchInfoInputProps {
   required?: boolean
 }
 
-function ChurchInfoInput({ value, onChange, required }: ChurchInfoInputProps): React.ReactElement {
+function ChurchInfoInput({ value, onChange }: ChurchInfoInputProps): React.ReactElement {
   const { t } = useTranslation()
 
   const isNonMember = value.stake === NON_MEMBER_KEY

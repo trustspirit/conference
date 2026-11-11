@@ -9,7 +9,7 @@ vi.mock('@conference/firebase', () => ({
   googleProvider: {},
   convertTimestamp: vi.fn(),
   Timestamp: {},
-  isInAppBrowser: false,
+  isInAppBrowser: false
 }))
 
 import { useCan } from './useProjectRole'

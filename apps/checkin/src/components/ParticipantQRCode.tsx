@@ -19,8 +19,20 @@ function ParticipantQRCode({
   const [participantKey, setParticipantKey] = useState<string | null>(null)
 
   useEffect(() => {
-    if (participant.name && participant.birthDate) {
-      generateKeyFromParticipant(participant.name, participant.birthDate).then(setParticipantKey)
+    let cancelled = false
+
+    const generateKey = async () => {
+      const key =
+        participant.name && participant.birthDate
+          ? await generateKeyFromParticipant(participant.name, participant.birthDate)
+          : null
+      // Never leave the previous participant's key on screen
+      if (!cancelled) setParticipantKey(key)
+    }
+    generateKey()
+
+    return () => {
+      cancelled = true
     }
   }, [participant.name, participant.birthDate])
 

@@ -177,7 +177,7 @@ function RoomsPage(): React.ReactElement {
       const roomType = parts[3] ? parseRoomType(parts[3]) : undefined
       if (!roomNumber) continue
       try {
-        const room = await createOrGetRoom({
+        await createOrGetRoom({
           roomNumber,
           maxCapacity: capacity,
           genderType,
@@ -217,7 +217,7 @@ function RoomsPage(): React.ReactElement {
       const roomType = parts[3] ? parseRoomType(parts[3]) : undefined
       if (!roomNumber) continue
       try {
-        const room = await createOrGetRoom({
+        await createOrGetRoom({
           roomNumber,
           maxCapacity: capacity,
           genderType,

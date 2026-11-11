@@ -8,7 +8,7 @@ import { isAdminRole } from '../lib/roles'
 import { useCreateConference } from '../hooks/queries/useConferences'
 import { queryKeys } from '../hooks/queries/queryKeys'
 import { ChevronDownIcon, CloseIcon } from './Icons'
-import { isConferenceClosed } from '../lib/conference'
+import { isConferenceClosed, formatDeadline } from '../lib/conference'
 import type { Conference } from '../types'
 
 export default function ConferenceSelector() {
@@ -82,7 +82,7 @@ export default function ConferenceSelector() {
     } catch {
       // error handled by mutation
     }
-  }, [newName, newDesc, appUser, createConference, queryClient])
+  }, [newName, newDesc, newDeadline, appUser, createConference, queryClient])
 
   const handleSelect = (conference: Conference) => {
     setCurrentConference(conference)
@@ -159,7 +159,7 @@ export default function ConferenceSelector() {
                   className={`text-xs truncate ${isConferenceClosed(conference) ? 'text-red-400' : 'text-gray-400'}`}
                 >
                   {t('admin.settings.conference.deadlineLabel', '마감')}:{' '}
-                  {conference.deadline.toLocaleDateString()}
+                  {formatDeadline(conference.deadline)}
                 </p>
               )}
             </button>

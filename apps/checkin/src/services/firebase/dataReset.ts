@@ -8,6 +8,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '@conference/firebase'
 import { PARTICIPANTS_COLLECTION, GROUPS_COLLECTION, ROOMS_COLLECTION } from './collections'
+import { BUSES_COLLECTION } from './buses'
 
 const BATCH_SIZE = 500 // Firestore batch limit
 
@@ -39,6 +40,22 @@ async function deleteCollection(collectionName: string): Promise<number> {
   return totalDeleted
 }
 
+/**
+ * Buses are kept by a reset, but every participant they counted is gone
+ */
+async function resetBusPassengerCounts(): Promise<void> {
+  const snapshot = await getDocs(collection(db, BUSES_COLLECTION))
+  const stale = snapshot.docs.filter((busDoc) => (busDoc.data().participantCount || 0) !== 0)
+
+  for (let i = 0; i < stale.length; i += BATCH_SIZE) {
+    const batch = writeBatch(db)
+    stale.slice(i, i + BATCH_SIZE).forEach((busDoc) => {
+      batch.update(busDoc.ref, { participantCount: 0, updatedAt: new Date() })
+    })
+    await batch.commit()
+  }
+}
+
 export interface ResetResult {
   success: boolean
   participantsDeleted: number
@@ -57,6 +74,7 @@ export async function resetAllData(): Promise<ResetResult> {
       deleteCollection(GROUPS_COLLECTION),
       deleteCollection(ROOMS_COLLECTION)
     ])
+    await resetBusPassengerCounts()
 
     return {
       success: true,

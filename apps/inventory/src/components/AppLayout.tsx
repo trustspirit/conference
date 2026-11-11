@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useToast } from 'trust-ui-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
 import { isAdmin } from '../lib/roles'
 
 export default function AppLayout() {
   const { t, i18n } = useTranslation()
+  const { toast } = useToast()
   const { appUser, logout } = useAuth()
   const { currentProject, projects, setCurrentProject } = useProject()
   const navigate = useNavigate()
@@ -15,8 +17,12 @@ export default function AppLayout() {
   const admin = isAdmin(appUser?.role)
 
   const handleLogout = async () => {
-    await logout()
-    navigate('/login')
+    try {
+      await logout()
+      navigate('/login')
+    } catch {
+      toast({ variant: 'danger', message: t('auth.logoutFailed') })
+    }
   }
 
   const toggleLang = () => {

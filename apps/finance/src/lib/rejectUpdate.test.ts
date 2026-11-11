@@ -94,7 +94,9 @@ describe('inferLegacyRejection', () => {
   })
 
   it('returns null when no actor can be identified', () => {
-    expect(inferLegacyRejection({ status: 'rejected', reviewedBy: null, approvedBy: null })).toBeNull()
+    expect(
+      inferLegacyRejection({ status: 'rejected', reviewedBy: null, approvedBy: null })
+    ).toBeNull()
     expect(inferLegacyRejection({ status: 'force_rejected', forceRejectedBy: null })).toBeNull()
   })
 

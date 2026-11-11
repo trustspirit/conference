@@ -50,7 +50,8 @@ export function useItemsSelection(items: InventoryItem[]) {
             toast({ variant: 'success', message: t('items.itemsMoved') })
             setSelectedIds(new Set())
             setMoveDialogOpen(false)
-          }
+          },
+          onError: () => toast({ variant: 'danger', message: t('items.moveFailed') })
         }
       )
     },
@@ -65,7 +66,8 @@ export function useItemsSelection(items: InventoryItem[]) {
       onSuccess: () => {
         toast({ variant: 'success', message: t('items.itemsDeleted', { count }) })
         setSelectedIds(new Set())
-      }
+      },
+      onError: () => toast({ variant: 'danger', message: t('items.deleteFailed') })
     })
   }, [selectedIds, bulkDeleteMutation, toast, t])
 

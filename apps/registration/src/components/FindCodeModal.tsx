@@ -29,8 +29,6 @@ function FindCodeModal({ surveyId, onClose }: FindCodeModalProps): React.ReactEl
       const code = (err as { code?: string })?.code
       if (code === 'functions/resource-exhausted') {
         setError(t('register.findCode.rateLimited'))
-      } else if (code === 'functions/not-found') {
-        setError(t('register.findCode.notFound'))
       } else {
         setError(t('register.findCode.error'))
       }

@@ -13,3 +13,5 @@ This directory runs the MIT-licensed Hocuspocus server on an Oracle Cloud Ampere
 7. If SQLite is used, back up the `hocuspocus_data` volume regularly. On Supabase Free, create your own periodic export because automatic backups are not included.
 
 Set the web app's `NEXT_PUBLIC_HOCUSPOCUS_URL` to `wss://collab.example.com` and set its server-only `COLLAB_TOKEN` to the same secret.
+
+The secret is a signing key, not a connection password: the web app issues short-lived tokens bound to one user and one document, and this server rejects anything else (including the raw secret). Deploy the web app and this server together when changing the token format, and rotate the secret on both sides at the same time.

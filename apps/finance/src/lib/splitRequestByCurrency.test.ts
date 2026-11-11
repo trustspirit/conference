@@ -72,7 +72,16 @@ describe('missingReceiptCurrencies', () => {
   })
   it('car-only KRW side needs no receipt', () => {
     const carItems = [
-      item({ currency: 'KRW', amount: 10, transportDetail: { transportType: 'car', tripType: 'round', departure: 'a', destination: 'b' } }),
+      item({
+        currency: 'KRW',
+        amount: 10,
+        transportDetail: {
+          transportType: 'car',
+          tripType: 'round',
+          departure: 'a',
+          destination: 'b'
+        }
+      }),
       item({ currency: 'USD', amount: 5 })
     ]
     // only a USD receipt; KRW side is car-only → not flagged

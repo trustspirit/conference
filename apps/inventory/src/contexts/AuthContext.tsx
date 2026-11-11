@@ -10,6 +10,7 @@ interface AuthContextType {
   appUser: AppUser | null
   loading: boolean
   needsConsent: boolean
+  accessDenied: boolean
   signInWithGoogle: () => Promise<void>
   logout: () => Promise<void>
   updateAppUser: (fields: Pick<AppUser, 'consentAgreedAt'>) => Promise<void>
@@ -23,11 +24,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [appUser, setAppUser] = useState<AppUser | null>(null)
   const [loading, setLoading] = useState(true)
   const [needsConsent, setNeedsConsent] = useState(false)
+  const [accessDenied, setAccessDenied] = useState(false)
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       try {
         setUser(firebaseUser)
+        setAccessDenied(false)
         if (firebaseUser) {
           const userDoc = await getDoc(doc(db, INVENTORY_USERS_COLLECTION, firebaseUser.uid))
           if (userDoc.exists()) {
@@ -54,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.error('Auth state error:', error)
         setAppUser(null)
         setNeedsConsent(false)
+        setAccessDenied(!!firebaseUser)
       } finally {
         setLoading(false)
       }
@@ -86,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         appUser,
         loading,
         needsConsent,
+        accessDenied,
         signInWithGoogle: handleSignIn,
         logout,
         updateAppUser,

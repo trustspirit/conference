@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { authUserAtom, authLoadingAtom } from '../stores/authStore'
 import { onAuthChange, signInWithGoogle, signOut } from '../services/firebase'
 import { findCodeByEmail } from '../services/email'
-import { lookupByCode } from '../services/responses'
+import { lookupByCode, isFunctionsError } from '../services/responses'
 import { Button, TextField } from 'trust-ui-react'
 import Spinner from '../components/ui/Spinner'
 
@@ -42,17 +42,20 @@ function HomePage(): React.ReactElement {
     try {
       const result = await lookupByCode(code)
       if (result) {
-        navigate(`/register/${result.surveyId}?code=${result.personalCode}`)
+        const params = new URLSearchParams({ code: result.personalCode })
+        if (result.shareToken) params.set('token', result.shareToken)
+        navigate(`/register/${result.surveyId}?${params.toString()}`)
         return
       }
       setCodeError(t('home.codeNotFound'))
     } catch (err: unknown) {
-      const errCode = (err as { code?: string })?.code
-      if (errCode === 'functions/resource-exhausted') {
-        setCodeError(t('register.findCode.rateLimited'))
-      } else {
-        setCodeError(t('home.codeNotFound'))
-      }
+      setCodeError(
+        t(
+          isFunctionsError(err, 'resource-exhausted')
+            ? 'register.findCode.rateLimited'
+            : 'home.lookupError'
+        )
+      )
     } finally {
       setCodeLoading(false)
     }

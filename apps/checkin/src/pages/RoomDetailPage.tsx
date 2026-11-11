@@ -3,7 +3,13 @@ import { useToast } from 'trust-ui-react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useTranslation } from 'react-i18next'
-import { participantsAtom, roomsAtom, groupsAtom, syncAtom } from '../stores/dataStore'
+import {
+  participantsAtom,
+  roomsAtom,
+  groupsAtom,
+  syncAtom,
+  isLoadingAtom
+} from '../stores/dataStore'
 import {
   updateRoom,
   removeParticipantFromRoom,
@@ -24,7 +30,7 @@ function RoomDetailPage(): React.ReactElement {
   const sync = useSetAtom(syncAtom)
   const { toast } = useToast()
 
-  const [isLoading, setIsLoading] = useState(true)
+  const isLoading = useAtomValue(isLoadingAtom)
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
 
@@ -45,15 +51,6 @@ function RoomDetailPage(): React.ReactElement {
     participantId: string
     participantName: string
   }>({ open: false, participantId: '', participantName: '' })
-
-  useEffect(() => {
-    const init = async () => {
-      setIsLoading(true)
-      await sync()
-      setIsLoading(false)
-    }
-    init()
-  }, [sync])
 
   const room = rooms.find((r) => r.id === id)
   const roomParticipants = participants.filter((p) => p.roomId === id)

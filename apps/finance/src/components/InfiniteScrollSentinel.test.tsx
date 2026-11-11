@@ -46,11 +46,7 @@ describe('InfiniteScrollSentinel', () => {
     expect(fetchNextPage).toHaveBeenCalledTimes(1)
 
     rerender(
-      <InfiniteScrollSentinel
-        hasNextPage
-        isFetchingNextPage
-        fetchNextPage={fetchNextPage}
-      />
+      <InfiniteScrollSentinel hasNextPage isFetchingNextPage fetchNextPage={fetchNextPage} />
     )
     expect(fetchNextPage).toHaveBeenCalledTimes(1)
 

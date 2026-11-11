@@ -177,7 +177,7 @@ function GroupsPage(): React.ReactElement {
       const tags = parts[1] ? parseTagsFromString(parts[1]) : undefined
       if (!name) continue
       try {
-        const group = await createOrGetGroup({ name, tags })
+        await createOrGetGroup({ name, tags })
         created++
       } catch {
         console.error(`Failed to create group: ${name}`)
@@ -210,7 +210,7 @@ function GroupsPage(): React.ReactElement {
       const tags = parts[1] ? parseTagsFromString(parts[1]) : undefined
       if (!name) continue
       try {
-        const group = await createOrGetGroup({ name, tags })
+        await createOrGetGroup({ name, tags })
         created++
       } catch {
         console.error(`Failed to create group: ${name}`)

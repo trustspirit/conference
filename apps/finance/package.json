@@ -54,6 +54,7 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.2.0",
     "@vitest/ui": "^4.1.7",
+    "eslint": "^9.39.2",
     "firebase-admin": "^13.7.0",
     "jsdom": "^29.1.1",
     "tailwindcss": "^4.2.2",

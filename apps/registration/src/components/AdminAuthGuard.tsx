@@ -23,11 +23,17 @@ function AdminAuthGuard({ children }: { children: React.ReactNode }): React.Reac
   }, [setUser, setLoading])
 
   useEffect(() => {
-    if (!user?.email) {
-      setAuthorized(null)
-      return
+    setAuthorized(null)
+    if (!user) return
+    let cancelled = false
+    isAdmin(user)
+      .catch(() => false)
+      .then((result) => {
+        if (!cancelled) setAuthorized(result)
+      })
+    return () => {
+      cancelled = true
     }
-    isAdmin(user.email).then(setAuthorized)
   }, [user])
 
   if (loading) return <Spinner />

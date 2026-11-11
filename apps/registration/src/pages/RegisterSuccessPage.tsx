@@ -18,6 +18,15 @@ function RegisterSuccessPage(): React.ReactElement {
     }
   }, [])
 
+  // Without the code the form would open blank and register a second time,
+  // so fall back to the home page, where the code can be entered.
+  let editHref = '/'
+  if (surveyId && code) {
+    const params = new URLSearchParams({ code })
+    if (token) params.set('token', token)
+    editHref = `/register/${surveyId}?${params.toString()}`
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100 flex items-center justify-center px-4">
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 max-w-md w-full text-center">
@@ -46,10 +55,7 @@ function RegisterSuccessPage(): React.ReactElement {
             <p className="text-xs text-primary mt-2">{t('register.success.codeHint')}</p>
           </div>
         )}
-        <a
-          href={`/register/${surveyId}?token=${token}`}
-          className="text-primary hover:underline text-sm font-medium"
-        >
+        <a href={editHref} className="text-primary hover:underline text-sm font-medium">
           {t('register.success.editLink')}
         </a>
       </div>

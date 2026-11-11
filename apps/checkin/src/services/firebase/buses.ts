@@ -52,17 +52,6 @@ export async function getAllBusRoutes(): Promise<BusRoute[]> {
   })
 }
 
-// Get bus routes by region
-export async function getBusRoutesByRegion(region: string): Promise<BusRoute[]> {
-  const busesRef = collection(db, BUSES_COLLECTION)
-  // Simple query without composite index
-  const q = query(busesRef, where('region', '==', region))
-  const snapshot = await getDocs(q)
-  const buses = snapshot.docs.map((doc) => convertToBusRoute(doc.id, doc.data()))
-  // Sort client-side by name
-  return buses.sort((a, b) => a.name.localeCompare(b.name))
-}
-
 // Get bus route by ID
 export async function getBusRouteById(id: string): Promise<BusRoute | null> {
   const busRef = doc(db, BUSES_COLLECTION, id)
@@ -369,12 +358,19 @@ export const getBusesPaginated = async (
 /**
  * Subscribe to real-time bus route updates
  */
-export const subscribeToBuses = (onData: (data: BusRoute[]) => void): (() => void) => {
+export const subscribeToBuses = (
+  onData: (data: BusRoute[]) => void,
+  onError?: (error: Error) => void
+): (() => void) => {
   const busesRef = collection(db, BUSES_COLLECTION)
   const q = query(busesRef, orderBy('createdAt', 'desc'))
 
-  return onSnapshot(q, (snapshot) => {
-    const buses = snapshot.docs.map((docSnap) => convertToBusRoute(docSnap.id, docSnap.data()))
-    onData(buses)
-  })
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const buses = snapshot.docs.map((docSnap) => convertToBusRoute(docSnap.id, docSnap.data()))
+      onData(buses)
+    },
+    onError
+  )
 }

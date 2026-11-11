@@ -192,6 +192,7 @@
     "errorSPLIT_VENDOR_NOT_ALLOWED": "거래처 신청서는 분리할 수 없습니다.",
     "errorSPLIT_FORBIDDEN": "이 신청서를 분리할 권한이 없습니다.",
     "errorSPLIT_OPS_BUDGET_INCLUDED": "운영예산에 편입된 신청서입니다. 편입을 먼저 해제한 뒤 분리하세요.",
+    "errorSPLIT_PROJECT_CLOSED": "닫힌 대회의 신청서는 분리할 수 없습니다.",
     "errorUnknown": "분리에 실패했습니다. 잠시 후 다시 시도하세요."
   },
   "filter": {

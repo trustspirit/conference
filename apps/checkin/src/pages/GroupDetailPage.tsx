@@ -3,7 +3,13 @@ import { useToast } from 'trust-ui-react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useTranslation } from 'react-i18next'
-import { participantsAtom, groupsAtom, roomsAtom, syncAtom } from '../stores/dataStore'
+import {
+  participantsAtom,
+  groupsAtom,
+  roomsAtom,
+  syncAtom,
+  isLoadingAtom
+} from '../stores/dataStore'
 import {
   updateGroup,
   removeParticipantFromGroup,
@@ -24,7 +30,7 @@ function GroupDetailPage(): React.ReactElement {
   const sync = useSetAtom(syncAtom)
   const { toast } = useToast()
 
-  const [isLoading, setIsLoading] = useState(true)
+  const isLoading = useAtomValue(isLoadingAtom)
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
 
@@ -47,15 +53,6 @@ function GroupDetailPage(): React.ReactElement {
   }>({ open: false, participantId: '', participantName: '' })
 
   const presetTags = ['male', 'female']
-
-  useEffect(() => {
-    const init = async () => {
-      setIsLoading(true)
-      await sync()
-      setIsLoading(false)
-    }
-    init()
-  }, [sync])
 
   const group = groups.find((g) => g.id === id)
   const groupParticipants = participants.filter((p) => p.groupId === id)

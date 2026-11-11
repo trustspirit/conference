@@ -75,8 +75,7 @@ export default function AdminRequestsPage() {
   const setCommitteeFilter = (v: Committee | 'all') => updateParam('committee', v, 'all')
   // status/committee 와 직교하는 축이므로 별도 URL 파라미터를 쓴다.
   const corporateCardOnly = searchParams.get('type') === 'corporate_card'
-  const setCorporateCardOnly = (v: boolean) =>
-    updateParam('type', v ? 'corporate_card' : '', '')
+  const setCorporateCardOnly = (v: boolean) => updateParam('type', v ? 'corporate_card' : '', '')
   // Sort field + direction must change together in a single navigation. Calling
   // two separate setSearchParams() in one handler doesn't work: each starts from
   // the same not-yet-committed searchParams, so the second clobbers the first and
@@ -316,9 +315,7 @@ export default function AdminRequestsPage() {
         <Tooltip
           key="force"
           text={
-            req.rejectedBy
-              ? `${req.rejectedBy.name}: ${req.rejectionReason}`
-              : req.rejectionReason
+            req.rejectedBy ? `${req.rejectedBy.name}: ${req.rejectionReason}` : req.rejectionReason
           }
           maxWidth="160px"
           className="text-orange-600"
@@ -426,10 +423,7 @@ export default function AdminRequestsPage() {
               <FinanceTable.Head>
                 <tr>
                   <FinanceTable.Th className="w-10">
-                    <Checkbox
-                      checked={allSelected}
-                      onChange={toggleAll}
-                    />
+                    <Checkbox checked={allSelected} onChange={toggleAll} />
                   </FinanceTable.Th>
                   {(
                     [

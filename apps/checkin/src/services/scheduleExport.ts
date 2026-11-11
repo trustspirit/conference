@@ -1,4 +1,5 @@
 import type { ScheduleEvent, ScheduleViewMode } from '../types'
+import { escapeCSVValue } from './csvExport'
 
 // Format date for display
 const formatDate = (date: Date): string => {
@@ -58,9 +59,9 @@ export const exportScheduleToCSV = (
       formatDate(startTime),
       formatTime(startTime),
       formatTime(endTime),
-      `"${(event.title || '').replace(/"/g, '""')}"`,
-      `"${(event.location || '').replace(/"/g, '""')}"`,
-      `"${(event.description || '').replace(/"/g, '""')}"`
+      escapeCSVValue(event.title || ''),
+      escapeCSVValue(event.location || ''),
+      escapeCSVValue(event.description || '')
     ].join(',')
   })
 

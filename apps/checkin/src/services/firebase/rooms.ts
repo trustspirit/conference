@@ -9,6 +9,7 @@ import {
   orderBy,
   Timestamp,
   writeBatch,
+  runTransaction,
   increment,
   limit,
   startAfter
@@ -118,46 +119,43 @@ export const assignParticipantToRoom = async (
   roomNumber: string
 ): Promise<void> => {
   const participantRef = doc(db, PARTICIPANTS_COLLECTION, participantId)
-  const participantSnap = await getDoc(participantRef)
-
-  if (!participantSnap.exists()) throw new Error('Participant not found')
-
   const roomRef = doc(db, ROOMS_COLLECTION, roomId)
-  const roomSnap = await getDoc(roomRef)
 
-  if (!roomSnap.exists()) throw new Error('Room not found')
+  // Transaction: the capacity check and the occupancy change must see the same room state
+  await runTransaction(db, async (tx) => {
+    const participantSnap = await tx.get(participantRef)
+    if (!participantSnap.exists()) throw new Error('Participant not found')
 
-  const roomData = roomSnap.data()
-  if (roomData.currentOccupancy >= roomData.maxCapacity) {
-    throw new Error('Room is at full capacity')
-  }
+    const roomSnap = await tx.get(roomRef)
+    if (!roomSnap.exists()) throw new Error('Room not found')
 
-  const oldRoomId = participantSnap.data().roomId
-  const batch = writeBatch(db)
+    const now = Timestamp.now()
+    const oldRoomId = participantSnap.data().roomId
 
-  // Update participant
-  batch.update(participantRef, {
-    roomId,
-    roomNumber,
-    updatedAt: Timestamp.now()
-  })
+    if (oldRoomId === roomId) {
+      tx.update(participantRef, { roomNumber, updatedAt: now })
+      return
+    }
 
-  // Decrement old room count if exists
-  if (oldRoomId) {
-    const oldRoomRef = doc(db, ROOMS_COLLECTION, oldRoomId)
-    batch.update(oldRoomRef, {
-      currentOccupancy: increment(-1),
-      updatedAt: Timestamp.now()
+    const roomData = roomSnap.data()
+    if (roomData.currentOccupancy >= roomData.maxCapacity) {
+      throw new Error('Room is at full capacity')
+    }
+
+    tx.update(participantRef, { roomId, roomNumber, updatedAt: now })
+
+    if (oldRoomId) {
+      tx.update(doc(db, ROOMS_COLLECTION, oldRoomId), {
+        currentOccupancy: increment(-1),
+        updatedAt: now
+      })
+    }
+
+    tx.update(roomRef, {
+      currentOccupancy: increment(1),
+      updatedAt: now
     })
-  }
-
-  // Increment new room count
-  batch.update(roomRef, {
-    currentOccupancy: increment(1),
-    updatedAt: Timestamp.now()
   })
-
-  await batch.commit()
 }
 
 export interface UpdateRoomData {

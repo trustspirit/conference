@@ -11,6 +11,7 @@ import {
 } from '../services/firebase'
 import { addToastAtom } from './toastStore'
 import { getErrorMessage } from '../utils/errorMessage'
+import i18n from '../i18n'
 
 export const participantsAtom = atom<Participant[]>([])
 export const groupsAtom = atom<Group[]>([])
@@ -65,19 +66,43 @@ export const setupRealtimeListenersAtom = atom(null, (get, set) => {
   if (existingUnsubs.length > 0) return
 
   try {
+    // Firestore ends a listener after an error, so the screen would otherwise keep showing
+    // stale data (or a skeleton forever) without any hint.
+    let hasReportedError = false
+    const handleListenerError = (error: Error) => {
+      console.error('Realtime listener error:', error)
+      set(isLoadingAtom, false)
+      if (hasReportedError) return
+      hasReportedError = true
+      set(addToastAtom, {
+        message: getErrorMessage(error, i18n.t('toast.realtimeDisconnected')),
+        type: 'error',
+        duration: 8000
+      })
+    }
+
+    // Detail pages look up groups and rooms too, so loading ends once all three have arrived
+    const pending = new Set(['participants', 'groups', 'rooms'])
+    const markLoaded = (name: string) => {
+      pending.delete(name)
+      if (pending.size === 0) set(isLoadingAtom, false)
+    }
+
     const unsubParticipants = subscribeToParticipants((data) => {
       set(participantsAtom, data)
       set(lastSyncTimeAtom, new Date())
-      set(isLoadingAtom, false)
-    })
+      markLoaded('participants')
+    }, handleListenerError)
 
     const unsubGroups = subscribeToGroups((data) => {
       set(groupsAtom, data)
-    })
+      markLoaded('groups')
+    }, handleListenerError)
 
     const unsubRooms = subscribeToRooms((data) => {
       set(roomsAtom, data)
-    })
+      markLoaded('rooms')
+    }, handleListenerError)
 
     set(unsubscribesAtom, [unsubParticipants, unsubGroups, unsubRooms])
 

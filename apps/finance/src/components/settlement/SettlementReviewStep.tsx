@@ -173,12 +173,7 @@ export default function SettlementReviewStep({
             >
               {t('approval.reject')}
             </button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={onInclude}
-              className="flex-1"
-            >
+            <Button variant="primary" size="sm" onClick={onInclude} className="flex-1">
               {t('settlement.confirmInclude')}
             </Button>
           </div>

@@ -65,7 +65,7 @@ export function flattenRequestsToItems(
         description: item.description ?? '',
         amountKrw,
         amountUsd,
-        status: req.status,
+        status: req.status
       })
     })
   }

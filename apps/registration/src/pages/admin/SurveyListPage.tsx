@@ -10,8 +10,10 @@ import Spinner from '../../components/ui/Spinner'
 import AdminNavbar from '../../components/admin/AdminNavbar'
 import SurveyCard from '../../components/admin/SurveyCard'
 import DashboardOverview from '../../components/admin/DashboardOverview'
-import { getAllResponses } from '../../services/responses'
+import { getRecentResponses, getResponseCounts } from '../../services/responses'
 import type { Survey, SurveyResponse } from '../../types'
+
+const TREND_DAYS = 14
 
 function SurveyListPage(): React.ReactElement {
   const { t } = useTranslation()
@@ -21,14 +23,19 @@ function SurveyListPage(): React.ReactElement {
   const [surveys, setSurveys] = useState<Survey[]>([])
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
-  const [allResponses, setAllResponses] = useState<SurveyResponse[]>([])
+  const [recentResponses, setRecentResponses] = useState<SurveyResponse[]>([])
+  const [responseCounts, setResponseCounts] = useState<Record<string, number>>({})
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
   const loadSurveys = async () => {
     try {
-      const [data, responses] = await Promise.all([getAllSurveys(), getAllResponses()])
+      const [data, recent] = await Promise.all([getAllSurveys(), getRecentResponses(TREND_DAYS)])
+      const counts = await getResponseCounts(data.map((s) => s.id))
       setSurveys(data)
-      setAllResponses(responses)
+      setRecentResponses(recent)
+      setResponseCounts(counts)
+    } catch {
+      toast({ message: t('survey.loadFailed'), variant: 'danger' })
     } finally {
       setLoading(false)
     }
@@ -55,7 +62,12 @@ function SurveyListPage(): React.ReactElement {
   }
 
   const handleToggleActive = async (survey: Survey) => {
-    await updateSurvey(survey.id, { isActive: !survey.isActive })
+    try {
+      await updateSurvey(survey.id, { isActive: !survey.isActive })
+    } catch {
+      toast({ message: t('builder.saveFailed'), variant: 'danger' })
+      return
+    }
     await loadSurveys()
     toast({
       message: t(survey.isActive ? 'toast.surveyDeactivated' : 'toast.surveyActivated'),
@@ -71,7 +83,12 @@ function SurveyListPage(): React.ReactElement {
     if (!confirmDeleteId) return
     const idToDelete = confirmDeleteId
     setConfirmDeleteId(null)
-    await deleteSurvey(idToDelete)
+    try {
+      await deleteSurvey(idToDelete)
+    } catch {
+      toast({ message: t('survey.deleteFailed'), variant: 'danger' })
+      return
+    }
     await loadSurveys()
     toast({ message: t('toast.surveyDeleted'), variant: 'success' })
   }
@@ -94,7 +111,12 @@ function SurveyListPage(): React.ReactElement {
           </Button>
         </div>
         {!loading && surveys.length > 0 && (
-          <DashboardOverview surveys={surveys} allResponses={allResponses} />
+          <DashboardOverview
+            surveys={surveys}
+            recentResponses={recentResponses}
+            responseCounts={responseCounts}
+            trendDays={TREND_DAYS}
+          />
         )}
         {loading ? (
           <Spinner />

@@ -18,7 +18,7 @@ import {
   createDateWithTime,
   getCurrentTimePosition
 } from './scheduleUtils'
-import { useScheduleGrid, type TimeRange } from './useScheduleGrid'
+import { useScheduleGrid } from './useScheduleGrid'
 
 interface ScheduleDayViewProps {
   onEventClick: (event: ScheduleEvent) => void

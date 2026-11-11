@@ -1,13 +1,19 @@
 import { useTranslation } from 'react-i18next'
+import { useToast } from 'trust-ui-react'
 import { useAuth } from '../contexts/AuthContext'
 
 export default function ConsentDialog() {
   const { t } = useTranslation()
+  const { toast } = useToast()
   const { updateAppUser, setNeedsConsent } = useAuth()
 
   const handleAgree = async () => {
-    await updateAppUser({ consentAgreedAt: new Date().toISOString() })
-    setNeedsConsent(false)
+    try {
+      await updateAppUser({ consentAgreedAt: new Date().toISOString() })
+      setNeedsConsent(false)
+    } catch {
+      toast({ variant: 'danger', message: t('auth.consentFailed') })
+    }
   }
 
   return (

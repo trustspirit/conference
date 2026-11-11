@@ -11,7 +11,11 @@
     "loginFailed": "로그인 실패",
     "consent": "동의",
     "consentMessage": "이 서비스를 사용함으로써 재고 관리 목적으로 정보를 수집하고 사용하는 것에 동의합니다.",
-    "agree": "동의합니다"
+    "agree": "동의합니다",
+    "logoutFailed": "로그아웃에 실패했습니다",
+    "consentFailed": "동의를 저장하지 못했습니다. 다시 시도해 주세요.",
+    "noAccess": "재고 관리 접근 권한이 없습니다",
+    "noAccessDesc": "{{email}} 계정으로 로그인되었지만 이 앱을 사용할 권한이 없습니다. 재고 관리자에게 권한을 요청하거나, 로그아웃 후 다른 계정으로 로그인하세요."
   },
   "nav": {
     "items": "재고",
@@ -66,7 +70,11 @@
     "exportFailed": "내보내기에 실패했습니다",
     "deleteSelected": "삭제",
     "bulkDeleteConfirm": "{{count}}개 항목을 삭제하시겠습니까?",
-    "itemsDeleted": "{{count}}개 항목이 삭제되었습니다"
+    "itemsDeleted": "{{count}}개 항목이 삭제되었습니다",
+    "loadFailed": "물품을 불러오지 못했습니다",
+    "moveFailed": "물품 이동에 실패했습니다",
+    "deleteFailed": "삭제에 실패했습니다",
+    "saveConflict": "{{count}}개 물품은 다른 사용자가 먼저 수정하여 저장되지 않았습니다. 최신 값을 확인한 뒤 다시 편집하세요."
   },
   "projects": {
     "title": "프로젝트",
@@ -89,7 +97,9 @@
     "saveFailed": "프로젝트 저장에 실패했습니다",
     "deleteFailed": "프로젝트 삭제에 실패했습니다",
     "itemCount": "물품 수",
-    "period": "기간"
+    "period": "기간",
+    "noneAssigned": "아직 배정된 프로젝트가 없습니다. 재고 관리자에게 프로젝트 배정을 요청하세요.",
+    "deleteBlockedHasItems": "이 프로젝트에 물품이 남아 있습니다. 물품을 이동하거나 삭제한 뒤 프로젝트를 삭제하세요."
   },
   "users": {
     "title": "사용자",
@@ -106,14 +116,16 @@
     "viewer": "뷰어",
     "userUpdated": "사용자가 업데이트되었습니다",
     "save": "저장",
-    "cancel": "취소"
+    "cancel": "취소",
+    "updateFailed": "사용자 업데이트에 실패했습니다"
   },
   "dangling": {
     "title": "미배정 물품",
-    "description": "만료된 프로젝트에 존재하지만 현재 활성 프로젝트에 배정되지 않은 물품",
+    "description": "활성 프로젝트에 속하지 않은 물품 (프로젝트가 만료되었거나 삭제됨)",
     "noItems": "미배정 물품이 없습니다",
     "reassign": "재배정",
     "pastProject": "이전 프로젝트",
-    "currentProjects": "현재 프로젝트"
+    "currentProjects": "현재 프로젝트",
+    "deletedProject": "삭제된 프로젝트"
   }
 }

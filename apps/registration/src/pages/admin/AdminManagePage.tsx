@@ -1,14 +1,18 @@
 import React, { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useToast, Button, TextField, Dialog } from 'trust-ui-react'
-import { getAdmins, addAdmin, removeAdmin, type AdminEntry } from '../../services/admins'
+import {
+  getAdmins,
+  addAdmin,
+  removeAdmin,
+  LastAdminError,
+  type AdminEntry
+} from '../../services/admins'
 import Spinner from '../../components/ui/Spinner'
 import AdminNavbar from '../../components/admin/AdminNavbar'
 
 function AdminManagePage(): React.ReactElement {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { toast } = useToast()
   const [admins, setAdmins] = useState<AdminEntry[]>([])
   const [loading, setLoading] = useState(true)
@@ -20,6 +24,8 @@ function AdminManagePage(): React.ReactElement {
     try {
       const list = await getAdmins()
       setAdmins(list)
+    } catch {
+      toast({ message: t('adminManage.loadFailed'), variant: 'danger' })
     } finally {
       setLoading(false)
     }
@@ -53,9 +59,19 @@ function AdminManagePage(): React.ReactElement {
     if (!confirmRemoveEmail) return
     const emailToRemove = confirmRemoveEmail
     setConfirmRemoveEmail(null)
-    await removeAdmin(emailToRemove)
-    await load()
-    toast({ message: t('adminManage.removed'), variant: 'success' })
+    try {
+      await removeAdmin(emailToRemove)
+      await load()
+      toast({ message: t('adminManage.removed'), variant: 'success' })
+    } catch (err) {
+      toast({
+        message:
+          err instanceof LastAdminError
+            ? t('adminManage.lastAdmin')
+            : t('adminManage.removeFailed'),
+        variant: 'danger'
+      })
+    }
   }
 
   if (loading) return <Spinner />

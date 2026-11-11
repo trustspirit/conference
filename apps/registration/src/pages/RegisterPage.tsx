@@ -5,10 +5,12 @@ import { Checkbox } from 'trust-ui-react'
 import { getSurveyById } from '../services/surveys'
 import {
   submitRegistration,
-  getResponseByCode,
+  getOwnRegistration,
   updateRegistration,
   submitDynamicRegistration,
-  updateDynamicRegistration
+  updateDynamicRegistration,
+  isFunctionsError,
+  type OwnRegistration
 } from '../services/responses'
 import Spinner from '../components/ui/Spinner'
 import RegistrationForm from '../components/RegistrationForm'
@@ -16,7 +18,7 @@ import DynamicForm from '../components/form-renderer/DynamicForm'
 import SurveyThemeProvider from '../components/ThemeProvider'
 import FormHeader from '../components/form-renderer/FormHeader'
 import FindCodeModal from '../components/FindCodeModal'
-import type { Survey, SurveyResponse, RegistrationData } from '../types'
+import type { Survey, RegistrationData } from '../types'
 
 function RegisterPage(): React.ReactElement {
   const { t } = useTranslation()
@@ -27,7 +29,7 @@ function RegisterPage(): React.ReactElement {
   const token = searchParams.get('token')
 
   const [survey, setSurvey] = useState<Survey | null>(null)
-  const [existingResponse, setExistingResponse] = useState<SurveyResponse | null>(null)
+  const [existingResponse, setExistingResponse] = useState<OwnRegistration | null>(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -49,27 +51,51 @@ function RegisterPage(): React.ReactElement {
           setLoading(false)
           return
         }
-        setSurvey(s)
-
         if (editCode) {
-          const resp = await getResponseByCode(surveyId, editCode)
-          if (resp) {
-            setExistingResponse(resp)
-            if (resp.data?.consentAgreedAt) {
-              setConsentAgreed(true)
-            }
-          } else {
+          // An edit link whose code cannot be loaded must not fall through to
+          // a blank form: submitting that would register a second time.
+          const resp = await getOwnRegistration(surveyId, token, editCode)
+          if (!resp) {
             setError(t('register.error.invalidCode'))
+            return
+          }
+          setExistingResponse(resp)
+          if (resp.data?.consentAgreedAt) {
+            setConsentAgreed(true)
           }
         }
-      } catch {
-        setError(t('register.error.failedLoad'))
+        setSurvey(s)
+      } catch (err) {
+        setError(
+          t(
+            isFunctionsError(err, 'resource-exhausted')
+              ? 'register.error.rateLimited'
+              : 'register.error.failedLoad'
+          )
+        )
       } finally {
         setLoading(false)
       }
     }
     load()
-  }, [surveyId, editCode])
+    // t is intentionally omitted: a language switch must not reload the form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [surveyId, editCode, token])
+
+  const successPath = (updated: boolean) => {
+    const params = new URLSearchParams()
+    if (token) params.set('token', token)
+    if (updated) params.set('updated', 'true')
+    return `/register/${surveyId}/success?${params.toString()}`
+  }
+
+  const submitErrorMessage = (err: unknown): string => {
+    if (isFunctionsError(err, 'already-exists')) return t('register.error.alreadyRegistered')
+    if (isFunctionsError(err, 'resource-exhausted')) return t('register.error.rateLimited')
+    if (isFunctionsError(err, 'invalid-argument')) return t('register.error.invalidInput')
+    if (isFunctionsError(err, 'not-found')) return t('register.error.surveyNotAvailable')
+    return t('register.error.submissionFailed')
+  }
 
   const handleLegacySubmit = async (data: RegistrationData) => {
     if (!surveyId || !consentAgreed) return
@@ -78,20 +104,16 @@ function RegisterPage(): React.ReactElement {
     const dataWithConsent = { ...data, consentAgreedAt: new Date().toISOString() }
     try {
       if (existingResponse) {
-        await updateRegistration(
-          existingResponse.id,
-          existingResponse.participantId,
-          dataWithConsent
-        )
+        await updateRegistration(surveyId, token, existingResponse.personalCode, dataWithConsent)
         sessionStorage.setItem('registrationCode', existingResponse.personalCode)
-        navigate(`/register/${surveyId}/success?token=${token}&updated=true`)
+        navigate(successPath(true))
       } else {
-        const result = await submitRegistration(surveyId, dataWithConsent)
+        const result = await submitRegistration(surveyId, token, dataWithConsent)
         sessionStorage.setItem('registrationCode', result.personalCode)
-        navigate(`/register/${surveyId}/success?token=${token}`)
+        navigate(successPath(false))
       }
-    } catch {
-      setError(t('register.error.submissionFailed'))
+    } catch (err) {
+      setError(submitErrorMessage(err))
     } finally {
       setSubmitting(false)
     }
@@ -105,20 +127,26 @@ function RegisterPage(): React.ReactElement {
     try {
       if (existingResponse) {
         await updateDynamicRegistration(
-          existingResponse.id,
-          existingResponse.participantId,
+          surveyId,
+          token,
+          existingResponse.personalCode,
           dataWithConsent,
           survey.fields
         )
         sessionStorage.setItem('registrationCode', existingResponse.personalCode)
-        navigate(`/register/${surveyId}/success?token=${token}&updated=true`)
+        navigate(successPath(true))
       } else {
-        const result = await submitDynamicRegistration(surveyId, dataWithConsent, survey.fields)
+        const result = await submitDynamicRegistration(
+          surveyId,
+          token,
+          dataWithConsent,
+          survey.fields
+        )
         sessionStorage.setItem('registrationCode', result.personalCode)
-        navigate(`/register/${surveyId}/success?token=${token}`)
+        navigate(successPath(false))
       }
-    } catch {
-      setError(t('register.error.submissionFailed'))
+    } catch (err) {
+      setError(submitErrorMessage(err))
     } finally {
       setSubmitting(false)
     }

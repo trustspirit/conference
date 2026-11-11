@@ -34,8 +34,7 @@ function setup(overrides = {}) {
 }
 
 describe('CorporateCardSplitDialog', () => {
-  const confirmButton = () =>
-    screen.getByRole('button', { name: 'corporateCardSplit.confirm' })
+  const confirmButton = () => screen.getByRole('button', { name: 'corporateCardSplit.confirm' })
 
   it('disables confirm when nothing is selected', () => {
     setup()
@@ -116,17 +115,13 @@ describe('CorporateCardSplitDialog', () => {
   it('shows the missing-receipts message only when that is the blocking reason', () => {
     setup()
     // No selection yet: confirm is disabled for the empty-selection reason, not receipts.
-    expect(
-      screen.queryByText('corporateCardSplit.missingReceipts')
-    ).not.toBeInTheDocument()
+    expect(screen.queryByText('corporateCardSplit.missingReceipts')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByLabelText('주유비'))
     // Now disabled specifically because the corporate side has no receipt.
     expect(screen.getByText('corporateCardSplit.missingReceipts')).toBeInTheDocument()
 
     fireEvent.click(screen.getByLabelText('b.jpg'))
-    expect(
-      screen.queryByText('corporateCardSplit.missingReceipts')
-    ).not.toBeInTheDocument()
+    expect(screen.queryByText('corporateCardSplit.missingReceipts')).not.toBeInTheDocument()
   })
 })

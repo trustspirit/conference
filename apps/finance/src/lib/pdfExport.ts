@@ -40,6 +40,18 @@ function escapeHtml(str: string) {
     .replace(/"/g, '&quot;')
 }
 
+/**
+ * `<img>` tag for a stored signature, or '' when there is nothing safe to render.
+ * Signatures are user-written strings (request and user docs), so the value must
+ * be an image data URI and is escaped before it reaches the print document.
+ */
+export function signatureImg(signature: string | null | undefined, alt: string): string {
+  if (typeof signature !== 'string' || !/^data:image\/(png|jpeg|webp);base64,/.test(signature)) {
+    return ''
+  }
+  return `<img src="${escapeHtml(signature)}" alt="${escapeHtml(alt)}" style="max-height:50px;" />`
+}
+
 /** Render EVERY page of a PDF to a PNG data URL. A multi-page receipt (e.g. a
  *  scanned invoice + terms) must attach all pages, not just the cover — rendering
  *  only page 1 silently drops the rest. Returns one data URL per page, in order;
@@ -157,7 +169,9 @@ async function downloadOneReceipt(
       return { fileName: r.fileName, dataUrls: [`data:${contentType};base64,${data}`] }
     } catch (err) {
       const code =
-        err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : ''
+        err && typeof err === 'object' && 'code' in err
+          ? String((err as { code: unknown }).code)
+          : ''
       const deterministic = NON_RETRYABLE_CODES.has(code)
       if (deterministic || attempt === RECEIPT_DOWNLOAD_RETRIES) {
         console.error(
@@ -551,7 +565,7 @@ export async function exportBatchSettlementPdf(
   <div style="margin-top:30px; display:flex; justify-content:space-between; align-items:flex-end;">
     <div style="flex:1;">
       <p style="font-size:10px; color:#666; margin-bottom:4px;">Requested by</p>
-      ${options.createdBySignature ? `<img src="${options.createdBySignature}" alt="creator signature" style="max-height:50px;" />` : ''}
+      ${signatureImg(options.createdBySignature, 'creator signature')}
       <div style="border-top:1px solid #ccc; width:200px; margin-top:4px; padding-top:2px; font-size:10px;">${options.createdByName ? escapeHtml(options.createdByName) : '&nbsp;'}</div>
     </div>
     <div style="flex:1; text-align:center;">
@@ -559,9 +573,7 @@ export async function exportBatchSettlementPdf(
       ${
         needsIndividualForms
           ? `<p style="font-size:11px; color:#666; font-style:italic;">${t('settlement.seeBelow')}</p>`
-          : settlements[0].approvalSignature
-            ? `<img src="${settlements[0].approvalSignature}" alt="signature" style="max-height:50px;" />`
-            : ''
+          : signatureImg(settlements[0].approvalSignature, 'signature')
       }
       <div style="border-top:1px solid #ccc; width:200px; margin:4px auto 0; padding-top:2px; font-size:10px;">${needsIndividualForms ? 'Multi' : settlements[0].approvedBy ? escapeHtml(settlements[0].approvedBy.name) : '&nbsp;'}</div>
     </div>
@@ -587,8 +599,12 @@ export async function exportBatchSettlementPdf(
         <thead><tr>
           <th>#</th>
           <th>${bilingual('field.payee')}</th>
-          ${!isCorporateCard ? `<th>${bilingual('field.bank')}</th>
-          <th>${bilingual('field.bankAccount')}</th>` : ''}
+          ${
+            !isCorporateCard
+              ? `<th>${bilingual('field.bank')}</th>
+          <th>${bilingual('field.bankAccount')}</th>`
+              : ''
+          }
           <th class="text-right">${bilingual('field.totalAmount')}</th>
         </tr></thead>
         <tbody>
@@ -598,8 +614,12 @@ export async function exportBatchSettlementPdf(
             <tr>
               <td>${i + 1}</td>
               <td>${escapeHtml(s.payee)}</td>
-              ${!isCorporateCard ? `<td>${escapeHtml(s.bankName || '')}</td>
-              <td>${escapeHtml(s.bankAccount || '')}</td>` : ''}
+              ${
+                !isCorporateCard
+                  ? `<td>${escapeHtml(s.bankName || '')}</td>
+              <td>${escapeHtml(s.bankAccount || '')}</td>`
+                  : ''
+              }
               <td class="text-right">${formatTotals(s.totalAmount, s.totalAmountUsd || 0)}</td>
             </tr>
           `
@@ -722,12 +742,12 @@ export async function exportBatchSettlementPdf(
         <div style="margin-top:20px; display:flex; justify-content:space-between; align-items:flex-end;">
           <div style="flex:1;">
             <p style="font-size:10px; color:#666; margin-bottom:4px;">Requested by</p>
-            ${requesterSig ? `<img src="${requesterSig}" alt="requester signature" style="max-height:50px;" />` : ''}
+            ${signatureImg(requesterSig, 'requester signature')}
             <div style="border-top:1px solid #ccc; width:200px; margin-top:4px; padding-top:2px; font-size:10px;">${escapeHtml(source.payee)}</div>
           </div>
           <div style="flex:1; text-align:center;">
             <p style="font-size:10px; color:#666; margin-bottom:4px;">Approved by</p>
-            ${approverSig ? `<img src="${approverSig}" alt="signature" style="max-height:50px;" />` : ''}
+            ${signatureImg(approverSig, 'signature')}
             <div style="border-top:1px solid #ccc; width:200px; margin:4px auto 0; padding-top:2px; font-size:10px;">${approverName ? escapeHtml(approverName) : '&nbsp;'}</div>
           </div>
         </div>

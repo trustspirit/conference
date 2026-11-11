@@ -28,7 +28,13 @@ interface Props {
 }
 
 export default function OpsBudgetRedistributeModal({
-  pool, deficit, sourceLabel, totalKrw, newSumBeforeRedistribute, onApply, onCancel,
+  pool,
+  deficit,
+  sourceLabel,
+  totalKrw,
+  newSumBeforeRedistribute,
+  onApply,
+  onCancel
 }: Props) {
   const { t } = useTranslation()
   const [deductions, setDeductions] = useState<Record<string, number>>(() =>
@@ -37,7 +43,9 @@ export default function OpsBudgetRedistributeModal({
 
   // Escape to close
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel() }
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel()
+    }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [onCancel])
@@ -85,41 +93,54 @@ export default function OpsBudgetRedistributeModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div
-        role="dialog" aria-modal="true" aria-labelledby="opsbudget-redistribute-title"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="opsbudget-redistribute-title"
         className="bg-white rounded-lg shadow-xl p-6 max-w-xl w-full mx-4 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <h4 id="opsbudget-redistribute-title" className="text-sm font-semibold text-finance-primary mb-1">
+        <h4
+          id="opsbudget-redistribute-title"
+          className="text-sm font-semibold text-finance-primary mb-1"
+        >
           {t('dashboard.opsBudget.redistributeTitle')}
         </h4>
-        <p className="text-xs text-finance-muted mb-4">
-          {sourceLabel}
-        </p>
+        <p className="text-xs text-finance-muted mb-4">{sourceLabel}</p>
 
         {isCategoryOverflowMode ? (
           <div className="space-y-1 text-xs mb-4 bg-finance-bg p-3 rounded">
             <div className="flex justify-between font-semibold text-finance-danger">
               <span>{t('dashboard.opsBudget.overflowDeficit')}:</span>
-              <span className="font-mono">{'₩'}{deficit.toLocaleString('en-US')}</span>
+              <span className="font-mono">
+                {'₩'}
+                {deficit.toLocaleString('en-US')}
+              </span>
             </div>
           </div>
         ) : (
           <div className="space-y-1 text-xs mb-4 bg-finance-bg p-3 rounded">
             <div className="flex justify-between">
               <span className="text-finance-muted">{t('dashboard.opsBudget.opsTotalBudget')}:</span>
-              <span className="font-mono">{'₩'}{totalKrw.toLocaleString('en-US')}</span>
+              <span className="font-mono">
+                {'₩'}
+                {totalKrw.toLocaleString('en-US')}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-finance-muted">{t('dashboard.opsBudget.newSumBefore')}:</span>
-              <span className="font-mono">{'₩'}{(newSumBeforeRedistribute ?? 0).toLocaleString('en-US')}</span>
+              <span className="font-mono">
+                {'₩'}
+                {(newSumBeforeRedistribute ?? 0).toLocaleString('en-US')}
+              </span>
             </div>
             <div className="flex justify-between font-semibold text-finance-danger">
               <span>{t('dashboard.opsBudget.deficit')}:</span>
-              <span className="font-mono">-{'₩'}{deficit.toLocaleString('en-US')}</span>
+              <span className="font-mono">
+                -{'₩'}
+                {deficit.toLocaleString('en-US')}
+              </span>
             </div>
           </div>
         )}
@@ -141,10 +162,18 @@ export default function OpsBudgetRedistributeModal({
           <table className="w-full text-sm">
             <thead className="bg-finance-bg">
               <tr>
-                <th className="text-left px-3 py-2 text-xs font-semibold text-finance-muted">{t('dashboard.opsBudget.colName')}</th>
-                <th className="text-right px-3 py-2 text-xs font-semibold text-finance-muted">{t('dashboard.opsBudget.currentAlloc')}</th>
-                <th className="text-right px-3 py-2 text-xs font-semibold text-finance-muted">{t('dashboard.opsBudget.takeFrom')}</th>
-                <th className="text-right px-3 py-2 text-xs font-semibold text-finance-muted">{t('dashboard.opsBudget.afterChange')}</th>
+                <th className="text-left px-3 py-2 text-xs font-semibold text-finance-muted">
+                  {t('dashboard.opsBudget.colName')}
+                </th>
+                <th className="text-right px-3 py-2 text-xs font-semibold text-finance-muted">
+                  {t('dashboard.opsBudget.currentAlloc')}
+                </th>
+                <th className="text-right px-3 py-2 text-xs font-semibold text-finance-muted">
+                  {t('dashboard.opsBudget.takeFrom')}
+                </th>
+                <th className="text-right px-3 py-2 text-xs font-semibold text-finance-muted">
+                  {t('dashboard.opsBudget.afterChange')}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -155,7 +184,10 @@ export default function OpsBudgetRedistributeModal({
                 return (
                   <tr key={p.id} className="border-t border-finance-border-soft">
                     <td className="px-3 py-2">{p.name}</td>
-                    <td className="px-3 py-2 text-right font-mono">{'₩'}{p.allocatedKrw.toLocaleString('en-US')}</td>
+                    <td className="px-3 py-2 text-right font-mono">
+                      {'₩'}
+                      {p.allocatedKrw.toLocaleString('en-US')}
+                    </td>
                     <td className="px-3 py-2 text-right">
                       <TextField
                         size="sm"
@@ -169,11 +201,16 @@ export default function OpsBudgetRedistributeModal({
                       />
                       {p.maxDeduction !== undefined && p.maxDeduction < p.allocatedKrw && (
                         <p className="text-[10px] text-finance-muted mt-0.5">
-                          {t('dashboard.opsBudget.maxDeductibleHint', { amount: p.maxDeduction.toLocaleString('en-US') })}
+                          {t('dashboard.opsBudget.maxDeductibleHint', {
+                            amount: p.maxDeduction.toLocaleString('en-US')
+                          })}
                         </p>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-right font-mono">{'₩'}{after.toLocaleString('en-US')}</td>
+                    <td className="px-3 py-2 text-right font-mono">
+                      {'₩'}
+                      {after.toLocaleString('en-US')}
+                    </td>
                   </tr>
                 )
               })}
@@ -189,11 +226,21 @@ export default function OpsBudgetRedistributeModal({
         </div>
 
         <div className="flex justify-between items-center mb-4">
-          <span className="text-xs text-finance-muted">{t('dashboard.opsBudget.sumDeducted')}:</span>
-          <span className={`font-mono text-sm font-semibold ${
-            balanced ? 'text-finance-accent' : overDeducted ? 'text-finance-danger' : 'text-finance-warning'
-          }`}>
-            {'₩'}{sumDeducted.toLocaleString('en-US')} / {'₩'}{deficit.toLocaleString('en-US')}
+          <span className="text-xs text-finance-muted">
+            {t('dashboard.opsBudget.sumDeducted')}:
+          </span>
+          <span
+            className={`font-mono text-sm font-semibold ${
+              balanced
+                ? 'text-finance-accent'
+                : overDeducted
+                  ? 'text-finance-danger'
+                  : 'text-finance-warning'
+            }`}
+          >
+            {'₩'}
+            {sumDeducted.toLocaleString('en-US')} / {'₩'}
+            {deficit.toLocaleString('en-US')}
             {balanced && ' ✓'}
           </span>
         </div>

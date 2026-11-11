@@ -3,7 +3,8 @@ import { useAtomValue } from 'jotai'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Papa from 'papaparse'
-import { importParticipantsFromCSV } from '../services/firebase'
+import { importParticipantsFromCSV, createImportMatchKey } from '../services/firebase'
+import type { ImportResult, ImportRowIssue } from '../services/firebase'
 import type { CSVParticipantRow } from '../types'
 import { participantsAtom } from '../stores/dataStore'
 import { readFileAsText } from '../utils/fileReader'
@@ -11,7 +12,7 @@ import { readFileAsText } from '../utils/fileReader'
 function ImportPage(): React.ReactElement {
   const { t } = useTranslation()
   const [isImporting, setIsImporting] = useState(false)
-  const [result, setResult] = useState<{ created: number; updated: number } | null>(null)
+  const [result, setResult] = useState<ImportResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [preview, setPreview] = useState<CSVParticipantRow[]>([])
   const [showConfirmModal, setShowConfirmModal] = useState(false)
@@ -101,8 +102,6 @@ function ImportPage(): React.ReactElement {
             return mapped
           })
 
-          setPreview(mappedData.slice(0, 5))
-
           // Show preview, don't auto-import
           setPreview(mappedData)
         }
@@ -114,9 +113,15 @@ function ImportPage(): React.ReactElement {
     }
   }
 
-  // Helper function to create a unique key from name + gender + email
-  const createMatchKey = (name: string, gender: string, email: string): string => {
-    return `${name.trim().toLowerCase()}|${(gender || '').trim().toLowerCase()}|${email.trim().toLowerCase()}`
+  // Same key the import itself matches on (name + gender + email)
+  const createMatchKey = createImportMatchKey
+
+  const describeIssue = (issue: ImportRowIssue): string => {
+    const reason =
+      issue.code === 'room-full'
+        ? t('import.reasonRoomFull', { room: issue.detail })
+        : t('import.reasonWriteFailed', { detail: issue.detail })
+    return t('import.issueLine', { row: issue.row, name: issue.name, reason })
   }
 
   const handleImportClick = () => {
@@ -257,11 +262,35 @@ function ImportPage(): React.ReactElement {
 
       {/* Success Message */}
       {result && (
-        <div className="mt-4 p-4 bg-[#EFFFF6] border border-[#31A24C] rounded-md text-[#31A24C]">
-          <p className="font-bold">{t('import.success')}</p>
+        <div
+          className={`mt-4 p-4 rounded-md border ${
+            result.errors.length > 0
+              ? 'bg-[#FFF8E1] border-[#FFECB3] text-[#E65100]'
+              : 'bg-[#EFFFF6] border-[#31A24C] text-[#31A24C]'
+          }`}
+        >
+          <p className="font-bold">
+            {result.errors.length > 0 ? t('import.partialSuccess') : t('import.success')}
+          </p>
           <p className="mt-1 font-medium">
             {t('import.created')}: {result.created} | {t('import.updated')}: {result.updated}
+            {result.errors.length > 0 && ` | ${t('import.failedRows')}: ${result.errors.length}`}
+            {result.skipped > 0 && ` | ${t('import.skippedRows')}: ${result.skipped}`}
           </p>
+          {[...result.errors, ...result.warnings].length > 0 && (
+            <ul className="mt-2 text-sm list-disc list-inside max-h-48 overflow-y-auto">
+              {[...result.errors, ...result.warnings].slice(0, 50).map((issue) => (
+                <li key={`${issue.code}-${issue.row}`}>{describeIssue(issue)}</li>
+              ))}
+              {result.errors.length + result.warnings.length > 50 && (
+                <li>
+                  {t('import.andMore', {
+                    count: result.errors.length + result.warnings.length - 50
+                  })}
+                </li>
+              )}
+            </ul>
+          )}
         </div>
       )}
 

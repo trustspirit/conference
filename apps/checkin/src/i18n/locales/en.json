@@ -344,7 +344,13 @@
     "requiredColumnsTitle": "Required columns:",
     "requiredColumnsValue": "name, email",
     "optionalColumnsTitle": "Optional columns:",
-    "optionalColumnsValue": "gender, age, stake, ward, phoneNumber (or phone), groupName (or group), roomNumber (or room)"
+    "optionalColumnsValue": "gender, age, stake, ward, phoneNumber (or phone), groupName (or group), roomNumber (or room)",
+    "partialSuccess": "Some rows could not be imported",
+    "failedRows": "Failed",
+    "skippedRows": "Skipped (no name/email)",
+    "issueLine": "Line {{row}} {{name}}: {{reason}}",
+    "reasonRoomFull": "room {{room}} is full, so the room was not assigned",
+    "reasonWriteFailed": "could not be saved ({{detail}})"
   },
   "auditLog": {
     "title": "Audit Log",
@@ -457,7 +463,10 @@
     "updateRoomFailed": "Failed to update room",
     "removeParticipantFailed": "Failed to remove participant",
     "moveParticipantFailed": "Failed to move participant",
-    "updateGroupFailed": "Failed to update group"
+    "updateGroupFailed": "Failed to update group",
+    "alreadyCheckedIn": "This participant is already checked in",
+    "alreadyCheckedOut": "This check-in was already checked out",
+    "realtimeDisconnected": "Live sync stopped. Please reload the page."
   },
   "qr": {
     "scanTitle": "Scan QR Code",
@@ -602,7 +611,9 @@
     "signingIn": "Signing in...",
     "signInFailed": "Sign-in failed. Please try again.",
     "signOut": "Sign Out",
-    "notAuthorized": "Your account does not have access to the admin panel."
+    "notAuthorized": "Your account does not have access to the admin panel.",
+    "roleCheckFailed": "Could not verify your access. Check your connection and try again.",
+    "retry": "Try again"
   },
   "admin": {
     "title": "User Management",

@@ -2,13 +2,11 @@ import {
   collection,
   doc,
   getDocs,
-  getDoc,
   addDoc,
   updateDoc,
   deleteDoc,
   query,
   orderBy,
-  where,
   Timestamp,
   onSnapshot
 } from 'firebase/firestore'
@@ -60,30 +58,6 @@ export const getAllSchedules = async (): Promise<ScheduleEvent[]> => {
   const q = query(collection(db, SCHEDULES_COLLECTION), orderBy('startTime', 'asc'))
   const snapshot = await getDocs(q)
   return snapshot.docs.map((doc) => convertToScheduleEvent(doc.id, doc.data()))
-}
-
-// Get schedules by date range
-export const getSchedulesByDateRange = async (
-  startDate: Date,
-  endDate: Date
-): Promise<ScheduleEvent[]> => {
-  const q = query(
-    collection(db, SCHEDULES_COLLECTION),
-    where('startTime', '>=', Timestamp.fromDate(startDate)),
-    where('startTime', '<=', Timestamp.fromDate(endDate)),
-    orderBy('startTime', 'asc')
-  )
-  const snapshot = await getDocs(q)
-  return snapshot.docs.map((doc) => convertToScheduleEvent(doc.id, doc.data()))
-}
-
-// Get schedule by ID
-export const getScheduleById = async (id: string): Promise<ScheduleEvent | null> => {
-  const docRef = doc(db, SCHEDULES_COLLECTION, id)
-  const snapshot = await getDoc(docRef)
-
-  if (!snapshot.exists()) return null
-  return convertToScheduleEvent(snapshot.id, snapshot.data())
 }
 
 // Create a new schedule
@@ -147,12 +121,17 @@ export const deleteSchedule = async (id: string): Promise<void> => {
 
 // Subscribe to schedules (real-time updates)
 export const subscribeToSchedules = (
-  callback: (schedules: ScheduleEvent[]) => void
+  callback: (schedules: ScheduleEvent[]) => void,
+  onError?: (error: Error) => void
 ): (() => void) => {
   const q = query(collection(db, SCHEDULES_COLLECTION), orderBy('startTime', 'asc'))
 
-  return onSnapshot(q, (snapshot) => {
-    const schedules = snapshot.docs.map((doc) => convertToScheduleEvent(doc.id, doc.data()))
-    callback(schedules)
-  })
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const schedules = snapshot.docs.map((doc) => convertToScheduleEvent(doc.id, doc.data()))
+      callback(schedules)
+    },
+    onError
+  )
 }

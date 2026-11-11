@@ -17,7 +17,11 @@ import {
 } from '../../hooks/queries/usePositions'
 import PageLoader from '../../components/PageLoader'
 import Alert from '../../components/Alert'
-import { isConferenceClosed } from '../../lib/conference'
+import {
+  isConferenceClosed,
+  deadlineFromDateInput,
+  deadlineToDateInput
+} from '../../lib/conference'
 import type { Position } from '../../types'
 
 export default function AdminSettings() {
@@ -69,8 +73,7 @@ export default function AdminSettings() {
     if (currentConference) {
       setEditConferenceName(currentConference.name)
       setEditConferenceDesc(currentConference.description || '')
-      const dl = currentConference.deadline
-      setEditConferenceDeadline(dl ? dl.toISOString().split('T')[0] : '')
+      setEditConferenceDeadline(deadlineToDateInput(currentConference.deadline))
     }
   }, [currentConference])
 
@@ -81,7 +84,7 @@ export default function AdminSettings() {
         id: currentConference.id,
         name: editConferenceName.trim(),
         description: editConferenceDesc.trim(),
-        deadline: editConferenceDeadline ? new Date(editConferenceDeadline) : null
+        deadline: deadlineFromDateInput(editConferenceDeadline)
       })
       toast({
         variant: 'success',
@@ -143,25 +146,25 @@ export default function AdminSettings() {
       case 'permanentDelete':
         return t(
           'admin.settings.conference.confirmPermanentDelete',
-          '\"{{name}}\" 대회와 관련된 모든 데이터(신청서, 추천서, 메모, 코멘트, 포지션)가 영구적으로 삭제됩니다. 이 작업은 되돌릴 수 없습니다.',
+          '"{{name}}" 대회와 관련된 모든 데이터(신청서, 추천서, 메모, 코멘트, 포지션)가 영구적으로 삭제됩니다. 이 작업은 되돌릴 수 없습니다.',
           { name: confirmDialog.conferenceName || '' }
         )
       case 'delete':
         return t(
           'admin.settings.conference.confirmDelete',
-          '\"{{name}}\" 대회를 비활성화하시겠습니까? 30일 이내에 복원할 수 있습니다.',
+          '"{{name}}" 대회를 비활성화하시겠습니까? 30일 이내에 복원할 수 있습니다.',
           { name: currentConference?.name || '' }
         )
       case 'close':
         return t(
           'admin.settings.conference.confirmClose',
-          '\"{{name}}\" 대회의 신청을 마감하시겠습니까?',
+          '"{{name}}" 대회의 신청을 마감하시겠습니까?',
           { name: currentConference?.name || '' }
         )
       case 'reopen':
         return t(
           'admin.settings.conference.confirmReopen',
-          '\"{{name}}\" 대회의 신청을 다시 열겠습니까?',
+          '"{{name}}" 대회의 신청을 다시 열겠습니까?',
           { name: currentConference?.name || '' }
         )
     }

@@ -4,25 +4,32 @@ import {
   filterByBudgetCode,
   searchItems,
   sortItems,
-  type BudgetCodeItemRow,
+  type BudgetCodeItemRow
 } from './budgetCodeItemSelectors'
 import { BUDGET_COUNTED_STATUSES } from '../../lib/budgetStatuses'
 import type { PaymentRequest } from '../../types'
 
-const baseRequest = (overrides: Partial<PaymentRequest> = {}): PaymentRequest => ({
-  id: 'r1',
-  projectId: 'p1',
-  committee: 'operations',
-  status: 'approved',
-  createdAt: new Date(2026, 4, 10) as unknown as PaymentRequest['createdAt'],
-  date: '2026-05-10',
-  requestedBy: { uid: 'u1', name: '홍길동', email: 'a@b.c' },
-  items: [
-    { description: '호텔 2박', budgetCode: 5862, budgetDescKey: 'lodging', amount: 200000, currency: 'KRW' },
-  ],
-  totalAmount: 200000,
-  ...overrides,
-} as PaymentRequest)
+const baseRequest = (overrides: Partial<PaymentRequest> = {}): PaymentRequest =>
+  ({
+    id: 'r1',
+    projectId: 'p1',
+    committee: 'operations',
+    status: 'approved',
+    createdAt: new Date(2026, 4, 10) as unknown as PaymentRequest['createdAt'],
+    date: '2026-05-10',
+    requestedBy: { uid: 'u1', name: '홍길동', email: 'a@b.c' },
+    items: [
+      {
+        description: '호텔 2박',
+        budgetCode: 5862,
+        budgetDescKey: 'lodging',
+        amount: 200000,
+        currency: 'KRW'
+      }
+    ],
+    totalAmount: 200000,
+    ...overrides
+  }) as PaymentRequest
 
 describe('flattenRequestsToItems', () => {
   it('produces one row per item for counted requests', () => {
@@ -30,15 +37,37 @@ describe('flattenRequestsToItems', () => {
       baseRequest({
         id: 'r1',
         items: [
-          { description: '호텔', budgetCode: 5862, budgetDescKey: 'lodging', amount: 100000, currency: 'KRW' },
-          { description: '버스', budgetCode: 5110, budgetDescKey: 'transportParticipants', amount: 30000, currency: 'KRW' },
-        ],
-      }),
+          {
+            description: '호텔',
+            budgetCode: 5862,
+            budgetDescKey: 'lodging',
+            amount: 100000,
+            currency: 'KRW'
+          },
+          {
+            description: '버스',
+            budgetCode: 5110,
+            budgetDescKey: 'transportParticipants',
+            amount: 30000,
+            currency: 'KRW'
+          }
+        ]
+      })
     ]
     const rows = flattenRequestsToItems(reqs, 1300, BUDGET_COUNTED_STATUSES)
     expect(rows).toHaveLength(2)
-    expect(rows[0]).toMatchObject({ requestId: 'r1', itemIndex: 0, budgetCode: 5862, amountKrw: 100000 })
-    expect(rows[1]).toMatchObject({ requestId: 'r1', itemIndex: 1, budgetCode: 5110, amountKrw: 30000 })
+    expect(rows[0]).toMatchObject({
+      requestId: 'r1',
+      itemIndex: 0,
+      budgetCode: 5862,
+      amountKrw: 100000
+    })
+    expect(rows[1]).toMatchObject({
+      requestId: 'r1',
+      itemIndex: 1,
+      budgetCode: 5110,
+      amountKrw: 30000
+    })
   })
 
   it('uses the actual submission timestamp (createdAt) as the displayed date', () => {
@@ -46,8 +75,8 @@ describe('flattenRequestsToItems', () => {
       baseRequest({
         id: 'r1',
         createdAt: new Date(2026, 1, 15) as unknown as PaymentRequest['createdAt'],
-        date: '2026-02-10', // user-entered date differs; createdAt wins
-      }),
+        date: '2026-02-10' // user-entered date differs; createdAt wins
+      })
     ]
     const rows = flattenRequestsToItems(reqs, 1300, BUDGET_COUNTED_STATUSES)
     expect(rows[0].date).toBe('2026-02-15')
@@ -60,8 +89,8 @@ describe('flattenRequestsToItems', () => {
       baseRequest({
         id: 'r1',
         date: '2025-12-31',
-        createdAt: undefined as unknown as PaymentRequest['createdAt'],
-      }),
+        createdAt: undefined as unknown as PaymentRequest['createdAt']
+      })
     ]
     const rows = flattenRequestsToItems(reqs, 1300, BUDGET_COUNTED_STATUSES)
     expect(rows[0].date).toBe('2025-12-31')
@@ -76,7 +105,7 @@ describe('flattenRequestsToItems', () => {
       baseRequest({ id: 'r4', status: 'cancelled' }),
       baseRequest({ id: 'r5', status: 'force_rejected' }),
       baseRequest({ id: 'r6', status: 'reviewed' }),
-      baseRequest({ id: 'r7', status: 'settled' }),
+      baseRequest({ id: 'r7', status: 'settled' })
     ]
     const rows = flattenRequestsToItems(reqs, 1300, BUDGET_COUNTED_STATUSES)
     expect(rows.map((r) => r.requestId).sort()).toEqual(['r1', 'r6', 'r7'])
@@ -85,8 +114,8 @@ describe('flattenRequestsToItems', () => {
   it('converts USD items to KRW using the provided rate and keeps the USD amount', () => {
     const reqs = [
       baseRequest({
-        items: [{ description: 'gear', budgetCode: 5200, amount: 100, currency: 'USD' }],
-      }),
+        items: [{ description: 'gear', budgetCode: 5200, amount: 100, currency: 'USD' }]
+      })
     ]
     const rows = flattenRequestsToItems(reqs, 1300, BUDGET_COUNTED_STATUSES)
     expect(rows[0].amountKrw).toBe(130000)
@@ -96,8 +125,8 @@ describe('flattenRequestsToItems', () => {
   it('keeps USD items at amountKrw=0 when rate is 0 (no conversion configured)', () => {
     const reqs = [
       baseRequest({
-        items: [{ description: 'gear', budgetCode: 5200, amount: 100, currency: 'USD' }],
-      }),
+        items: [{ description: 'gear', budgetCode: 5200, amount: 100, currency: 'USD' }]
+      })
     ]
     const rows = flattenRequestsToItems(reqs, 0, BUDGET_COUNTED_STATUSES)
     expect(rows[0].amountKrw).toBe(0)
@@ -107,8 +136,8 @@ describe('flattenRequestsToItems', () => {
   it('treats missing currency as KRW (legacy items)', () => {
     const reqs = [
       baseRequest({
-        items: [{ description: 'legacy', budgetCode: 5400, amount: 50000 }],
-      }),
+        items: [{ description: 'legacy', budgetCode: 5400, amount: 50000 }]
+      })
     ]
     const rows = flattenRequestsToItems(reqs, 0, BUDGET_COUNTED_STATUSES)
     expect(rows[0].amountKrw).toBe(50000)
@@ -118,8 +147,30 @@ describe('flattenRequestsToItems', () => {
 
 describe('filterByBudgetCode', () => {
   const rows: BudgetCodeItemRow[] = [
-    { requestId: 'a', itemIndex: 0, date: '2026-05-01', submitterName: 's', committee: 'operations', budgetCode: 5862, description: '', amountKrw: 1, amountUsd: 0, status: 'approved' },
-    { requestId: 'b', itemIndex: 0, date: '2026-05-01', submitterName: 's', committee: 'operations', budgetCode: 5110, description: '', amountKrw: 1, amountUsd: 0, status: 'approved' },
+    {
+      requestId: 'a',
+      itemIndex: 0,
+      date: '2026-05-01',
+      submitterName: 's',
+      committee: 'operations',
+      budgetCode: 5862,
+      description: '',
+      amountKrw: 1,
+      amountUsd: 0,
+      status: 'approved'
+    },
+    {
+      requestId: 'b',
+      itemIndex: 0,
+      date: '2026-05-01',
+      submitterName: 's',
+      committee: 'operations',
+      budgetCode: 5110,
+      description: '',
+      amountKrw: 1,
+      amountUsd: 0,
+      status: 'approved'
+    }
   ]
 
   it('returns all rows when filter is "all"', () => {
@@ -133,8 +184,30 @@ describe('filterByBudgetCode', () => {
 
 describe('searchItems', () => {
   const rows: BudgetCodeItemRow[] = [
-    { requestId: 'a', itemIndex: 0, date: '2026-05-01', submitterName: '홍길동', committee: 'operations', budgetCode: 5862, description: '호텔 2박', amountKrw: 1, amountUsd: 0, status: 'approved' },
-    { requestId: 'b', itemIndex: 0, date: '2026-05-01', submitterName: 'Alice', committee: 'preparation', budgetCode: 5110, description: 'Bus fare', amountKrw: 1, amountUsd: 0, status: 'approved' },
+    {
+      requestId: 'a',
+      itemIndex: 0,
+      date: '2026-05-01',
+      submitterName: '홍길동',
+      committee: 'operations',
+      budgetCode: 5862,
+      description: '호텔 2박',
+      amountKrw: 1,
+      amountUsd: 0,
+      status: 'approved'
+    },
+    {
+      requestId: 'b',
+      itemIndex: 0,
+      date: '2026-05-01',
+      submitterName: 'Alice',
+      committee: 'preparation',
+      budgetCode: 5110,
+      description: 'Bus fare',
+      amountKrw: 1,
+      amountUsd: 0,
+      status: 'approved'
+    }
   ]
 
   it('returns all rows when query is empty', () => {
@@ -153,23 +226,41 @@ describe('searchItems', () => {
 
 describe('sortItems', () => {
   const r = (overrides: Partial<BudgetCodeItemRow>): BudgetCodeItemRow => ({
-    requestId: 'x', itemIndex: 0, date: '2026-01-01', submitterName: '', committee: 'operations',
-    budgetCode: 5862, description: '', amountKrw: 0, amountUsd: 0, status: 'approved', ...overrides,
+    requestId: 'x',
+    itemIndex: 0,
+    date: '2026-01-01',
+    submitterName: '',
+    committee: 'operations',
+    budgetCode: 5862,
+    description: '',
+    amountKrw: 0,
+    amountUsd: 0,
+    status: 'approved',
+    ...overrides
   })
 
   it('sorts by date desc by default semantics', () => {
-    const rows = [r({ requestId: 'old', date: '2026-01-01' }), r({ requestId: 'new', date: '2026-05-01' })]
+    const rows = [
+      r({ requestId: 'old', date: '2026-01-01' }),
+      r({ requestId: 'new', date: '2026-05-01' })
+    ]
     expect(sortItems(rows, 'date', 'desc').map((x) => x.requestId)).toEqual(['new', 'old'])
     expect(sortItems(rows, 'date', 'asc').map((x) => x.requestId)).toEqual(['old', 'new'])
   })
 
   it('sorts by amountKrw', () => {
-    const rows = [r({ requestId: 'small', amountKrw: 100 }), r({ requestId: 'big', amountKrw: 999 })]
+    const rows = [
+      r({ requestId: 'small', amountKrw: 100 }),
+      r({ requestId: 'big', amountKrw: 999 })
+    ]
     expect(sortItems(rows, 'amountKrw', 'desc').map((x) => x.requestId)).toEqual(['big', 'small'])
   })
 
   it('sorts by submitterName locale-aware', () => {
-    const rows = [r({ requestId: 'b', submitterName: '나' }), r({ requestId: 'a', submitterName: '가' })]
+    const rows = [
+      r({ requestId: 'b', submitterName: '나' }),
+      r({ requestId: 'a', submitterName: '가' })
+    ]
     expect(sortItems(rows, 'submitterName', 'asc').map((x) => x.requestId)).toEqual(['a', 'b'])
   })
 })

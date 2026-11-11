@@ -6,13 +6,11 @@ import * as admin from 'firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
 import * as nodemailer from 'nodemailer'
 import { randomUUID } from 'node:crypto'
-import {
-  splitCorporateCard,
-  canSplitRequest,
-  SplitValidationError
-} from './lib/splitCorporateCard'
+import { splitCorporateCard, canSplitRequest, SplitValidationError } from './lib/splitCorporateCard'
 import { resolvePendingSignupRecipients } from './lib/pendingSignupRecipients'
 import { computeProjectStats, archiveProjectSummary } from './lib/projectSummary'
+import { isOwnBankBookPath, routeMapPathsOf, purgeablePathsOf } from './lib/storagePaths'
+import { totalsCorrection } from './lib/requestTotals'
 
 admin.initializeApp()
 
@@ -54,9 +52,17 @@ const ALLOWED_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'application/pdf'
 // Verify file content matches its declared MIME using magic bytes — prevents a
 // client from uploading an arbitrary blob (e.g. an executable) labeled as image/png.
 function detectMimeFromMagic(buffer: Buffer): string | null {
-  if (buffer.length >= 8 &&
-      buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47 &&
-      buffer[4] === 0x0d && buffer[5] === 0x0a && buffer[6] === 0x1a && buffer[7] === 0x0a) {
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
     return 'image/png'
   }
   if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
@@ -75,10 +81,37 @@ function sanitizeFilename(name: string): string {
   // ".." into the storage path. Keeps download path-traversal validation happy.
   return (
     name
+      // eslint-disable-next-line no-control-regex -- stripping control chars is the point
       .replace(/[\x00-\x1f/\\]/g, '_')
       .replace(/\.{2,}/g, '.')
       .slice(0, 200) || 'file'
   )
+}
+
+function storageUrlBase(storagePath: string): string {
+  return `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(storagePath)}`
+}
+
+/**
+ * 정산 문서는 정산 시점의 통장사본 URL 을 복사해 보관한다. 그 파일을 지우면 과거
+ * 정산 리포트의 통장사본이 깨지므로, 참조하는 정산이 있으면 남겨 둔다.
+ */
+async function isReferencedBySettlement(storagePath: string): Promise<boolean> {
+  const prefix = `${storageUrlBase(storagePath)}?`
+  try {
+    const snap = await admin
+      .firestore()
+      .collection('settlements')
+      .where('bankBookUrl', '>=', prefix)
+      .where('bankBookUrl', '<=', `${prefix}\uf8ff`)
+      .limit(1)
+      .get()
+    return !snap.empty
+  } catch (err) {
+    // 확인할 수 없으면 지우지 않는다 — 고아 파일이 깨진 정산 리포트보다 낫다.
+    console.error('Settlement reference check failed; keeping file', storagePath, err)
+    return true
+  }
 }
 
 async function uploadFileToStorage(file: FileInput, storagePath: string): Promise<UploadResult> {
@@ -124,8 +157,7 @@ async function uploadFileToStorage(file: FileInput, storagePath: string): Promis
     }
   })
 
-  const encodedPath = encodeURIComponent(storagePath)
-  const url = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodedPath}?alt=media&token=${downloadToken}`
+  const url = `${storageUrlBase(storagePath)}?alt=media&token=${downloadToken}`
 
   return {
     fileName: file.name,
@@ -169,16 +201,15 @@ export const uploadBankBookV2 = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'No file provided')
   }
 
-  // Delete old bank book file if exists
+  // Delete the old bank book file. bankBookPath lives in a doc the user can write,
+  // so only a path inside the caller's own bankbook folder is ever deleted.
   const userDoc = await admin.firestore().doc(`users/${request.auth.uid}`).get()
-  if (userDoc.exists) {
-    const oldPath = userDoc.data()?.bankBookPath
-    if (oldPath) {
-      try {
-        await bucket.file(oldPath).delete()
-      } catch {
-        // Ignore if file already deleted
-      }
+  const oldPath = userDoc.data()?.bankBookPath
+  if (isOwnBankBookPath(request.auth.uid, oldPath) && !(await isReferencedBySettlement(oldPath))) {
+    try {
+      await bucket.file(oldPath).delete()
+    } catch {
+      // Ignore if file already deleted
     }
   }
 
@@ -221,16 +252,42 @@ export const uploadRouteMap = onCall(async (request) => {
   return await uploadFileToStorage(file, storagePath)
 })
 
-// Delete storage files by paths (used to clean up old route maps on resubmit)
+const RESUBMITTABLE_STATUSES = new Set(['rejected', 'cancelled', 'force_rejected'])
+
+// Delete route map files of a request the caller has replaced by a resubmission.
+// Only paths that this request's own items reference can be deleted, and only once
+// the request is in a terminal state — route maps of a live request are evidence.
 export const deleteStorageFiles = onCall(async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Must be logged in')
   }
-  const { paths } = request.data as { paths: string[] }
-  if (!paths || paths.length === 0) return { deleted: 0 }
-  // Only allow deleting routemap files for safety
-  const safePaths = paths.filter((p) => p.startsWith('routemaps/'))
-  await Promise.all(safePaths.map((p) => bucket.file(p).delete().catch(() => {})))
+  const { requestId, paths } = request.data as { requestId?: unknown; paths?: unknown }
+  if (!requestId || typeof requestId !== 'string') {
+    throw new HttpsError('invalid-argument', 'requestId is required')
+  }
+  if (!Array.isArray(paths) || paths.length === 0) return { deleted: 0 }
+
+  const snap = await admin.firestore().doc(`requests/${requestId}`).get()
+  const data = snap.data()
+  if (!data || data.requestedBy?.uid !== request.auth.uid) {
+    throw new HttpsError('permission-denied', 'Not authorized to delete these files')
+  }
+  if (!RESUBMITTABLE_STATUSES.has(data.status)) {
+    throw new HttpsError('failed-precondition', 'Request is still in progress')
+  }
+
+  const owned = new Set(routeMapPathsOf(data.items))
+  const safePaths = [...new Set(paths)].filter(
+    (p): p is string => typeof p === 'string' && owned.has(p)
+  )
+  await Promise.all(
+    safePaths.map((p) =>
+      bucket
+        .file(p)
+        .delete()
+        .catch(() => {})
+    )
+  )
   return { deleted: safePaths.length }
 })
 
@@ -270,7 +327,10 @@ async function hasStaffRoleAnywhere(uid: string): Promise<boolean> {
   return false
 }
 
-async function uidsWithProjectRoles(projectId: string | undefined | null, roles: string[]): Promise<{ uid: string; role: string }[]> {
+async function uidsWithProjectRoles(
+  projectId: string | undefined | null,
+  roles: string[]
+): Promise<{ uid: string; role: string }[]> {
   if (!projectId) return []
   const db = admin.firestore()
   const projDoc = await db.doc(`projects/${projectId}`).get()
@@ -406,100 +466,121 @@ export const onProjectDeletionChange = onDocumentUpdated('projects/{projectId}',
 const PROJECT_PURGE_GRACE_DAYS = 10
 
 // 삭제 후 유예 기간이 지난 프로젝트의 상세 데이터 자동 정리 (매일 실행). 리포트는 삭제 시점에 이미 보존됨.
-export const cleanupDeletedProjects = onSchedule('every 24 hours', async () => {
-  const db = admin.firestore()
-  const cutoff = new Date()
-  cutoff.setDate(cutoff.getDate() - PROJECT_PURGE_GRACE_DAYS)
+export const cleanupDeletedProjects = onSchedule(
+  { schedule: 'every 24 hours', timeoutSeconds: 540 },
+  async () => {
+    const db = admin.firestore()
+    const cutoff = new Date()
+    cutoff.setDate(cutoff.getDate() - PROJECT_PURGE_GRACE_DAYS)
 
-  const snapshot = await db
-    .collection('projects')
-    .where('isActive', '==', false)
-    .where('deletedAt', '<=', cutoff)
-    .get()
+    const snapshot = await db
+      .collection('projects')
+      .where('isActive', '==', false)
+      .where('deletedAt', '<=', cutoff)
+      .get()
 
-  for (const projectDoc of snapshot.docs) {
-    const projectId = projectDoc.id
-    console.log(`Permanently deleting project: ${projectId}`)
+    for (const projectDoc of snapshot.docs) {
+      const projectId = projectDoc.id
+      console.log(`Permanently deleting project: ${projectId}`)
 
-    // The report is normally created at deletion time (onProjectDeletionChange). Only fall back
-    // to archiving here (e.g. projects deleted before that trigger existed). If that fails we
-    // skip the project so it is retried instead of losing the report.
-    try {
-      const existing = await db.doc(`projectSummaries/${projectId}`).get()
-      if (!existing.exists) await archiveProjectSummary(db, projectId, projectDoc.data())
-    } catch (err) {
-      console.error(`Failed to archive summary for ${projectId}; skipping deletion`, err)
-      continue
-    }
-
-    // Collect all storage paths to delete
-    const storagePaths: string[] = []
-
-    // Delete requests + collect receipt paths
-    const requests = await db.collection('requests').where('projectId', '==', projectId).get()
-    for (const reqDoc of requests.docs) {
-      for (const receipt of reqDoc.data().receipts || []) {
-        if (receipt.storagePath) storagePaths.push(receipt.storagePath)
+      // The report is normally created at deletion time (onProjectDeletionChange). Only fall back
+      // to archiving here (e.g. projects deleted before that trigger existed). If that fails we
+      // skip the project so it is retried instead of losing the report.
+      try {
+        const existing = await db.doc(`projectSummaries/${projectId}`).get()
+        if (!existing.exists) await archiveProjectSummary(db, projectId, projectDoc.data())
+      } catch (err) {
+        console.error(`Failed to archive summary for ${projectId}; skipping deletion`, err)
+        continue
       }
-    }
-    for (let i = 0; i < requests.docs.length; i += 500) {
-      const batch = db.batch()
-      requests.docs.slice(i, i + 500).forEach((d) => batch.delete(d.ref))
-      await batch.commit()
-    }
 
-    // Delete settlements + collect receipt paths
-    const settlements = await db.collection('settlements').where('projectId', '==', projectId).get()
-    for (const setDoc of settlements.docs) {
-      for (const receipt of setDoc.data().receipts || []) {
-        if (receipt.storagePath) storagePaths.push(receipt.storagePath)
+      // Collect all storage paths to delete. The paths come from client-written
+      // fields, so purgeablePathsOf keeps only those inside this project's folders
+      // (and the requester's own vendor bank book folder).
+      const storagePathSet = new Set<string>()
+
+      // Delete requests + collect receipt, route map and vendor bank book paths
+      const requests = await db.collection('requests').where('projectId', '==', projectId).get()
+      for (const reqDoc of requests.docs) {
+        for (const p of purgeablePathsOf(projectId, reqDoc.data())) storagePathSet.add(p)
       }
-    }
-    for (let i = 0; i < settlements.docs.length; i += 500) {
-      const batch = db.batch()
-      settlements.docs.slice(i, i + 500).forEach((d) => batch.delete(d.ref))
-      await batch.commit()
-    }
+      for (let i = 0; i < requests.docs.length; i += 500) {
+        const batch = db.batch()
+        requests.docs.slice(i, i + 500).forEach((d) => batch.delete(d.ref))
+        await batch.commit()
+      }
 
-    // Delete all collected storage files
-    await Promise.all(
-      storagePaths.map((p) =>
-        bucket
-          .file(p)
-          .delete()
-          .catch(() => {
-            /* ignore missing */
+      // Delete settlements + collect receipt paths
+      const settlements = await db
+        .collection('settlements')
+        .where('projectId', '==', projectId)
+        .get()
+      for (const setDoc of settlements.docs) {
+        const { receipts } = setDoc.data()
+        for (const p of purgeablePathsOf(projectId, { receipts })) storagePathSet.add(p)
+      }
+      for (let i = 0; i < settlements.docs.length; i += 500) {
+        const batch = db.batch()
+        settlements.docs.slice(i, i + 500).forEach((d) => batch.delete(d.ref))
+        await batch.commit()
+      }
+
+      // A vendor bank book lives in the requester's folder, not the project's, so a
+      // request in another project may still point at it. This project's requests
+      // are already deleted above; any remaining reference means "keep".
+      const storagePaths: string[] = []
+      for (const p of storagePathSet) {
+        if (p.startsWith('vendor-bankbook/')) {
+          const stillUsed = await db
+            .collection('requests')
+            .where('vendorBankBookPath', '==', p)
+            .limit(1)
+            .get()
+          if (!stillUsed.empty) continue
+        }
+        storagePaths.push(p)
+      }
+
+      // Delete all collected storage files
+      await Promise.all(
+        storagePaths.map((p) =>
+          bucket
+            .file(p)
+            .delete()
+            .catch(() => {
+              /* ignore missing */
+            })
+        )
+      )
+
+      // Delete entire receipts folder for this project (catch any orphaned files)
+      const [orphanedFiles] = await bucket.getFiles({ prefix: `receipts/${projectId}/` })
+      await Promise.all(
+        orphanedFiles.map((f) =>
+          f.delete().catch(() => {
+            /* ignore */
           })
+        )
       )
-    )
 
-    // Delete entire receipts folder for this project (catch any orphaned files)
-    const [orphanedFiles] = await bucket.getFiles({ prefix: `receipts/${projectId}/` })
-    await Promise.all(
-      orphanedFiles.map((f) =>
-        f.delete().catch(() => {
-          /* ignore */
-        })
+      // Delete orphaned route map files
+      const [orphanedRouteMaps] = await bucket.getFiles({ prefix: `routemaps/${projectId}/` })
+      await Promise.all(
+        orphanedRouteMaps.map((f) =>
+          f.delete().catch(() => {
+            /* ignore */
+          })
+        )
       )
-    )
 
-    // Delete orphaned route map files
-    const [orphanedRouteMaps] = await bucket.getFiles({ prefix: `routemaps/${projectId}/` })
-    await Promise.all(
-      orphanedRouteMaps.map((f) =>
-        f.delete().catch(() => {
-          /* ignore */
-        })
+      // Delete the project document together with its subcollections (opsBudgetInclusions)
+      await db.recursiveDelete(projectDoc.ref)
+      console.log(
+        `Deleted project ${projectId}: ${requests.size} requests, ${settlements.size} settlements, ${storagePaths.length + orphanedFiles.length + orphanedRouteMaps.length} files`
       )
-    )
-
-    // Delete the project document together with its subcollections (opsBudgetInclusions)
-    await db.recursiveDelete(projectDoc.ref)
-    console.log(
-      `Deleted project ${projectId}: ${requests.size} requests, ${settlements.size} settlements, ${storagePaths.length + orphanedFiles.length + orphanedRouteMaps.length} files`
-    )
+    }
   }
-})
+)
 
 // 사용자 삭제 (Firestore 문서 + Firebase Auth 계정)
 export const deleteUserAccount = onCall(async (request) => {
@@ -616,7 +697,9 @@ export const calculateDistance = onCall({ secrets: [kakaoMobilityKey] }, async (
     destination: { lat: number; lng: number }
   }
 
-  if (!origin?.lat || !origin?.lng || !destination?.lat || !destination?.lng) {
+  // The coordinates are interpolated into the request URL, so they must be numbers.
+  const coords = [origin?.lat, origin?.lng, destination?.lat, destination?.lng]
+  if (!coords.every((c) => typeof c === 'number' && Number.isFinite(c) && c !== 0)) {
     throw new HttpsError('invalid-argument', 'Origin and destination coordinates are required')
   }
 
@@ -687,7 +770,10 @@ export const splitCorporateCardRequest = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'requestId is required')
   }
   if (!Array.isArray(corporateItemIndexes) || !Array.isArray(corporateReceiptPaths)) {
-    throw new HttpsError('invalid-argument', 'corporateItemIndexes and corporateReceiptPaths must be arrays')
+    throw new HttpsError(
+      'invalid-argument',
+      'corporateItemIndexes and corporateReceiptPaths must be arrays'
+    )
   }
 
   const db = admin.firestore()
@@ -708,6 +794,11 @@ export const splitCorporateCardRequest = onCall(async (request) => {
     const role = await callerProjectRole(data.projectId, uid)
     if (!canSplitRequest(role, data.committee)) {
       throw new HttpsError('permission-denied', 'SPLIT_FORBIDDEN')
+    }
+
+    // 닫힌 프로젝트는 규칙상 읽기 전용이다. Admin SDK 는 규칙을 우회하므로 여기서 막는다.
+    if (await isProjectClosed(data.projectId)) {
+      throw new HttpsError('failed-precondition', 'SPLIT_PROJECT_CLOSED')
     }
 
     if (data.status !== 'pending' && data.status !== 'reviewed') {
@@ -814,7 +905,6 @@ export const splitCorporateCardRequest = onCall(async (request) => {
   return { originalId: requestId, corporateCardId: newRef.id }
 })
 
-
 // --- Email Notification Functions ---
 
 const COMMITTEE_LABELS: Record<string, string> = {
@@ -865,9 +955,26 @@ export const onRequestCreated = onDocumentCreated(
     const data = event.data?.data()
     if (!data) return
 
+    // 합계는 클라이언트가 쓴 값이다. 승인 권한 기준과 예산 집계가 이 값을 쓰므로
+    // items 와 다르면 서버가 바로잡는다 (보안 규칙으로는 배열 합을 검증할 수 없다).
+    const correction = totalsCorrection(data)
+    if (correction && event.data) {
+      console.warn('Request totals did not match items; correcting', {
+        requestId: event.params.requestId,
+        stored: { totalAmount: data.totalAmount, totalAmountUsd: data.totalAmountUsd ?? null },
+        corrected: correction
+      })
+      await event.data.ref.update({
+        totalAmount: correction.totalAmount,
+        totalAmountUsd: correction.totalAmountUsd ?? FieldValue.delete()
+      })
+    }
+
     const committee = data.committee as string
-    const totalAmount = data.totalAmount as number
-    const totalAmountUsd = data.totalAmountUsd as number | undefined
+    const totalAmount = correction ? correction.totalAmount : (data.totalAmount as number)
+    const totalAmountUsd = correction
+      ? correction.totalAmountUsd
+      : (data.totalAmountUsd as number | undefined)
     const requestedBy = data.requestedBy as { name: string; email: string }
     const payee = data.payee as string
     const projectId = data.projectId as string
@@ -892,7 +999,7 @@ export const onRequestCreated = onDocumentCreated(
     const transporter = createTransporter()
     const committeeLabel = COMMITTEE_LABELS[committee] || committee
 
-    const recipientDocs = await Promise.all(recipients.map(r => db.doc(`users/${r.uid}`).get()))
+    const recipientDocs = await Promise.all(recipients.map((r) => db.doc(`users/${r.uid}`).get()))
     for (const userDoc of recipientDocs) {
       const user = userDoc.data()
       const email = user?.email as string | undefined
@@ -1132,7 +1239,7 @@ export const onRequestStatusChange = onDocumentUpdated(
       }
 
       const recipients = await uidsWithProjectRoles(projectId, approverRoles)
-      const recipientDocs = await Promise.all(recipients.map(r => db.doc(`users/${r.uid}`).get()))
+      const recipientDocs = await Promise.all(recipients.map((r) => db.doc(`users/${r.uid}`).get()))
 
       for (const userDoc of recipientDocs) {
         const user = userDoc.data()
@@ -1266,7 +1373,7 @@ export const weeklyApproverDigest = onSchedule(
         const data = (await db.doc(`users/${uid}`).get()).data()
         cached = {
           email: data?.email as string | undefined,
-          name: ((data?.displayName || data?.name || '') as string)
+          name: (data?.displayName || data?.name || '') as string
         }
         userCache.set(uid, cached)
       }
@@ -1280,7 +1387,9 @@ export const weeklyApproverDigest = onSchedule(
 
       // 이 프로젝트 멤버 중 수신자 (uid -> 프로젝트 내 역할, 관련 역할이 없는 super_admin 멤버는 'admin')
       const recipientMap = new Map<string, string>()
-      for (const [uid, role] of Object.entries((projectData.memberRoles ?? {}) as Record<string, string>)) {
+      for (const [uid, role] of Object.entries(
+        (projectData.memberRoles ?? {}) as Record<string, string>
+      )) {
         if (relevantRoles.includes(role)) recipientMap.set(uid, role)
       }
       // super_admin도 해당 프로젝트 멤버인 경우에만 수신 (속하지 않은 프로젝트 알림 제외)
@@ -1292,7 +1401,11 @@ export const weeklyApproverDigest = onSchedule(
 
       const [pendingSnap, reviewedSnap, approvedSnap] = await Promise.all(
         (['pending', 'reviewed', 'approved'] as const).map((status) =>
-          db.collection('requests').where('projectId', '==', projectId).where('status', '==', status).get()
+          db
+            .collection('requests')
+            .where('projectId', '==', projectId)
+            .where('status', '==', status)
+            .get()
         )
       )
       const byCommittee = (docs: FirebaseFirestore.QueryDocumentSnapshot[], committee: string) =>

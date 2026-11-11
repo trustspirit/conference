@@ -11,7 +11,7 @@ import {
   searchItems,
   sortItems,
   type SortKey,
-  type SortDirection,
+  type SortDirection
 } from './budgetCodeItemSelectors'
 import type { PaymentRequest } from '../../types'
 import { DASHBOARD_PAGE_SIZE, LoadMoreButton } from './listPaging'
@@ -70,7 +70,11 @@ export default function BudgetCodeItemList({ requests, usdToKrwRate }: Props) {
       </h3>
 
       {/* Filter chips */}
-      <div className="flex flex-wrap gap-1.5 mb-3" role="tablist" aria-label={t('dashboard.byBudgetCode')}>
+      <div
+        className="flex flex-wrap gap-1.5 mb-3"
+        role="tablist"
+        aria-label={t('dashboard.byBudgetCode')}
+      >
         <FilterChip
           active={codeFilter === 'all'}
           label={t('dashboard.budgetCodeItemList.filterAll')}
@@ -96,9 +100,7 @@ export default function BudgetCodeItemList({ requests, usdToKrwRate }: Props) {
       />
 
       {allRows.length === 0 ? (
-        <p className="text-sm text-finance-muted py-8 text-center">
-          {t('common.noData')}
-        </p>
+        <p className="text-sm text-finance-muted py-8 text-center">{t('common.noData')}</p>
       ) : filtered.length === 0 ? (
         <p className="text-sm text-finance-muted py-8 text-center">
           {t('dashboard.budgetCodeItemList.emptyForFilter')}
@@ -111,16 +113,19 @@ export default function BudgetCodeItemList({ requests, usdToKrwRate }: Props) {
               <thead>
                 <tr className="text-left text-finance-muted border-b border-finance-border-soft">
                   <Th onClick={() => onHeaderClick('date')}>
-                    {t('dashboard.budgetCodeItemList.columns.date')}{sortArrow('date')}
+                    {t('dashboard.budgetCodeItemList.columns.date')}
+                    {sortArrow('date')}
                   </Th>
                   <Th onClick={() => onHeaderClick('submitterName')}>
-                    {t('dashboard.budgetCodeItemList.columns.submitter')}{sortArrow('submitterName')}
+                    {t('dashboard.budgetCodeItemList.columns.submitter')}
+                    {sortArrow('submitterName')}
                   </Th>
                   <Th>{t('dashboard.budgetCodeItemList.columns.committee')}</Th>
                   <Th>{t('dashboard.budgetCodeItemList.columns.code')}</Th>
                   <Th>{t('dashboard.budgetCodeItemList.columns.description')}</Th>
                   <Th onClick={() => onHeaderClick('amountKrw')} className="text-right">
-                    {t('dashboard.budgetCodeItemList.columns.amount')}{sortArrow('amountKrw')}
+                    {t('dashboard.budgetCodeItemList.columns.amount')}
+                    {sortArrow('amountKrw')}
                   </Th>
                   <Th>{t('dashboard.budgetCodeItemList.columns.status')}</Th>
                 </tr>
@@ -176,7 +181,10 @@ export default function BudgetCodeItemList({ requests, usdToKrwRate }: Props) {
           {/* Mobile cards */}
           <ul className="sm:hidden space-y-2">
             {visibleRows.map((row) => (
-              <li key={`${row.requestId}__${row.itemIndex}`} className="border border-finance-border-soft rounded p-3">
+              <li
+                key={`${row.requestId}__${row.itemIndex}`}
+                className="border border-finance-border-soft rounded p-3"
+              >
                 <Link to={`/request/${row.requestId}`} className="block">
                   <div className="flex justify-between items-center mb-1">
                     <span className="text-xs text-finance-muted">
@@ -189,9 +197,13 @@ export default function BudgetCodeItemList({ requests, usdToKrwRate }: Props) {
                       {row.budgetCode} · {t(`budgetCode.${row.budgetCode}`)}
                     </span>
                     {row.amountUsd > 0 && row.amountKrw === 0 ? (
-                      <span className="text-sm font-semibold">${row.amountUsd.toLocaleString('en-US')} USD</span>
+                      <span className="text-sm font-semibold">
+                        ${row.amountUsd.toLocaleString('en-US')} USD
+                      </span>
                     ) : (
-                      <span className="text-sm font-semibold">₩{row.amountKrw.toLocaleString('en-US')}</span>
+                      <span className="text-sm font-semibold">
+                        ₩{row.amountKrw.toLocaleString('en-US')}
+                      </span>
                     )}
                   </div>
                   <p className="text-xs text-finance-muted truncate">{row.description}</p>
@@ -212,7 +224,15 @@ export default function BudgetCodeItemList({ requests, usdToKrwRate }: Props) {
   )
 }
 
-function FilterChip({ active, label, onClick }: { active: boolean; label: string; onClick: () => void }) {
+function FilterChip({
+  active,
+  label,
+  onClick
+}: {
+  active: boolean
+  label: string
+  onClick: () => void
+}) {
   return (
     <button
       role="tab"
@@ -232,7 +252,7 @@ function FilterChip({ active, label, onClick }: { active: boolean; label: string
 function Th({
   children,
   onClick,
-  className = '',
+  className = ''
 }: {
   children: React.ReactNode
   onClick?: () => void
@@ -249,7 +269,15 @@ function Th({
   )
 }
 
-function Td({ children, className = '', title }: { children: React.ReactNode; className?: string; title?: string }) {
+function Td({
+  children,
+  className = '',
+  title
+}: {
+  children: React.ReactNode
+  className?: string
+  title?: string
+}) {
   return (
     <td className={`px-2 py-2 align-top ${className}`} title={title}>
       {children}

@@ -12,13 +12,20 @@ import {
   createOrGetRoom,
   updateParticipant
 } from '../services/firebase'
-import { participantsAtom, groupsAtom, roomsAtom, syncAtom } from '../stores/dataStore'
+import {
+  participantsAtom,
+  groupsAtom,
+  roomsAtom,
+  syncAtom,
+  isLoadingAtom
+} from '../stores/dataStore'
 import type { Group, Room, CheckInRecord } from '../types'
 import { DetailPageSkeleton, ParticipantQRCode } from '../components'
 import { ConfirmDialog, PhoneInput, LeaderBadge } from '../components/ui'
 import { formatPhoneNumber } from '../utils/phoneFormat'
 import { generateKeyFromParticipant } from '../utils/generateParticipantKey'
 import { getErrorMessage } from '../utils/errorMessage'
+import { getCheckInErrorMessage } from '../utils/checkInError'
 
 interface EditFormData {
   name: string
@@ -43,7 +50,7 @@ function ParticipantDetailPage(): React.ReactElement {
   const sync = useSetAtom(syncAtom)
   const { toast } = useToast()
 
-  const [isLoading, setIsLoading] = useState(true)
+  const isLoading = useAtomValue(isLoadingAtom)
   const [isCheckingIn, setIsCheckingIn] = useState(false)
   const [showGroupSelect, setShowGroupSelect] = useState(false)
   const [showRoomSelect, setShowRoomSelect] = useState(false)
@@ -71,28 +78,22 @@ function ParticipantDetailPage(): React.ReactElement {
   })
   const [participantKey, setParticipantKey] = useState<string | null>(null)
 
-  useEffect(() => {
-    const init = async () => {
-      setIsLoading(true)
-      await sync()
-      setIsLoading(false)
-    }
-    init()
-  }, [sync])
-
   const participant = participants.find((p) => p.id === id) || null
 
   // 참가자 키 생성
   useEffect(() => {
+    let cancelled = false
     const generateKey = async () => {
-      if (participant?.name && participant?.birthDate) {
-        const key = await generateKeyFromParticipant(participant.name, participant.birthDate)
-        setParticipantKey(key)
-      } else {
-        setParticipantKey(null)
-      }
+      const key =
+        participant?.name && participant?.birthDate
+          ? await generateKeyFromParticipant(participant.name, participant.birthDate)
+          : null
+      if (!cancelled) setParticipantKey(key)
     }
     generateKey()
+    return () => {
+      cancelled = true
+    }
   }, [participant?.name, participant?.birthDate])
 
   const handleCheckIn = async () => {
@@ -103,6 +104,10 @@ function ParticipantDetailPage(): React.ReactElement {
       await sync()
     } catch (error) {
       console.error('Check-in error:', error)
+      toast({
+        variant: 'danger',
+        message: getCheckInErrorMessage(error, t, t('toast.actionFailed'))
+      })
     } finally {
       setIsCheckingIn(false)
     }
@@ -115,6 +120,10 @@ function ParticipantDetailPage(): React.ReactElement {
       await sync()
     } catch (error) {
       console.error('Check-out error:', error)
+      toast({
+        variant: 'danger',
+        message: getCheckInErrorMessage(error, t, t('toast.actionFailed'))
+      })
     }
   }
 
@@ -183,6 +192,7 @@ function ParticipantDetailPage(): React.ReactElement {
       setShowGroupSelect(false)
     } catch (error) {
       console.error('Group assignment error:', error)
+      toast({ variant: 'danger', message: getErrorMessage(error, t('toast.actionFailed')) })
     }
   }
 
@@ -196,6 +206,7 @@ function ParticipantDetailPage(): React.ReactElement {
       setShowGroupSelect(false)
     } catch (error) {
       console.error('Create group error:', error)
+      toast({ variant: 'danger', message: getErrorMessage(error, t('toast.actionFailed')) })
     }
   }
 
@@ -211,6 +222,13 @@ function ParticipantDetailPage(): React.ReactElement {
       setShowRoomSelect(false)
     } catch (error) {
       console.error('Room assignment error:', error)
+      toast({
+        variant: 'danger',
+        message:
+          error instanceof Error && error.message === 'Room is at full capacity'
+            ? t('participant.roomFull')
+            : getErrorMessage(error, t('toast.actionFailed'))
+      })
     }
   }
 
@@ -225,6 +243,13 @@ function ParticipantDetailPage(): React.ReactElement {
       setShowRoomSelect(false)
     } catch (error) {
       console.error('Create room error:', error)
+      toast({
+        variant: 'danger',
+        message:
+          error instanceof Error && error.message === 'Room is at full capacity'
+            ? t('participant.roomFull')
+            : getErrorMessage(error, t('toast.actionFailed'))
+      })
     }
   }
 
@@ -281,59 +306,18 @@ function ParticipantDetailPage(): React.ReactElement {
 
     setIsSaving(true)
     try {
-      const changes: Record<string, { from: unknown; to: unknown }> = {}
-
-      if (editForm.name.trim() !== participant.name) {
-        changes.name = { from: participant.name, to: editForm.name.trim() }
-      }
-      if (editForm.email.trim() !== participant.email) {
-        changes.email = { from: participant.email, to: editForm.email.trim() }
-      }
-      if ((editForm.phoneNumber.trim() || '') !== (participant.phoneNumber || '')) {
-        changes.phoneNumber = {
-          from: participant.phoneNumber || null,
-          to: editForm.phoneNumber.trim() || null
-        }
-      }
-      if ((editForm.gender || '') !== (participant.gender || '')) {
-        changes.gender = { from: participant.gender || null, to: editForm.gender || null }
-      }
-      if ((editForm.age ? parseInt(editForm.age) : null) !== (participant.age || null)) {
-        changes.age = {
-          from: participant.age || null,
-          to: editForm.age ? parseInt(editForm.age) : null
-        }
-      }
-      if ((editForm.birthDate || '') !== (participant.birthDate || '')) {
-        changes.birthDate = {
-          from: participant.birthDate || null,
-          to: editForm.birthDate || null
-        }
-      }
-      if ((editForm.ward.trim() || '') !== (participant.ward || '')) {
-        changes.ward = { from: participant.ward || null, to: editForm.ward.trim() || null }
-      }
-      if ((editForm.stake.trim() || '') !== (participant.stake || '')) {
-        changes.stake = { from: participant.stake || null, to: editForm.stake.trim() || null }
-      }
-      if (editForm.isPaid !== participant.isPaid) {
-        changes.isPaid = { from: participant.isPaid, to: editForm.isPaid }
-      }
-      if ((editForm.memo.trim() || '') !== (participant.memo || '')) {
-        changes.memo = { from: participant.memo || null, to: editForm.memo.trim() || null }
-      }
-
       await updateParticipant(participant.id, {
         name: editForm.name.trim(),
         email: editForm.email.trim(),
-        phoneNumber: editForm.phoneNumber.trim() || undefined,
-        gender: editForm.gender || undefined,
-        age: editForm.age ? parseInt(editForm.age) : undefined,
-        birthDate: editForm.birthDate || undefined,
-        ward: editForm.ward.trim() || undefined,
-        stake: editForm.stake.trim() || undefined,
+        // Empty values are sent as-is: omitting them would silently keep the old value
+        phoneNumber: editForm.phoneNumber.trim(),
+        gender: editForm.gender,
+        age: parseInt(editForm.age) || 0,
+        birthDate: editForm.birthDate,
+        ward: editForm.ward.trim(),
+        stake: editForm.stake.trim(),
         isPaid: editForm.isPaid,
-        memo: editForm.memo.trim() || undefined
+        memo: editForm.memo.trim()
       })
 
       toast({ variant: 'success', message: t('participant.updateSuccess') })

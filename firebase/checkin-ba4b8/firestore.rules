@@ -1,194 +1,329 @@
 rules_version = '2';
 service cloud.firestore {
+  // Shared by hub, registration, checkin, apply and inventory. There is no
+  // catch-all: matches are OR-ed, so a broad fallback would override every
+  // field restriction below. A collection that is not listed here is denied,
+  // which is also how Functions-only collections (e.g. rate_limits) are kept
+  // private — the Admin SDK bypasses rules.
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // ─── Checkin roles (users/{uid}.role: 'admin' | 'staff') ───────────
     function isAuthorized() {
-      return request.auth != null &&
+      return signedIn() &&
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role != null;
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', null) != null;
     }
 
     function isAdmin() {
-      return request.auth != null &&
+      return signedIn() &&
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', null) == 'admin';
     }
 
-    // Surveys: public read (registration form), admin write
+    // Registration admins are listed by lowercase email; checkin admins are
+    // accepted too so the first registration admin can be bootstrapped.
+    function isRegistrationAdmin() {
+      return signedIn() && (
+        (request.auth.token.email != null &&
+          exists(/databases/$(database)/documents/registration_admins/$(request.auth.token.email)))
+        || isAdmin()
+      );
+    }
+
+    // ─── Registration ──────────────────────────────────────────────────
+    // Surveys: public read (the registration form renders from it).
     match /surveys/{surveyId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isRegistrationAdmin();
     }
 
-    // Survey responses: public create/read (registration), guarded update, admin delete
+    // Responses hold personal data. Submitting, looking up by personal code and
+    // editing all go through Cloud Functions; clients never write here.
     match /survey_responses/{responseId} {
-      allow create: if true
-        && request.resource.data.email is string && request.resource.data.email.size() <= 200
-        && request.resource.data.surveyId is string
-        && request.resource.data.personalCode is string && request.resource.data.personalCode.size() == 8;
-      allow read: if true;
-      allow update: if true
-        && request.resource.data.surveyId == resource.data.surveyId
-        && request.resource.data.personalCode == resource.data.personalCode
-        && request.resource.data.email == resource.data.email;
+      allow read, delete: if isRegistrationAdmin();
+      allow create, update: if false;
+    }
+
+    match /registration_admins/{adminId} {
+      allow get: if signedIn()
+        && (request.auth.token.email == adminId || isRegistrationAdmin());
+      allow list: if isRegistrationAdmin();
+      allow write: if isRegistrationAdmin();
+    }
+
+    // ─── Checkin ───────────────────────────────────────────────────────
+    // Online registrations are written by Functions, so there is no public create.
+    match /participants/{participantId} {
+      allow read, create, update: if isAuthorized();
       allow delete: if isAdmin();
     }
 
-    // Participants: public create (registration), authorized for everything else
-    match /participants/{participantId} {
-      allow create: if true
-        && request.resource.data.name is string && request.resource.data.name.size() <= 100
-        && request.resource.data.email is string && request.resource.data.email.size() <= 200
-        && request.resource.data.checkIns is list && request.resource.data.checkIns.size() == 0
-        && request.resource.data.groupId == ''
-        && request.resource.data.roomId == '';
-      allow read, update, delete: if isAuthorized();
+    match /groups/{groupId} {
+      allow read, write: if isAuthorized();
     }
 
-    // Registration admin list: any authenticated user can read, registration admins can write
-    match /registration_admins/{adminId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null &&
-        exists(/databases/$(database)/documents/registration_admins/$(request.auth.token.email));
+    match /rooms/{roomId} {
+      allow read, write: if isAuthorized();
     }
 
-    // Users: own document read/create/update (cannot change role), admin can update role
+    match /buses/{busId} {
+      allow read, write: if isAuthorized();
+    }
+
+    match /schedules/{scheduleId} {
+      allow read, write: if isAuthorized();
+    }
+
+    // A user may create their own role-less document and later touch only
+    // harmless profile fields. Roles (and the email other code keys on) are
+    // changed by admins only.
     match /users/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null && request.auth.uid == userId
+      allow get: if signedIn() && (request.auth.uid == userId || isAuthorized());
+      allow list: if isAuthorized();
+      allow create: if signedIn() && request.auth.uid == userId
         && !('role' in request.resource.data);
-      allow update: if request.auth != null && request.auth.uid == userId
-        && (!('role' in request.resource.data) || request.resource.data.role == resource.data.role);
-      allow read: if isAuthorized();
-      allow update: if isAdmin();
+      allow update: if (
+          signedIn() && request.auth.uid == userId
+          && changedKeys().hasOnly(['consentAgreedAt', 'name', 'photoURL'])
+        ) || isAdmin();
+      allow delete: if isAdmin();
     }
 
-    // ─── Apply App Collections ────────────────────────────────────────
+    // ─── Apply ─────────────────────────────────────────────────────────
+    function applyUser() {
+      return get(/databases/$(database)/documents/apply_users/$(request.auth.uid)).data;
+    }
+
     function applyUserRole() {
-      return get(/databases/$(database)/documents/apply_users/$(request.auth.uid)).data.role;
+      return applyUser().get('role', null);
     }
 
     function isApplyAdmin() {
-      return applyUserRole() == 'admin';
+      return signedIn() && applyUserRole() == 'admin';
     }
 
     function isApplyAdminOrSessionLeader() {
-      return applyUserRole() in ['admin', 'session_leader'];
-    }
-
-    function isApplyLeader() {
-      return applyUserRole() in ['bishop', 'stake_president'];
+      return signedIn() && applyUserRole() in ['admin', 'session_leader'];
     }
 
     function isApplyApprovedLeader() {
-      return isApplyLeader()
-        && get(/databases/$(database)/documents/apply_users/$(request.auth.uid)).data.leaderStatus == 'approved';
+      return signedIn()
+        && applyUserRole() in ['bishop', 'stake_president']
+        && applyUser().get('leaderStatus', null) == 'approved';
     }
 
-    // Apply - Users
+    // Approved leaders only see their own unit: a bishop their ward, a stake
+    // president their stake. List queries must carry the matching filters.
+    function isApplyLeaderFor(data) {
+      return isApplyApprovedLeader()
+        && data.stake == applyUser().stake
+        && (applyUserRole() == 'stake_president' || data.ward == applyUser().ward);
+    }
+
+    function applyConferenceOpen(conferenceId) {
+      let conference = get(/databases/$(database)/documents/apply_conferences/$(conferenceId)).data;
+      return conference.get('isClosed', false) != true
+        && (conference.get('deadline', null) == null || request.time <= conference.deadline);
+    }
+
+    function applyUndecided() {
+      return resource.data.status != 'approved' && resource.data.status != 'rejected';
+    }
+
     match /apply_users/{userId} {
-      allow read: if request.auth != null
-        && (request.auth.uid == userId || isApplyAdminOrSessionLeader() || isApplyApprovedLeader());
-      allow create: if request.auth.uid == userId;
-      allow update: if request.auth.uid == userId || isApplyAdmin();
+      allow get: if signedIn()
+        && (request.auth.uid == userId || isApplyAdminOrSessionLeader());
+      allow list: if isApplyAdminOrSessionLeader();
+
+      // New accounts start without a role.
+      allow create: if signedIn() && request.auth.uid == userId
+        && request.resource.data.get('role', null) == null
+        && request.resource.data.get('leaderStatus', null) == null;
+
+      allow update: if isApplyAdmin() || (
+        signedIn() && request.auth.uid == userId && (
+          // Profile edits never touch the privileged fields.
+          !changedKeys().hasAny(['role', 'leaderStatus', 'stake', 'ward'])
+          // One-time profile completion: pick a self-service role. Leaders
+          // start as pending and are approved by an admin.
+          || (
+            resource.data.get('role', null) == null
+            && request.resource.data.role in ['applicant', 'bishop', 'stake_president']
+            && (
+              request.resource.data.role == 'applicant'
+                ? request.resource.data.get('leaderStatus', null) == null
+                : request.resource.data.get('leaderStatus', null) == 'pending'
+            )
+          )
+        )
+      );
       allow delete: if isApplyAdmin();
     }
 
-    // Apply - Applications
     match /apply_applications/{applicationId} {
-      allow read: if request.auth != null
-        && (
+      allow read: if signedIn() && (
+        resource.data.userId == request.auth.uid
+        || isApplyAdminOrSessionLeader()
+        || isApplyLeaderFor(resource.data)
+      );
+
+      // One application per applicant and conference, enforced by the id.
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && applicationId == request.resource.data.conferenceId + '_' + request.auth.uid
+        && request.resource.data.status in ['draft', 'awaiting']
+        && applyConferenceOpen(request.resource.data.conferenceId);
+
+      allow update: if signedIn() && applyUndecided() && (
+        isApplyAdminOrSessionLeader()
+        || (
           resource.data.userId == request.auth.uid
-          || isApplyAdminOrSessionLeader()
-          || isApplyApprovedLeader()
-        );
-      allow create: if request.auth != null
-        && request.resource.data.userId == request.auth.uid;
-      allow update: if request.auth != null
-        && (
-          resource.data.userId == request.auth.uid
-          || isApplyAdminOrSessionLeader()
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.conferenceId == resource.data.conferenceId
+          && request.resource.data.status in ['draft', 'awaiting']
+          && applyConferenceOpen(resource.data.conferenceId)
         )
-        && resource.data.status != 'approved'
-        && resource.data.status != 'rejected';
+      );
       allow delete: if isApplyAdmin();
     }
 
-    // Apply - Recommendations
+    // Recommendations stay open after the conference deadline by design.
     match /apply_recommendations/{recommendationId} {
-      allow read: if request.auth != null
-        && (
-          resource.data.leaderId == request.auth.uid
-          || isApplyAdminOrSessionLeader()
-          || isApplyApprovedLeader()
-        );
-      allow create: if request.auth != null
-        && (isApplyApprovedLeader() || isApplyAdminOrSessionLeader());
-      allow update: if request.auth != null
-        && (
-          resource.data.leaderId == request.auth.uid
-          || isApplyAdminOrSessionLeader()
+      allow read: if signedIn() && (
+        resource.data.leaderId == request.auth.uid
+        || isApplyAdminOrSessionLeader()
+        || isApplyLeaderFor(resource.data)
+      );
+      allow create: if signedIn() && (
+        isApplyAdminOrSessionLeader()
+        || (
+          isApplyApprovedLeader()
+          && request.resource.data.leaderId == request.auth.uid
+          && request.resource.data.status in ['draft', 'submitted']
         )
-        && resource.data.status != 'approved'
-        && resource.data.status != 'rejected';
-      allow delete: if request.auth != null
-        && (
+      );
+      allow update: if signedIn() && applyUndecided() && (
+        isApplyAdminOrSessionLeader()
+        || (
           resource.data.leaderId == request.auth.uid
-          || isApplyAdmin()
+          && request.resource.data.leaderId == resource.data.leaderId
+          && request.resource.data.status in ['draft', 'submitted']
         )
-        && resource.data.status != 'approved'
-        && resource.data.status != 'rejected';
+      );
+      allow delete: if signedIn() && applyUndecided() && (
+        resource.data.leaderId == request.auth.uid
+        || isApplyAdmin()
+      );
     }
 
-    // Apply - Memos (Application Comments)
     match /apply_memos/{memoId} {
-      allow read: if request.auth != null
-        && (isApplyAdminOrSessionLeader() || isApplyApprovedLeader());
-      allow create: if request.auth != null
-        && (isApplyApprovedLeader() || isApplyAdminOrSessionLeader())
+      allow read: if isApplyAdminOrSessionLeader() || isApplyApprovedLeader();
+      allow create: if (isApplyApprovedLeader() || isApplyAdminOrSessionLeader())
         && request.resource.data.authorId == request.auth.uid;
-      allow update: if request.auth != null
-        && resource.data.authorId == request.auth.uid;
-      allow delete: if request.auth != null
-        && resource.data.authorId == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.authorId == request.auth.uid;
     }
 
-    // Apply - Recommendation Comments
     match /apply_recommendation_comments/{commentId} {
-      allow read: if request.auth != null
-        && (isApplyAdminOrSessionLeader() || isApplyApprovedLeader());
-      allow create: if request.auth != null
-        && (isApplyApprovedLeader() || isApplyAdminOrSessionLeader())
+      allow read: if isApplyAdminOrSessionLeader() || isApplyApprovedLeader();
+      allow create: if (isApplyApprovedLeader() || isApplyAdminOrSessionLeader())
         && request.resource.data.authorId == request.auth.uid;
-      allow update: if request.auth != null
-        && resource.data.authorId == request.auth.uid;
-      allow delete: if request.auth != null
-        && resource.data.authorId == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.authorId == request.auth.uid;
     }
 
-    // Apply - Stake/Ward Change Requests
+    // Approval runs in a Cloud Function, which also moves the user's unit.
     match /apply_stakeWardChangeRequests/{requestId} {
-      allow read: if request.auth != null
-        && (isApplyAdminOrSessionLeader() || isApplyApprovedLeader());
-      allow create: if request.auth != null
-        && request.resource.data.userId == request.auth.uid;
+      allow read: if isApplyAdminOrSessionLeader() || isApplyApprovedLeader();
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
       allow update: if isApplyAdmin();
     }
 
-    // Apply - Conferences (any authenticated user can read)
     match /apply_conferences/{conferenceId} {
-      allow read: if request.auth != null;
+      allow read: if signedIn();
       allow write: if isApplyAdminOrSessionLeader();
     }
 
-    // Apply - Positions (any authenticated user can read)
     match /apply_positions/{positionId} {
-      allow read: if request.auth != null;
+      allow read: if signedIn();
       allow write: if isApplyAdminOrSessionLeader();
     }
 
-    // All other collections: authorized users (admin + staff)
-    match /{document=**} {
-      allow read, write: if isAuthorized();
+    // ─── Inventory (inventory_users/{uid}.role: 'admin' | 'writer' | 'viewer') ─
+    function inventoryUser() {
+      return get(/databases/$(database)/documents/inventory_users/$(request.auth.uid)).data;
+    }
+
+    function inventoryRole() {
+      return inventoryUser().get('role', null);
+    }
+
+    function isInventoryAdmin() {
+      return signedIn() && inventoryRole() == 'admin';
+    }
+
+    function isInventoryWriter() {
+      return signedIn() && inventoryRole() in ['admin', 'writer'];
+    }
+
+    function inventoryProjectIds() {
+      return inventoryUser().get('projectIds', []);
+    }
+
+    // Anyone can sign up as a viewer, so a role alone grants nothing: reads
+    // require at least one assigned project.
+    function isAssignedInventoryUser() {
+      return signedIn() && inventoryRole() != null && inventoryProjectIds().size() > 0;
+    }
+
+    match /inventory_users/{userId} {
+      allow get: if signedIn() && (request.auth.uid == userId || isInventoryAdmin());
+      allow list: if isInventoryAdmin();
+      allow create: if signedIn() && request.auth.uid == userId
+        && request.resource.data.role == 'viewer'
+        && request.resource.data.projectIds.size() == 0;
+      allow update: if isInventoryAdmin() || (
+        signedIn() && request.auth.uid == userId
+        && !changedKeys().hasAny(['role', 'projectIds', 'uid', 'email'])
+      );
+      allow delete: if isInventoryAdmin();
+    }
+
+    // Membership is checked against the path, so a deleted project id that is
+    // still on a user document resolves to "not found" instead of an error.
+    match /inventory_projects/{projectId} {
+      allow get: if isInventoryAdmin()
+        || (isAssignedInventoryUser() && projectId in inventoryProjectIds());
+      allow list: if isInventoryAdmin();
+      allow write: if isInventoryAdmin();
+    }
+
+    // Scoped to the caller's projects. List queries must filter with
+    // where('projectIds', 'array-contains', <one of the caller's projects>).
+    match /inventory_items/{itemId} {
+      allow read: if isInventoryAdmin() || (
+        isAssignedInventoryUser()
+        && resource.data.projectIds.hasAny(inventoryProjectIds())
+      );
+      allow create: if isInventoryAdmin() || (
+        isInventoryWriter()
+        && request.resource.data.projectIds.size() > 0
+        && request.resource.data.projectIds.hasOnly(inventoryProjectIds())
+      );
+      allow update: if isInventoryAdmin() || (
+        isInventoryWriter()
+        && resource.data.projectIds.hasAny(inventoryProjectIds())
+        && !changedKeys().hasAny(['projectIds'])
+      );
+      allow delete: if isInventoryAdmin() || (
+        isInventoryWriter()
+        && resource.data.projectIds.hasAny(inventoryProjectIds())
+      );
     }
   }
 }

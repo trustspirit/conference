@@ -9,7 +9,7 @@ vi.mock('@conference/firebase', () => ({
   googleProvider: {},
   convertTimestamp: vi.fn(),
   Timestamp: {},
-  isInAppBrowser: false,
+  isInAppBrowser: false
 }))
 
 import { useProjectRole } from './useProjectRole'
@@ -19,7 +19,9 @@ import { AppUser, Project } from '../types'
 
 function mock(appUser: Partial<AppUser> | null, project: Partial<Project> | null) {
   vi.spyOn(AuthCtx, 'useAuth').mockReturnValue({ appUser: appUser as AppUser | null } as any)
-  vi.spyOn(ProjectCtx, 'useProject').mockReturnValue({ currentProject: project as Project | null } as any)
+  vi.spyOn(ProjectCtx, 'useProject').mockReturnValue({
+    currentProject: project as Project | null
+  } as any)
 }
 
 describe('useProjectRole', () => {
@@ -42,21 +44,14 @@ describe('useProjectRole', () => {
   })
 
   it('reads from memberRoles when present', () => {
-    mock(
-      { uid: 'u1', systemRole: 'member' },
-      { id: 'p1', memberRoles: { u1: 'approver_ops' } }
-    )
+    mock({ uid: 'u1', systemRole: 'member' }, { id: 'p1', memberRoles: { u1: 'approver_ops' } })
     const { result } = renderHook(() => useProjectRole())
     expect(result.current).toBe('approver_ops')
   })
 
   it('returns null when user not in memberRoles', () => {
-    mock(
-      { uid: 'u2', systemRole: 'member' },
-      { id: 'p1', memberRoles: { u1: 'admin' } }
-    )
+    mock({ uid: 'u2', systemRole: 'member' }, { id: 'p1', memberRoles: { u1: 'admin' } })
     const { result } = renderHook(() => useProjectRole())
     expect(result.current).toBeNull()
   })
-
 })

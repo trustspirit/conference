@@ -10,10 +10,6 @@ export type {
   BatchedInfiniteScrollWithRealtimeReturn
 } from './useBatchedInfiniteScrollWithRealtime'
 
-// Simple Infinite Scroll (cursor-based)
-export { useInfiniteScroll } from './useInfiniteScroll'
-export type { InfiniteScrollOptions, InfiniteScrollReturn } from './useInfiniteScroll'
-
 // Group Filter
 export { useGroupFilter } from './useGroupFilter'
 export type {

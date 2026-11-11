@@ -1,4 +1,4 @@
-import { Chart, ChartConfiguration, ChartType } from 'chart.js'
+import { Chart, ChartConfiguration } from 'chart.js'
 import type { SurveyField, SurveyResponse } from '../types'
 import {
   getDailyRegistrationCounts,

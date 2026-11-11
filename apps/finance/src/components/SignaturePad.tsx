@@ -125,7 +125,7 @@ const SignaturePad = forwardRef<SignaturePadRef, Props>(function SignaturePad(
     onChange?.('')
   }
 
-  useImperativeHandle(ref, () => ({ clear, hasDrawn: () => hasEverDrawnRef.current }), [clear]) // eslint-disable-line react-hooks/exhaustive-deps
+  useImperativeHandle(ref, () => ({ clear, hasDrawn: () => hasEverDrawnRef.current }), [clear])
 
   return (
     <div>

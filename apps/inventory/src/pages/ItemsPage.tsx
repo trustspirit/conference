@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next'
 import Spinner from '../components/Spinner'
 import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
-import { useInfiniteItems } from '../hooks/queries/useItems'
+import { useInfiniteItems, useItems } from '../hooks/queries/useItems'
 import { useProjects } from '../hooks/queries/useProjects'
-import { canWrite, canMoveItems } from '../lib/roles'
+import { canWrite, canMoveItems, isAdmin } from '../lib/roles'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { useItemsEdit } from './items/useItemsEdit'
 import { useItemsSelection } from './items/useItemsSelection'
@@ -18,7 +18,7 @@ import type { SortKey, SortDir } from './items/types'
 export default function ItemsPage() {
   const { t } = useTranslation()
   const { appUser } = useAuth()
-  const { currentProject } = useProject()
+  const { currentProject, loading: projectsLoading } = useProject()
   const { data: allProjects = [] } = useProjects()
 
   // Filter & sort state
@@ -29,18 +29,19 @@ export default function ItemsPage() {
   const debouncedSearch = useDebouncedValue(search, 300)
 
   // Paginated data
-  const { data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteItems(
-    currentProject?.id,
-    debouncedSearch,
-    locationFilter,
-    sortKey,
-    sortDir
-  )
+  const { data, isLoading, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
+    useInfiniteItems(currentProject?.id, debouncedSearch, locationFilter, sortKey, sortDir)
   const items = useMemo(() => data?.pages.flatMap((page) => page.items) ?? [], [data])
+  // The location filter must list every location in the project, not just the ones on the
+  // pages loaded so far (which also shrink to a single value once a filter is applied).
+  const { data: projectItems } = useItems(currentProject?.id)
   const locations = useMemo(() => {
-    const set = new Set(items.map((i) => i.location).filter((loc): loc is string => Boolean(loc)))
+    const set = new Set(
+      (projectItems ?? items).map((i) => i.location).filter((loc): loc is string => Boolean(loc))
+    )
+    if (locationFilter) set.add(locationFilter)
     return Array.from(set).sort()
-  }, [items])
+  }, [projectItems, items, locationFilter])
 
   // Edit hook — owns all edit state & logic
   const edit = useItemsEdit(items, {
@@ -62,12 +63,25 @@ export default function ItemsPage() {
     setSortDir(dir)
   }
 
-  if (isLoading) return <Spinner />
+  if (isLoading || projectsLoading) return <Spinner />
 
   if (!currentProject) {
+    const unassigned = !isAdmin(appUser?.role) && (appUser?.projectIds ?? []).length === 0
     return (
       <div className="flex h-full items-center justify-center p-8">
-        <p className="text-gray-500">{t('projects.noProjects')}</p>
+        <p className="text-center text-gray-500">
+          {unassigned ? t('projects.noneAssigned') : t('projects.noProjects')}
+        </p>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <div className="flex h-full items-center justify-center p-8">
+        <p role="alert" className="text-center text-red-600">
+          {t('items.loadFailed')}
+        </p>
       </div>
     )
   }

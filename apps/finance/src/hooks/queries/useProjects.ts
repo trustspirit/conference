@@ -204,10 +204,7 @@ export interface ProjectSummary {
   archivedAt?: { toDate?: () => Date; seconds?: number } | null
 }
 
-export function useProjectSummaries(
-  appUser: AppUser | null,
-  options?: { enabled?: boolean }
-) {
+export function useProjectSummaries(appUser: AppUser | null, options?: { enabled?: boolean }) {
   const isSuper = !!appUser && effectiveSystemRole(appUser) === 'super_admin'
   return useQuery({
     queryKey: [...queryKeys.projectSummaries.all(), appUser?.uid ?? 'none'],

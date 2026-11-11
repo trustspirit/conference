@@ -185,7 +185,9 @@ export default function BudgetSettingsSection({
                     />
                   ) : (
                     <span>
-                      {budget.byCode[code] ? `\u20A9${budget.byCode[code].toLocaleString('en-US')}` : '-'}
+                      {budget.byCode[code]
+                        ? `\u20A9${budget.byCode[code].toLocaleString('en-US')}`
+                        : '-'}
                     </span>
                   )}
                 </FinanceTable.Td>
@@ -275,12 +277,7 @@ export default function BudgetSettingsSection({
               >
                 {t('common.cancel')}
               </button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleSaveDocNo}
-                disabled={savingDocNo}
-              >
+              <Button variant="primary" size="sm" onClick={handleSaveDocNo} disabled={savingDocNo}>
                 {savingDocNo ? t('common.saving') : t('common.save')}
               </Button>
             </div>
@@ -310,8 +307,8 @@ export default function BudgetSettingsSection({
           <h3 className="text-sm font-semibold text-finance-primary">
             {t('dashboard.opsBudget.usdRateLabel')}
           </h3>
-          {canEditRate && (
-            !editingRate ? (
+          {canEditRate &&
+            (!editingRate ? (
               <button
                 onClick={() => {
                   setTempRate(usdToKrwRate)
@@ -329,17 +326,11 @@ export default function BudgetSettingsSection({
                 >
                   {t('common.cancel')}
                 </button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={handleSaveRate}
-                  disabled={savingRate}
-                >
+                <Button variant="primary" size="sm" onClick={handleSaveRate} disabled={savingRate}>
                   {savingRate ? t('common.saving') : t('common.save')}
                 </Button>
               </div>
-            )
-          )}
+            ))}
         </div>
         <div>
           <div className="flex items-center gap-3 mt-1">

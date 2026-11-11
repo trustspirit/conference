@@ -67,7 +67,9 @@ export default function AllUsersTab() {
                     deleteUser.mutate(u.uid)
                   }
                 }}
-              >삭제</button>
+              >
+                삭제
+              </button>
             </td>
           </tr>
         ))}

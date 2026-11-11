@@ -3,113 +3,34 @@ import {
   doc,
   getDocs,
   getDoc,
-  setDoc,
   updateDoc,
   query,
   where,
   orderBy,
   Timestamp,
   writeBatch,
+  runTransaction,
   increment,
-  limit,
-  startAfter,
-  QueryDocumentSnapshot
+  limit
 } from 'firebase/firestore'
-import type { Participant, CheckInRecord, SortField, SortDirection } from '../../types'
+import type { Participant, CheckInRecord } from '../../types'
 import { db, convertTimestamp } from '@conference/firebase'
 import { PARTICIPANTS_COLLECTION, GROUPS_COLLECTION, ROOMS_COLLECTION } from './collections'
-import {
-  generateKeyFromParticipant,
-  isValidParticipantKey
-} from '../../utils/generateParticipantKey'
 
-// Helper to parse participant document
-const parseParticipantDoc = (docSnap: QueryDocumentSnapshot): Participant => {
-  const data = docSnap.data()
-  return {
-    id: docSnap.id,
-    ...data,
-    isPaid: data.isPaid ?? false,
-    memo: data.memo || '',
-    checkIns: (data.checkIns || []).map(
-      (ci: { id: string; checkInTime: Timestamp; checkOutTime?: Timestamp }) => ({
-        ...ci,
-        checkInTime: convertTimestamp(ci.checkInTime),
-        checkOutTime: ci.checkOutTime ? convertTimestamp(ci.checkOutTime) : undefined
-      })
-    ),
-    createdAt: convertTimestamp(data.createdAt),
-    updatedAt: convertTimestamp(data.updatedAt)
-  } as Participant
-}
+export type CheckInStateErrorCode = 'already-checked-in' | 'already-checked-out'
 
-const isCheckedIn = (participant: Participant): boolean => {
-  return participant.checkIns.some((ci) => !ci.checkOutTime)
-}
+/** Thrown when a check-in/out is rejected because another device got there first. */
+export class CheckInStateError extends Error {
+  readonly reason: CheckInStateErrorCode
 
-export const searchParticipants = async (searchTerm: string): Promise<Participant[]> => {
-  if (!searchTerm.trim()) return []
-
-  const searchLower = searchTerm.toLowerCase()
-  const searchUpper = searchTerm.toUpperCase()
-  const isKeySearch = isValidParticipantKey(searchUpper)
-
-  const participantsRef = collection(db, PARTICIPANTS_COLLECTION)
-  const snapshot = await getDocs(participantsRef)
-
-  const participants: Participant[] = []
-  const keyMatchPromises: Promise<{ participant: Participant; matches: boolean }>[] = []
-
-  snapshot.forEach((docSnap) => {
-    const data = docSnap.data()
-    const name = (data.name || '').toLowerCase()
-    const email = (data.email || '').toLowerCase()
-    const phone = (data.phoneNumber || '').toLowerCase()
-
-    const participant: Participant = {
-      id: docSnap.id,
-      ...data,
-      isPaid: data.isPaid ?? false,
-      memo: data.memo || '',
-      birthDate: data.birthDate || undefined,
-      checkIns: (data.checkIns || []).map(
-        (ci: { id: string; checkInTime: Timestamp; checkOutTime?: Timestamp }) => ({
-          ...ci,
-          checkInTime: convertTimestamp(ci.checkInTime),
-          checkOutTime: ci.checkOutTime ? convertTimestamp(ci.checkOutTime) : undefined
-        })
-      ),
-      createdAt: convertTimestamp(data.createdAt),
-      updatedAt: convertTimestamp(data.updatedAt)
-    } as Participant
-
-    // 일반 검색 (이름, 이메일, 전화번호)
-    if (name.includes(searchLower) || email.includes(searchLower) || phone.includes(searchLower)) {
-      participants.push(participant)
-    }
-    // 키 검색이 가능한 경우 (8자리 대문자+숫자)
-    else if (isKeySearch && participant.birthDate) {
-      keyMatchPromises.push(
-        generateKeyFromParticipant(participant.name, participant.birthDate).then((key) => ({
-          participant,
-          matches: key === searchUpper
-        }))
-      )
-    }
-  })
-
-  // 키 매칭 결과 처리
-  if (keyMatchPromises.length > 0) {
-    const keyResults = await Promise.all(keyMatchPromises)
-    for (const result of keyResults) {
-      if (result.matches) {
-        participants.push(result.participant)
-      }
-    }
+  constructor(reason: CheckInStateErrorCode) {
+    super(reason)
+    this.name = 'CheckInStateError'
+    this.reason = reason
   }
-
-  return participants.slice(0, 10)
 }
+
+type StoredCheckIn = { id: string; checkInTime: Timestamp; checkOutTime?: Timestamp }
 
 export const getParticipantById = async (id: string): Promise<Participant | null> => {
   const docRef = doc(db, PARTICIPANTS_COLLECTION, id)
@@ -158,145 +79,6 @@ export const getAllParticipants = async (): Promise<Participant[]> => {
       updatedAt: convertTimestamp(data.updatedAt)
     } as Participant
   })
-}
-
-export interface PaginatedResult<T> {
-  data: T[]
-  lastDoc: QueryDocumentSnapshot | null
-  hasMore: boolean
-}
-
-export interface ParticipantFilters {
-  searchTerm?: string
-  checkInStatus?: 'all' | 'checked-in' | 'not-checked-in'
-}
-
-export const getParticipantsPaginated = async (
-  pageSize: number = 100,
-  cursor?: QueryDocumentSnapshot | null,
-  filters?: ParticipantFilters
-): Promise<PaginatedResult<Participant>> => {
-  const participantsRef = collection(db, PARTICIPANTS_COLLECTION)
-
-  let q = query(participantsRef, orderBy('name'), limit(pageSize + 1))
-
-  if (cursor) {
-    q = query(participantsRef, orderBy('name'), startAfter(cursor), limit(pageSize + 1))
-  }
-
-  const snapshot = await getDocs(q)
-  const docs = snapshot.docs
-  const hasMore = docs.length > pageSize
-  const resultDocs = hasMore ? docs.slice(0, pageSize) : docs
-
-  let participants = resultDocs.map(parseParticipantDoc)
-
-  if (filters?.searchTerm) {
-    const searchLower = filters.searchTerm.toLowerCase()
-    participants = participants.filter(
-      (p) =>
-        p.name.toLowerCase().includes(searchLower) ||
-        p.email.toLowerCase().includes(searchLower) ||
-        p.phoneNumber?.toLowerCase().includes(searchLower) ||
-        p.ward?.toLowerCase().includes(searchLower) ||
-        p.stake?.toLowerCase().includes(searchLower)
-    )
-  }
-
-  if (filters?.checkInStatus && filters.checkInStatus !== 'all') {
-    participants = participants.filter((p) => {
-      const checkedIn = isCheckedIn(p)
-      return filters.checkInStatus === 'checked-in' ? checkedIn : !checkedIn
-    })
-  }
-
-  return {
-    data: participants,
-    lastDoc: resultDocs.length > 0 ? resultDocs[resultDocs.length - 1] : null,
-    hasMore
-  }
-}
-
-export const searchParticipantsPaginated = async (
-  searchTerm: string,
-  checkInStatus: 'all' | 'checked-in' | 'not-checked-in' = 'all',
-  pageSize: number = 100,
-  loadedIds: Set<string> = new Set(),
-  sortField: SortField | null = null,
-  sortDirection: SortDirection = 'asc'
-): Promise<{ data: Participant[]; hasMore: boolean }> => {
-  const participantsRef = collection(db, PARTICIPANTS_COLLECTION)
-  const q = query(participantsRef, orderBy('name'))
-  const snapshot = await getDocs(q)
-
-  let participants = snapshot.docs.map(parseParticipantDoc)
-
-  if (searchTerm) {
-    const searchLower = searchTerm.toLowerCase()
-    participants = participants.filter(
-      (p) =>
-        p.name.toLowerCase().includes(searchLower) ||
-        p.email.toLowerCase().includes(searchLower) ||
-        p.phoneNumber?.toLowerCase().includes(searchLower) ||
-        p.ward?.toLowerCase().includes(searchLower) ||
-        p.stake?.toLowerCase().includes(searchLower)
-    )
-  }
-
-  if (checkInStatus !== 'all') {
-    participants = participants.filter((p) => {
-      const checkedIn = isCheckedIn(p)
-      return checkInStatus === 'checked-in' ? checkedIn : !checkedIn
-    })
-  }
-
-  if (sortField) {
-    participants.sort((a, b) => {
-      let aValue: string | number = ''
-      let bValue: string | number = ''
-
-      switch (sortField) {
-        case 'name':
-          aValue = a.name.toLowerCase()
-          bValue = b.name.toLowerCase()
-          break
-        case 'ward':
-          aValue = (a.ward || '').toLowerCase()
-          bValue = (b.ward || '').toLowerCase()
-          break
-        case 'group':
-          aValue = (a.groupName || '').toLowerCase()
-          bValue = (b.groupName || '').toLowerCase()
-          break
-        case 'room':
-          aValue = a.roomNumber || ''
-          bValue = b.roomNumber || ''
-          break
-        case 'status':
-          aValue = isCheckedIn(a) ? 0 : 1
-          bValue = isCheckedIn(b) ? 0 : 1
-          break
-        case 'payment':
-          aValue = a.isPaid ? 0 : 1
-          bValue = b.isPaid ? 0 : 1
-          break
-      }
-
-      if (aValue === '' && bValue !== '') return 1
-      if (aValue !== '' && bValue === '') return -1
-      if (aValue === '' && bValue === '') return 0
-
-      if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1
-      if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1
-      return 0
-    })
-  }
-
-  const notLoaded = participants.filter((p) => !loadedIds.has(p.id))
-  const pageData = notLoaded.slice(0, pageSize)
-  const hasMore = notLoaded.length > pageSize
-
-  return { data: pageData, hasMore }
 }
 
 export interface CreateParticipantData {
@@ -348,7 +130,7 @@ export const addParticipant = async (data: CreateParticipantData): Promise<Parti
     email: data.email,
     gender: data.gender || '',
     age: data.age || 0,
-    birthDate: data.birthDate || undefined,
+    birthDate: data.birthDate || null,
     stake: data.stake || '',
     ward: data.ward || '',
     phoneNumber: data.phoneNumber || '',
@@ -363,29 +145,30 @@ export const addParticipant = async (data: CreateParticipantData): Promise<Parti
     updatedAt: now
   }
 
-  await setDoc(newParticipantRef, participantData)
+  // One batch so the participant and the group/room counters cannot diverge
+  const batch = writeBatch(db)
+  batch.set(newParticipantRef, participantData)
 
-  // Update group count if assigned
   if (data.groupId) {
-    const groupRef = doc(db, GROUPS_COLLECTION, data.groupId)
-    await updateDoc(groupRef, {
+    batch.update(doc(db, GROUPS_COLLECTION, data.groupId), {
       participantCount: increment(1),
       updatedAt: now
     })
   }
 
-  // Update room count if assigned
   if (data.roomId) {
-    const roomRef = doc(db, ROOMS_COLLECTION, data.roomId)
-    await updateDoc(roomRef, {
+    batch.update(doc(db, ROOMS_COLLECTION, data.roomId), {
       currentOccupancy: increment(1),
       updatedAt: now
     })
   }
 
+  await batch.commit()
+
   return {
     id: newParticipantRef.id,
     ...participantData,
+    birthDate: data.birthDate || undefined,
     groupId: data.groupId,
     groupName: data.groupName,
     roomId: data.roomId,
@@ -456,27 +239,32 @@ export const updateParticipant = async (
 
 export const checkInParticipant = async (participantId: string): Promise<CheckInRecord> => {
   const docRef = doc(db, PARTICIPANTS_COLLECTION, participantId)
-  const docSnap = await getDoc(docRef)
 
-  if (!docSnap.exists()) throw new Error('Participant not found')
+  // Transaction: two desks scanning the same person must not both append an open record
+  return runTransaction(db, async (tx) => {
+    const docSnap = await tx.get(docRef)
+    if (!docSnap.exists()) throw new Error('Participant not found')
 
-  const data = docSnap.data()
-  const checkIns: CheckInRecord[] = data.checkIns || []
+    const checkIns: StoredCheckIn[] = docSnap.data().checkIns || []
+    if (checkIns.some((ci) => !ci.checkOutTime)) {
+      throw new CheckInStateError('already-checked-in')
+    }
 
-  const newCheckIn: CheckInRecord = {
-    id: crypto.randomUUID(),
-    checkInTime: new Date()
-  }
+    const newCheckIn: CheckInRecord = {
+      id: crypto.randomUUID(),
+      checkInTime: new Date()
+    }
 
-  await updateDoc(docRef, {
-    checkIns: [
-      ...checkIns,
-      { ...newCheckIn, checkInTime: Timestamp.fromDate(newCheckIn.checkInTime) }
-    ],
-    updatedAt: Timestamp.now()
+    tx.update(docRef, {
+      checkIns: [
+        ...checkIns,
+        { id: newCheckIn.id, checkInTime: Timestamp.fromDate(newCheckIn.checkInTime) }
+      ],
+      updatedAt: Timestamp.now()
+    })
+
+    return newCheckIn
   })
-
-  return newCheckIn
 }
 
 export const checkOutParticipant = async (
@@ -484,25 +272,22 @@ export const checkOutParticipant = async (
   checkInId: string
 ): Promise<void> => {
   const docRef = doc(db, PARTICIPANTS_COLLECTION, participantId)
-  const docSnap = await getDoc(docRef)
 
-  if (!docSnap.exists()) throw new Error('Participant not found')
+  await runTransaction(db, async (tx) => {
+    const docSnap = await tx.get(docRef)
+    if (!docSnap.exists()) throw new Error('Participant not found')
 
-  const data = docSnap.data()
-  const checkIns = data.checkIns || []
-
-  const updatedCheckIns = checkIns.map(
-    (ci: { id: string; checkInTime: Timestamp; checkOutTime?: Timestamp }) => {
-      if (ci.id === checkInId) {
-        return { ...ci, checkOutTime: Timestamp.now() }
-      }
-      return ci
+    const checkIns: StoredCheckIn[] = docSnap.data().checkIns || []
+    const target = checkIns.find((ci) => ci.id === checkInId)
+    if (!target || target.checkOutTime) {
+      throw new CheckInStateError('already-checked-out')
     }
-  )
 
-  await updateDoc(docRef, {
-    checkIns: updatedCheckIns,
-    updatedAt: Timestamp.now()
+    const now = Timestamp.now()
+    tx.update(docRef, {
+      checkIns: checkIns.map((ci) => (ci.id === checkInId ? { ...ci, checkOutTime: now } : ci)),
+      updatedAt: now
+    })
   })
 }
 
@@ -514,60 +299,57 @@ export const moveParticipantsToRoom = async (
   if (participantIds.length === 0) return
 
   const roomRef = doc(db, ROOMS_COLLECTION, targetRoomId)
-  const roomSnap = await getDoc(roomRef)
 
-  if (!roomSnap.exists()) throw new Error('Target room not found')
+  // Transaction: the capacity check and the occupancy change must see the same room state
+  await runTransaction(db, async (tx) => {
+    const roomSnap = await tx.get(roomRef)
+    if (!roomSnap.exists()) throw new Error('Target room not found')
 
-  const roomData = roomSnap.data()
-  const availableSpace = roomData.maxCapacity - roomData.currentOccupancy
+    const roomData = roomSnap.data()
+    const availableSpace = roomData.maxCapacity - roomData.currentOccupancy
 
-  const participantRefs = await Promise.all(
-    participantIds.map(async (id) => {
-      const ref = doc(db, PARTICIPANTS_COLLECTION, id)
-      const snap = await getDoc(ref)
-      return { ref, snap, id }
-    })
-  )
-
-  const validParticipants = participantRefs.filter((p) => p.snap.exists())
-  const movingToNewRoom = validParticipants.filter((p) => p.snap.data()?.roomId !== targetRoomId)
-
-  if (movingToNewRoom.length > availableSpace) {
-    throw new Error(
-      `Room capacity exceeded. Available: ${availableSpace}, Trying to move: ${movingToNewRoom.length}`
+    const participantSnaps = await Promise.all(
+      participantIds.map((id) => tx.get(doc(db, PARTICIPANTS_COLLECTION, id)))
     )
-  }
 
-  const batch = writeBatch(db)
-  const roomCountChanges: Record<string, number> = {}
+    const moving = participantSnaps.filter(
+      (snap) => snap.exists() && snap.data().roomId !== targetRoomId
+    )
 
-  for (const { ref, snap } of validParticipants) {
-    const data = snap.data()!
-    const oldRoomId = data.roomId
-
-    if (oldRoomId === targetRoomId) continue
-
-    batch.update(ref, {
-      roomId: targetRoomId,
-      roomNumber: targetRoomNumber,
-      updatedAt: Timestamp.now()
-    })
-
-    if (oldRoomId) {
-      roomCountChanges[oldRoomId] = (roomCountChanges[oldRoomId] || 0) - 1
+    if (moving.length > availableSpace) {
+      throw new Error(
+        `Room capacity exceeded. Available: ${availableSpace}, Trying to move: ${moving.length}`
+      )
     }
-    roomCountChanges[targetRoomId] = (roomCountChanges[targetRoomId] || 0) + 1
-  }
+    if (moving.length === 0) return
 
-  for (const [roomId, change] of Object.entries(roomCountChanges)) {
-    const ref = doc(db, ROOMS_COLLECTION, roomId)
-    batch.update(ref, {
-      currentOccupancy: increment(change),
-      updatedAt: Timestamp.now()
+    const now = Timestamp.now()
+    const oldRoomChanges: Record<string, number> = {}
+
+    for (const snap of moving) {
+      const oldRoomId = snap.data()?.roomId
+      tx.update(snap.ref, {
+        roomId: targetRoomId,
+        roomNumber: targetRoomNumber,
+        updatedAt: now
+      })
+      if (oldRoomId) {
+        oldRoomChanges[oldRoomId] = (oldRoomChanges[oldRoomId] || 0) - 1
+      }
+    }
+
+    for (const [roomId, change] of Object.entries(oldRoomChanges)) {
+      tx.update(doc(db, ROOMS_COLLECTION, roomId), {
+        currentOccupancy: increment(change),
+        updatedAt: now
+      })
+    }
+
+    tx.update(roomRef, {
+      currentOccupancy: increment(moving.length),
+      updatedAt: now
     })
-  }
-
-  await batch.commit()
+  })
 }
 
 export const moveParticipantsToGroup = async (

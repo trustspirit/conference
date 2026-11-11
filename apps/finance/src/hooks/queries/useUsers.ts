@@ -82,7 +82,15 @@ export function useDeleteUser() {
 export function useUpdateProjectMemberRole() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ projectId, uid, role }: { projectId: string; uid: string; role: ProjectRole }) => {
+    mutationFn: async ({
+      projectId,
+      uid,
+      role
+    }: {
+      projectId: string
+      uid: string
+      role: ProjectRole
+    }) => {
       await updateDoc(doc(db, 'projects', projectId), {
         [`memberRoles.${uid}`]: role
       })
@@ -94,9 +102,7 @@ export function useUpdateProjectMemberRole() {
       if (previousMembers) {
         queryClient.setQueryData<ProjectMember[]>(
           membersKey,
-          previousMembers.map((m) =>
-            m.uid === uid ? { ...m, projectRole: role } : m
-          )
+          previousMembers.map((m) => (m.uid === uid ? { ...m, projectRole: role } : m))
         )
       }
       return { previousMembers }

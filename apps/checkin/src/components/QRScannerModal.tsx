@@ -3,14 +3,16 @@ import { useToast } from 'trust-ui-react'
 import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { useAtomValue, useSetAtom } from 'jotai'
+import { useAtomValue } from 'jotai'
 import { participantsAtom } from '../stores/dataStore'
-import { checkInParticipant, checkOutParticipant, searchParticipants } from '../services/firebase'
+import { checkInParticipant, checkOutParticipant } from '../services/firebase'
 import type { Participant } from '../types'
 import { CheckInStatus } from '../types'
 import { getCheckInStatusFromParticipant } from './CheckInStatusBadge'
 import { isValidParticipantKey } from '../utils/generateParticipantKey'
 import { getErrorMessage } from '../utils/errorMessage'
+import { getCheckInErrorMessage } from '../utils/checkInError'
+import { findParticipantByKey } from '../utils/participantSearch'
 
 interface QRScannerModalProps {
   isOpen: boolean
@@ -40,6 +42,11 @@ function QRScannerModal({
   const [cameraError, setCameraError] = useState<string | null>(null)
 
   const scannerRef = useRef<Html5Qrcode | null>(null)
+  // The scan callback is registered once per camera session, so it reads the live list via a ref
+  const participantsRef = useRef(participants)
+  useEffect(() => {
+    participantsRef.current = participants
+  }, [participants])
   const scannerContainerId = 'qr-scanner-container'
 
   // Start scanner
@@ -120,12 +127,7 @@ function QRScannerModal({
         return
       }
 
-      let participant: Participant | undefined
-
-      const searchResults = await searchParticipants(searchKey)
-      if (searchResults.length > 0) {
-        participant = searchResults[0]
-      }
+      const participant = await findParticipantByKey(participantsRef.current, searchKey)
 
       if (!participant) {
         setError(t('qr.participantNotFound'))
@@ -149,14 +151,15 @@ function QRScannerModal({
   }
 
   // Resume scanning
-  const resumeScanning = () => {
+  const resumeScanning = async () => {
     setScannedParticipant(null)
     if (scannerRef.current) {
       try {
         scannerRef.current.resume()
       } catch {
-        // If resume fails, restart scanner
-        startScanner()
+        // If resume fails, release the camera before starting a fresh session
+        await stopScanner()
+        await startScanner()
       }
     }
   }
@@ -194,7 +197,7 @@ function QRScannerModal({
       console.error('Check-in error:', err)
       toast({
         variant: 'danger',
-        message: getErrorMessage(err, t('toast.actionFailed'))
+        message: getCheckInErrorMessage(err, t, t('toast.actionFailed'))
       })
     } finally {
       setIsProcessing(false)
@@ -265,6 +268,8 @@ function QRScannerModal({
     return () => {
       stopScanner()
     }
+    // The camera session follows the modal's open state only; start/stop are recreated each render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen])
 
   if (!isOpen) return null
@@ -320,67 +325,68 @@ function QRScannerModal({
 
         {/* Scanner Area */}
         <div className="p-6">
-          {!scannedParticipant ? (
-            <>
-              {/* Scanner Container */}
-              <div className="relative bg-black rounded-lg overflow-hidden aspect-square">
-                <div id={scannerContainerId} className="w-full h-full" />
+          {/* Stays mounted while a result is shown: html5-qrcode owns the <video> inside it */}
+          <div className={scannedParticipant ? 'hidden' : undefined}>
+            {/* Scanner Container */}
+            <div className="relative bg-black rounded-lg overflow-hidden aspect-square">
+              <div id={scannerContainerId} className="w-full h-full" />
 
-                {/* Scanning overlay */}
-                {isScanning && !cameraError && (
-                  <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-                    <div className="w-64 h-64 border-2 border-white/50 rounded-lg relative">
-                      {/* Corner markers */}
-                      <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-[#1877F2] rounded-tl-lg" />
-                      <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-[#1877F2] rounded-tr-lg" />
-                      <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-[#1877F2] rounded-bl-lg" />
-                      <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-[#1877F2] rounded-br-lg" />
+              {/* Scanning overlay */}
+              {isScanning && !cameraError && (
+                <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+                  <div className="w-64 h-64 border-2 border-white/50 rounded-lg relative">
+                    {/* Corner markers */}
+                    <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-[#1877F2] rounded-tl-lg" />
+                    <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-[#1877F2] rounded-tr-lg" />
+                    <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-[#1877F2] rounded-bl-lg" />
+                    <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-[#1877F2] rounded-br-lg" />
 
-                      {/* Scanning line animation */}
-                      <div className="absolute inset-x-2 h-0.5 bg-[#1877F2] animate-scan" />
-                    </div>
+                    {/* Scanning line animation */}
+                    <div className="absolute inset-x-2 h-0.5 bg-[#1877F2] animate-scan" />
                   </div>
-                )}
-
-                {/* Camera error */}
-                {cameraError && (
-                  <div className="absolute inset-0 bg-[#F0F2F5] flex flex-col items-center justify-center p-6 text-center">
-                    <svg
-                      className="w-16 h-16 text-[#FA383E] mb-4"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
-                      />
-                    </svg>
-                    <p className="text-[#050505] font-medium mb-2">{t('qr.cameraAccessDenied')}</p>
-                    <p className="text-sm text-[#65676B] mb-4">{cameraError}</p>
-                    <button
-                      onClick={startScanner}
-                      className="px-4 py-2 bg-[#1877F2] text-white rounded-lg font-medium hover:bg-[#166FE5] transition-colors"
-                    >
-                      {t('qr.retryCamera')}
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Error message */}
-              {error && (
-                <div className="mt-4 p-3 bg-[#FFEBEE] border border-[#FA383E]/20 rounded-lg">
-                  <p className="text-sm text-[#FA383E] font-medium">{error}</p>
                 </div>
               )}
 
-              {/* Instructions */}
-              <p className="text-center text-sm text-[#65676B] mt-4">{t('qr.scanInstructions')}</p>
-            </>
-          ) : (
+              {/* Camera error */}
+              {cameraError && (
+                <div className="absolute inset-0 bg-[#F0F2F5] flex flex-col items-center justify-center p-6 text-center">
+                  <svg
+                    className="w-16 h-16 text-[#FA383E] mb-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={1.5}
+                      d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+                    />
+                  </svg>
+                  <p className="text-[#050505] font-medium mb-2">{t('qr.cameraAccessDenied')}</p>
+                  <p className="text-sm text-[#65676B] mb-4">{cameraError}</p>
+                  <button
+                    onClick={startScanner}
+                    className="px-4 py-2 bg-[#1877F2] text-white rounded-lg font-medium hover:bg-[#166FE5] transition-colors"
+                  >
+                    {t('qr.retryCamera')}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Error message */}
+            {error && (
+              <div className="mt-4 p-3 bg-[#FFEBEE] border border-[#FA383E]/20 rounded-lg">
+                <p className="text-sm text-[#FA383E] font-medium">{error}</p>
+              </div>
+            )}
+
+            {/* Instructions */}
+            <p className="text-center text-sm text-[#65676B] mt-4">{t('qr.scanInstructions')}</p>
+          </div>
+
+          {scannedParticipant && (
             /* Scanned Participant Info */
             <div className="text-center">
               <div

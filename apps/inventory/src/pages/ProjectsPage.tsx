@@ -6,7 +6,8 @@ import {
   useProjects,
   useCreateProject,
   useUpdateProject,
-  useDeleteProject
+  useDeleteProject,
+  ProjectNotEmptyError
 } from '../hooks/queries/useProjects'
 import { Project } from '../types'
 import Spinner from '../components/Spinner'
@@ -96,8 +97,14 @@ export default function ProjectsPage() {
     try {
       await deleteProject.mutateAsync(id)
       toast({ variant: 'success', message: t('projects.projectDeleted') })
-    } catch {
-      toast({ variant: 'danger', message: t('projects.deleteFailed') })
+    } catch (error) {
+      toast({
+        variant: 'danger',
+        message:
+          error instanceof ProjectNotEmptyError
+            ? t('projects.deleteBlockedHasItems')
+            : t('projects.deleteFailed')
+      })
     }
   }
 

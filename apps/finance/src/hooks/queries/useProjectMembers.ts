@@ -25,11 +25,13 @@ export function useProjectMembers() {
       const projectData = projectSnap.data() as Project
       const roles = (projectData.memberRoles ?? {}) as Record<string, ProjectRole>
       const entries = Object.entries(roles)
-      const users = await Promise.all(entries.map(async ([uid, projectRole]) => {
-        const snap = await getDoc(doc(db, 'users', uid))
-        if (!snap.exists()) return null
-        return { ...(snap.data() as AppUser), uid, projectRole }
-      }))
+      const users = await Promise.all(
+        entries.map(async ([uid, projectRole]) => {
+          const snap = await getDoc(doc(db, 'users', uid))
+          if (!snap.exists()) return null
+          return { ...(snap.data() as AppUser), uid, projectRole }
+        })
+      )
       return users.filter((u): u is ProjectMember => u !== null)
     }
   })

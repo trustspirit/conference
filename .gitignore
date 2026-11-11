@@ -12,6 +12,10 @@ out/
 
 # Firebase
 .firebase/
+*-debug.log
+
+# Firebase Functions build output (rebuilt by predeploy / CI)
+apps/*/functions/lib/
 
 # Turbo
 .turbo/

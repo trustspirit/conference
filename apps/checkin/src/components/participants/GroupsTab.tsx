@@ -37,7 +37,6 @@ export function GroupsTab() {
     handleMoveToGroup,
     openMoveModal,
     closeMoveModal,
-    hoveredGroupId,
     setHoveredGroupId,
     getGroupMembers
   } = useGroupsTabLogic()

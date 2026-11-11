@@ -5,20 +5,18 @@ export const queryKeys = {
     detail: (id: string) => ['requests', id] as const,
     byIds: (requestIds: string[]) => ['requests', 'byIds', ...requestIds] as const,
     approved: (projectId: string) => ['requests', projectId, 'approved'] as const,
-    infinite: (
-      projectId: string,
-      sort?: string,
-      committee?: string,
-      corporateCardOnly?: boolean
-    ) => ['requests', projectId, 'infinite', sort, committee, corporateCardOnly] as const,
+    byStatus: (projectId: string, statuses: string, committee?: string) =>
+      ['requests', projectId, 'byStatus', statuses, committee] as const,
+    resubmissionCount: (requestId: string) => ['requests', 'resubmissionCount', requestId] as const,
+    infinite: (projectId: string, sort?: string, committee?: string, corporateCardOnly?: boolean) =>
+      ['requests', projectId, 'infinite', sort, committee, corporateCardOnly] as const,
     infiniteByStatus: (
       projectId: string,
       status: string,
       sort?: string,
       committee?: string,
       corporateCardOnly?: boolean
-    ) =>
-      ['requests', projectId, 'infinite', status, sort, committee, corporateCardOnly] as const,
+    ) => ['requests', projectId, 'infinite', status, sort, committee, corporateCardOnly] as const,
     infiniteByUser: (projectId: string, uid: string) =>
       ['requests', projectId, 'infinite', 'user', uid] as const
   },
@@ -30,7 +28,7 @@ export const queryKeys = {
     all: (uid: string) => ['projects', uid] as const,
     deleted: () => ['projects', 'deleted'] as const,
     detail: (projectId: string) => ['projects', 'detail', projectId] as const,
-    members: (projectId: string) => ['projects', projectId, 'members'] as const,
+    members: (projectId: string) => ['projects', projectId, 'members'] as const
   },
   settlements: {
     all: (projectId: string) => ['settlements', projectId] as const,
@@ -52,10 +50,8 @@ export const queryKeys = {
     usage: (projectId: string) => ['budget', projectId, 'usage'] as const
   },
   opsBudget: {
-    inclusions: (projectId: string) =>
-      ['opsBudget', projectId, 'inclusions'] as const,
-    includableItems: (projectId: string) =>
-      ['opsBudget', projectId, 'includable'] as const
+    inclusions: (projectId: string) => ['opsBudget', projectId, 'inclusions'] as const,
+    includableItems: (projectId: string) => ['opsBudget', projectId, 'includable'] as const
   },
   settings: {
     global: () => ['settings', 'global'] as const

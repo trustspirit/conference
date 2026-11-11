@@ -68,6 +68,7 @@ export function ParticipantsTab() {
     isPaginationLoading,
     hasMore,
     loadMoreRef,
+    visibleParticipants,
     participantFilter,
     showExportMenu,
     setShowExportMenu
@@ -208,7 +209,7 @@ export function ParticipantsTab() {
             </tr>
           </thead>
           <tbody>
-            {filteredAndSortedParticipants.map((participant) => (
+            {visibleParticipants.map((participant) => (
               <tr
                 key={participant.id}
                 onClick={() => navigateToParticipant(participant.id)}

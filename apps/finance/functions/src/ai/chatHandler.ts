@@ -4,34 +4,39 @@ import { ChatMessage } from './types'
 import { OpenAIProvider } from './openaiProvider'
 import { ClaudeProvider } from './claudeProvider'
 import { getAiSettings, buildSystemPrompt } from './promptBuilder'
-
-const MAX_MESSAGES = 20
-const MAX_CHARS_PER_MESSAGE = 2000
+import { validateMessages, resolveChatRole, nextChatUsage } from './chatPolicy'
 
 interface ChatRequestData {
   messages: ChatMessage[]
+  /** The project the user is working in; decides which role the answer is tailored to. */
+  projectId?: string
 }
 
-function validate(data: ChatRequestData): void {
-  if (!data.messages || !Array.isArray(data.messages)) {
-    throw new HttpsError('invalid-argument', 'messages must be an array')
+async function resolveUserRole(uid: string, projectId: unknown): Promise<string> {
+  const db = admin.firestore()
+  const userDoc = await db.doc(`users/${uid}`).get()
+  const systemRole = userDoc.data()?.systemRole
+
+  let memberRoles: Record<string, unknown> | null = null
+  if (typeof projectId === 'string' && projectId.length > 0 && !projectId.includes('/')) {
+    const projDoc = await db.doc(`projects/${projectId}`).get()
+    memberRoles = (projDoc.data()?.memberRoles ?? null) as Record<string, unknown> | null
   }
-  if (data.messages.length > MAX_MESSAGES) {
-    throw new HttpsError('invalid-argument', `messages exceeds maximum of ${MAX_MESSAGES}`)
-  }
-  for (const msg of data.messages) {
-    if (!msg.role || !msg.content) {
-      throw new HttpsError('invalid-argument', 'each message must have role and content')
-    }
-    if (msg.content.length > MAX_CHARS_PER_MESSAGE) {
-      throw new HttpsError(
-        'invalid-argument',
-        `message content exceeds maximum of ${MAX_CHARS_PER_MESSAGE} characters`
-      )
-    }
-    if (!['user', 'assistant'].includes(msg.role)) {
-      throw new HttpsError('invalid-argument', 'message role must be user or assistant')
-    }
+  return resolveChatRole(systemRole, memberRoles, uid)
+}
+
+async function consumeRateLimit(uid: string): Promise<void> {
+  const db = admin.firestore()
+  const ref = db.doc(`aiChatUsage/${uid}`)
+  const allowed = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref)
+    const next = nextChatUsage(snap.data(), Date.now())
+    if (!next) return false
+    tx.set(ref, next)
+    return true
+  })
+  if (!allowed) {
+    throw new HttpsError('resource-exhausted', 'Too many chat requests. Please try again later.')
   }
 }
 
@@ -43,33 +48,21 @@ export async function handleChat(
     throw new HttpsError('unauthenticated', 'Must be logged in')
   }
 
-  validate(request.data)
+  const invalid = validateMessages(request.data?.messages)
+  if (invalid) {
+    throw new HttpsError('invalid-argument', invalid)
+  }
 
   const settings = await getAiSettings()
   if (!settings.enabled) {
     throw new HttpsError('unavailable', 'AI chatbot is currently unavailable')
   }
 
-  // Lookup user systemRole from Firestore for role-based context filtering
   const uid = request.auth.uid
-  const userDoc = await admin.firestore().collection('users').doc(uid).get()
-  const userRole: string = userDoc.exists ? ((userDoc.data()?.systemRole as string | undefined) ?? 'user') : 'user'
+  await consumeRateLimit(uid)
 
+  const userRole = await resolveUserRole(uid, request.data.projectId)
   const systemPrompt = await buildSystemPrompt(settings, userRole)
-
-  console.log('User role:', userRole)
-  console.log('System prompt length:', systemPrompt.length)
-  console.log(
-    'System prompt context preview:',
-    systemPrompt.includes('<context>') ? 'has context' : 'NO CONTEXT'
-  )
-  console.log(
-    'Context snippet:',
-    systemPrompt.substring(
-      systemPrompt.indexOf('<context>'),
-      systemPrompt.indexOf('<context>') + 200
-    )
-  )
 
   const provider =
     settings.provider === 'claude'
@@ -78,7 +71,7 @@ export async function handleChat(
 
   const raw = await provider.chat({
     systemPrompt,
-    messages: request.data.messages,
+    messages: request.data.messages.map((m) => ({ role: m.role, content: m.content })),
     model: settings.model,
     temperature: settings.temperature,
     topP: settings.topP,

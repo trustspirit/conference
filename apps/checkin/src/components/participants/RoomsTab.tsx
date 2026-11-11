@@ -37,7 +37,6 @@ export function RoomsTab() {
     handleMoveToRoom,
     openMoveModal,
     closeMoveModal,
-    hoveredRoomId,
     setHoveredRoomId,
     getRoomMembers
   } = useRoomsTabLogic()

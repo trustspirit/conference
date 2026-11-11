@@ -1,10 +1,34 @@
 import { Server } from "@hocuspocus/server";
 import { Database } from "@hocuspocus/extension-database";
 import { SQLite } from "@hocuspocus/extension-sqlite";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import postgres from "postgres";
 
 const secret = process.env.HOCUSPOCUS_SECRET;
 if (!secret) throw new Error("HOCUSPOCUS_SECRET is required");
+
+// Tokens are issued by the web app (apps/docs/app/collab-token.ts); keep both in sync.
+// Format: base64url(JSON payload) + "." + base64url(HMAC-SHA256(secret, encoded payload)).
+function verifyCollabToken(token, documentName) {
+  if (typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [encodedPayload, encodedSignature] = parts;
+  const expected = createHmac("sha256", secret).update(encodedPayload).digest();
+  const actual = Buffer.from(encodedSignature, "base64url");
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
+
+  let payload;
+  try {
+    payload = JSON.parse(Buffer.from(encodedPayload, "base64url").toString("utf8"));
+  } catch {
+    return null;
+  }
+  if (payload?.v !== 1 || typeof payload.sub !== "string" || !payload.sub) return null;
+  if (typeof payload.exp !== "number" || payload.exp * 1000 <= Date.now()) return null;
+  if (payload.doc !== documentName) return null;
+  return payload;
+}
 
 const databaseUrl = process.env.DATABASE_URL;
 let persistence;
@@ -38,8 +62,10 @@ const server = new Server({
   debounce: 1000,
   maxDebounce: 10000,
   extensions: [persistence],
-  async onAuthenticate({ token }) {
-    if (token !== secret) throw new Error("Not authorized");
+  async onAuthenticate({ token, documentName }) {
+    const payload = verifyCollabToken(token, documentName);
+    if (!payload) throw new Error("Not authorized");
+    return { userId: payload.sub };
   },
   async onConnect({ documentName }) {
     console.info(JSON.stringify({ event: "connect", documentName, at: new Date().toISOString() }));

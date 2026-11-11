@@ -6,7 +6,7 @@ import { changeLanguage, getCurrentLanguage } from './i18n'
 interface ServiceDef {
   nameKey: string
   descKey: string
-  url: string
+  url: string | undefined
   icon: React.ReactNode
   color: string
 }
@@ -15,7 +15,7 @@ const serviceDefs: ServiceDef[] = [
   {
     nameKey: 'service.checkin',
     descKey: 'service.checkinDesc',
-    url: import.meta.env.VITE_CHECKIN_URL || '#',
+    url: import.meta.env.VITE_CHECKIN_URL,
     icon: (
       <svg
         className="w-8 h-8"
@@ -36,7 +36,7 @@ const serviceDefs: ServiceDef[] = [
   {
     nameKey: 'service.registration',
     descKey: 'service.registrationDesc',
-    url: import.meta.env.VITE_REGISTRATION_URL || '#',
+    url: import.meta.env.VITE_REGISTRATION_URL,
     icon: (
       <svg
         className="w-8 h-8"
@@ -57,7 +57,7 @@ const serviceDefs: ServiceDef[] = [
   {
     nameKey: 'service.finance',
     descKey: 'service.financeDesc',
-    url: import.meta.env.VITE_FINANCE_URL || '#',
+    url: import.meta.env.VITE_FINANCE_URL,
     icon: (
       <svg
         className="w-8 h-8"
@@ -78,7 +78,7 @@ const serviceDefs: ServiceDef[] = [
   {
     nameKey: 'service.apply',
     descKey: 'service.applyDesc',
-    url: import.meta.env.VITE_APPLY_URL || '#',
+    url: import.meta.env.VITE_APPLY_URL,
     icon: (
       <svg
         className="w-8 h-8"
@@ -99,7 +99,7 @@ const serviceDefs: ServiceDef[] = [
   {
     nameKey: 'service.inventory',
     descKey: 'service.inventoryDesc',
-    url: import.meta.env.VITE_INVENTORY_URL || '#',
+    url: import.meta.env.VITE_INVENTORY_URL,
     icon: (
       <svg
         className="w-8 h-8"
@@ -119,7 +119,18 @@ const serviceDefs: ServiceDef[] = [
   }
 ]
 
-function ServiceCard({ service, t }: { service: ServiceDef; t: (key: string) => string }) {
+// A service without a configured URL is left out instead of rendering a dead link.
+const services = serviceDefs.filter((service): service is ServiceDef & { url: string } =>
+  Boolean(service.url)
+)
+
+function ServiceCard({
+  service,
+  t
+}: {
+  service: ServiceDef & { url: string }
+  t: (key: string) => string
+}) {
   return (
     <a
       href={service.url}
@@ -168,7 +179,7 @@ function App(): React.ReactElement {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {serviceDefs.map((service) => (
+            {services.map((service) => (
               <ServiceCard key={service.nameKey} service={service} t={t} />
             ))}
           </div>

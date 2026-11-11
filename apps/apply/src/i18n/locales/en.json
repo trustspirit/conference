@@ -154,7 +154,8 @@
       "searchPlaceholder": "Search by name or email...",
       "selected": "selected",
       "deleteSelected": "Delete Selected",
-      "noResults": "No users found matching your search"
+      "noResults": "No users found matching your search",
+      "failed": "Failed to delete the user. Please try again."
     },
     "messages": {
       "profileUpdated": "Profile updated successfully!",
@@ -585,7 +586,8 @@
       "failedToSubmit": "Failed to submit application.",
       "failedToSave": "Failed to save draft.",
       "lockedMessage": "Edits are unavailable because your submission is being finalized."
-    }
+    },
+    "closedConferenceNoEdit": "This conference is closed. Your application can no longer be edited."
   },
   "consent": {
     "title": "Data Handling Consent",

@@ -6,34 +6,35 @@ service firebase.storage {
         ? firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data
         : null;
     }
-    function systemRole() {
+    // Mirrors isActiveCaller() in firestore.rules: a sign-up that has not been
+    // assigned to a project yet must not read other people's files.
+    function isActiveCaller() {
       let u = userDoc();
-      return u == null ? null : u.systemRole;
-    }
-    function isStaff() {
-      // Bankbook access: any authenticated user
-      // (matches firestore /users read trust model — internal-tool trust).
-      return request.auth != null;
+      return u != null
+        && (
+          u.get('systemRole', null) in ['admin', 'super_admin']
+          || u.get('assignedProjectCount', 0) > 0
+        );
     }
 
     match /receipts/{allPaths=**} {
-      allow read: if request.auth != null;
+      allow read: if isActiveCaller();
       allow write: if false; // Cloud Functions만 쓰기
     }
     // Bank book images contain sensitive PII (account holder, signature) —
-    // only the owner or staff (reviewers/admins) may read them.
+    // only the owner or an active member may read them.
     match /bankbook/{userId}/{allPaths=**} {
       allow read: if request.auth != null
-        && (request.auth.uid == userId || isStaff());
+        && (request.auth.uid == userId || isActiveCaller());
       allow write: if false;
     }
     match /vendor-bankbook/{userId}/{allPaths=**} {
       allow read: if request.auth != null
-        && (request.auth.uid == userId || isStaff());
+        && (request.auth.uid == userId || isActiveCaller());
       allow write: if false;
     }
     match /routemaps/{allPaths=**} {
-      allow read: if request.auth != null;
+      allow read: if isActiveCaller();
       allow write: if false;
     }
   }

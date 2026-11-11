@@ -11,13 +11,7 @@ interface Props {
   icon?: ReactNode
 }
 
-export default function EmptyState({
-  title,
-  description,
-  actionLabel,
-  actionTo,
-  icon
-}: Props) {
+export default function EmptyState({ title, description, actionLabel, actionTo, icon }: Props) {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
       <div className="w-16 h-16 bg-finance-primary-surface rounded-full flex items-center justify-center mb-4">

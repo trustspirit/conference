@@ -82,10 +82,7 @@ export function useSettlement(id: string | undefined) {
   })
 }
 
-export function useSettlementBatch(
-  batchId: string | undefined,
-  projectId: string | undefined
-) {
+export function useSettlementBatch(batchId: string | undefined, projectId: string | undefined) {
   return useQuery({
     queryKey: queryKeys.settlements.batch(projectId!, batchId!),
     queryFn: async () => {
@@ -173,7 +170,9 @@ export function useCreateSettlement() {
         for (const snap of requestSnaps) {
           if (!snap.exists()) throw new Error(`Request ${snap.id} not found`)
           if (snap.data().status !== 'approved') {
-            throw new Error(`Request ${snap.id} is no longer approved (status: ${snap.data().status})`)
+            throw new Error(
+              `Request ${snap.id} is no longer approved (status: ${snap.data().status})`
+            )
           }
         }
 

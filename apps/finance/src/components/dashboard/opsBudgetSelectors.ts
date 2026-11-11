@@ -5,7 +5,7 @@ import type {
   OpsBudgetInclusionSnapshot,
   PaymentRequest,
   Project,
-  RequestStatus,
+  RequestStatus
 } from '../../types'
 
 /**
@@ -35,8 +35,16 @@ export interface OpsBudgetTotals {
 const INCLUDABLE_STATUSES: ReadonlySet<RequestStatus> = new Set(['approved', 'settled'])
 
 const PALETTE = [
-  '#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444',
-  '#8b5cf6', '#14b8a6', '#ec4899', '#84cc16', '#f97316',
+  '#4f46e5',
+  '#0ea5e9',
+  '#10b981',
+  '#f59e0b',
+  '#ef4444',
+  '#8b5cf6',
+  '#14b8a6',
+  '#ec4899',
+  '#84cc16',
+  '#f97316'
 ]
 
 export function paletteColor(index: number): string {
@@ -55,7 +63,7 @@ export function inclusionId(requestId: string, itemIndex: number): string {
  */
 export function effectiveKrwForSnapshot(
   snapshot: OpsBudgetInclusionSnapshot,
-  usdToKrwRate: number,
+  usdToKrwRate: number
 ): number {
   if ((snapshot.currency ?? 'KRW') === 'USD') {
     return Math.round(snapshot.amountUsd * (usdToKrwRate > 0 ? usdToKrwRate : 0))
@@ -66,13 +74,15 @@ export function effectiveKrwForSnapshot(
 export function computeCategoryTotals(
   categories: OpsBudgetCategory[],
   inclusions: OpsBudgetInclusion[],
-  usdToKrwRate: number = 0,
+  usdToKrwRate: number = 0
 ): OpsBudgetTotals {
   const byCategory: Record<string, CategoryTotals> = {}
   for (const c of categories) {
     byCategory[c.id] = {
-      includedKrw: 0, includedUsd: 0,
-      remainingKrw: c.allocatedKrw, usageRatio: 0,
+      includedKrw: 0,
+      includedUsd: 0,
+      remainingKrw: c.allocatedKrw,
+      usageRatio: 0
     }
   }
 
@@ -104,7 +114,7 @@ export function computeCategoryTotals(
     grandAllocatedKrw,
     grandTotalKrw,
     grandTotalUsd,
-    grandRemainingKrw: grandAllocatedKrw - grandTotalKrw,
+    grandRemainingKrw: grandAllocatedKrw - grandTotalKrw
   }
 }
 
@@ -128,7 +138,7 @@ export interface RedistributeContext {
 export function computeRedistributeContext(
   currentCategories: OpsBudgetCategory[],
   draftCategory: { id: string; allocatedKrw: number },
-  totalKrw: number,
+  totalKrw: number
 ): RedistributeContext {
   const others = currentCategories.filter((c) => c.id !== draftCategory.id)
   const otherSum = others.reduce((s, c) => s + c.allocatedKrw, 0)
@@ -138,7 +148,7 @@ export function computeRedistributeContext(
     deficit,
     newSum,
     totalKrw,
-    availablePool: others.map((c) => ({ id: c.id, name: c.name, allocatedKrw: c.allocatedKrw })),
+    availablePool: others.map((c) => ({ id: c.id, name: c.name, allocatedKrw: c.allocatedKrw }))
   }
 }
 
@@ -147,14 +157,18 @@ export function computeRedistributeContext(
  */
 export function computeReduceTotalContext(
   currentCategories: OpsBudgetCategory[],
-  newTotalKrw: number,
+  newTotalKrw: number
 ): RedistributeContext {
   const currentSum = currentCategories.reduce((s, c) => s + c.allocatedKrw, 0)
   return {
     deficit: currentSum - newTotalKrw,
     newSum: currentSum,
     totalKrw: newTotalKrw,
-    availablePool: currentCategories.map((c) => ({ id: c.id, name: c.name, allocatedKrw: c.allocatedKrw })),
+    availablePool: currentCategories.map((c) => ({
+      id: c.id,
+      name: c.name,
+      allocatedKrw: c.allocatedKrw
+    }))
   }
 }
 
@@ -195,17 +209,19 @@ export function diffIncludableItems(
           submitterName: req.requestedBy?.name ?? '',
           date: req.date,
           session: req.session,
-          requestStatus: req.status,
+          requestStatus: req.status
         },
         source: {
           requestCreatedAt: req.createdAt,
-          requestStatus: req.status,
-        },
+          requestStatus: req.status
+        }
       })
     })
   }
   return out.sort((a, b) => {
-    const dt = firestoreToDate(b.source.requestCreatedAt).getTime() - firestoreToDate(a.source.requestCreatedAt).getTime()
+    const dt =
+      firestoreToDate(b.source.requestCreatedAt).getTime() -
+      firestoreToDate(a.source.requestCreatedAt).getTime()
     if (dt !== 0) return dt
     const idCmp = a.requestId.localeCompare(b.requestId)
     if (idCmp !== 0) return idCmp

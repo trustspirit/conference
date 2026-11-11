@@ -1,60 +1,54 @@
-import { useState, useEffect, useRef } from 'react'
-import { useBatchedInfiniteScrollWithRealtime, useParticipantFilter } from '../hooks'
-import { getParticipantsPaginatedForHook, subscribeToParticipants } from '../services/firebase'
-import type { Participant } from '../types'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import { useAtomValue } from 'jotai'
+import { useParticipantFilter } from '../hooks'
+import { isLoadingAtom } from '../stores/dataStore'
+
+const DISPLAY_BATCH_SIZE = 100
 
 export function useParticipantsTabLogic() {
   // Export menu state
   const [showExportMenu, setShowExportMenu] = useState(false)
 
-  // Batched infinite scroll pagination with realtime sync
-  const {
-    displayedItems: paginatedParticipants,
-    isLoading: isPaginationLoading,
-    hasMore,
-    loadMore
-  } = useBatchedInfiniteScrollWithRealtime<Participant>({
-    fetchBatchSize: 1000,
-    displayBatchSize: 100,
-    fetchFunction: getParticipantsPaginatedForHook,
-    getItemId: (p) => p.id,
-    subscribeFunction: subscribeToParticipants
-  })
+  // Filters run over the app-wide realtime participant list, so new, changed and removed
+  // participants show up here without a second listener or a paginated re-read.
+  const participantFilter = useParticipantFilter()
+  const isPaginationLoading = useAtomValue(isLoadingAtom)
+  const { filteredAndSortedParticipants } = participantFilter
 
-  // Use the filter hook with paginated data
-  const participantFilter = useParticipantFilter({ data: paginatedParticipants })
+  // Only rendering is paginated
+  const [displayCount, setDisplayCount] = useState(DISPLAY_BATCH_SIZE)
+  const visibleParticipants = useMemo(
+    () => filteredAndSortedParticipants.slice(0, displayCount),
+    [filteredAndSortedParticipants, displayCount]
+  )
+  const hasMore = displayCount < filteredAndSortedParticipants.length
 
   // Intersection Observer for infinite scroll
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
-  const observerRef = useRef<IntersectionObserver | null>(null)
 
-  // Setup intersection observer for infinite scroll
   useEffect(() => {
-    if (!loadMoreRef.current || !hasMore || isPaginationLoading) return
+    const target = loadMoreRef.current
+    if (!target || !hasMore) return
 
-    observerRef.current = new IntersectionObserver(
+    const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && hasMore && !isPaginationLoading) {
-          loadMore()
+        if (entries[0].isIntersecting) {
+          setDisplayCount((count) => count + DISPLAY_BATCH_SIZE)
         }
       },
       { threshold: 0.1 }
     )
+    observer.observe(target)
 
-    observerRef.current.observe(loadMoreRef.current)
-
-    return () => {
-      if (observerRef.current) {
-        observerRef.current.disconnect()
-      }
-    }
-  }, [hasMore, isPaginationLoading, loadMore])
+    return () => observer.disconnect()
+  }, [hasMore, displayCount])
 
   return {
     // Pagination
     isPaginationLoading,
     hasMore,
     loadMoreRef,
+    visibleParticipants,
 
     // Filter
     participantFilter,

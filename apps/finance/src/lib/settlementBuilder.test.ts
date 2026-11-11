@@ -9,39 +9,38 @@ const item = (over: Partial<RequestItem> = {}): RequestItem => ({
   ...over
 })
 
-const req = (over: Partial<PaymentRequest> = {}): PaymentRequest => ({
-  id: 'r1',
-  projectId: 'p1',
-  createdAt: new Date(),
-  status: 'approved',
-  payee: 'Alice',
-  phone: '010',
-  bankName: 'Bank',
-  bankAccount: '123',
-  date: '2026-06-23',
-  session: 'S1',
-  committee: 'operations',
-  items: [item({ currency: 'KRW', amount: 1000 })],
-  totalAmount: 1000,
-  receipts: [],
-  requestedBy: { uid: 'u1', name: 'Alice', email: 'a@x.com' },
-  reviewedBy: null,
-  reviewedAt: null,
-  approvedBy: { uid: 'u9', name: 'Boss', email: 'b@x.com' },
-  approvedAt: null,
-  approvalSignature: 'sig',
-  requestedBySignature: null,
-  rejectionReason: null,
-  settlementId: null,
-  originalRequestId: null,
-  comments: '',
-  ...over
-}) as PaymentRequest
+const req = (over: Partial<PaymentRequest> = {}): PaymentRequest =>
+  ({
+    id: 'r1',
+    projectId: 'p1',
+    createdAt: new Date(),
+    status: 'approved',
+    payee: 'Alice',
+    phone: '010',
+    bankName: 'Bank',
+    bankAccount: '123',
+    date: '2026-06-23',
+    session: 'S1',
+    committee: 'operations',
+    items: [item({ currency: 'KRW', amount: 1000 })],
+    totalAmount: 1000,
+    receipts: [],
+    requestedBy: { uid: 'u1', name: 'Alice', email: 'a@x.com' },
+    reviewedBy: null,
+    reviewedAt: null,
+    approvedBy: { uid: 'u9', name: 'Boss', email: 'b@x.com' },
+    approvedAt: null,
+    approvalSignature: 'sig',
+    requestedBySignature: null,
+    rejectionReason: null,
+    settlementId: null,
+    originalRequestId: null,
+    comments: '',
+    ...over
+  }) as PaymentRequest
 
 // Deterministic resolver: one stable id per (cardType, currency).
-const baseInput = (
-  groupedByPayee: Record<string, PaymentRequest[]>
-): BuildSettlementDocsInput => ({
+const baseInput = (groupedByPayee: Record<string, PaymentRequest[]>): BuildSettlementDocsInput => ({
   groupedByPayee,
   projectId: 'p1',
   creator: { uid: 'u0', name: 'Creator', email: 'c@x.com' },

@@ -20,11 +20,8 @@ export const isFirebaseConfigured = (): boolean => {
 
 // Participant Services
 export {
-  searchParticipants,
   getParticipantById,
   getAllParticipants,
-  getParticipantsPaginated,
-  searchParticipantsPaginated,
   addParticipant,
   updateParticipant,
   checkInParticipant,
@@ -32,13 +29,13 @@ export {
   moveParticipantsToRoom,
   moveParticipantsToGroup,
   removeParticipantFromGroup,
-  removeParticipantFromRoom
+  removeParticipantFromRoom,
+  CheckInStateError
 } from './participants'
 export type {
-  PaginatedResult,
-  ParticipantFilters,
   CreateParticipantData,
-  UpdateParticipantData
+  UpdateParticipantData,
+  CheckInStateErrorCode
 } from './participants'
 
 // Group Services
@@ -67,26 +64,23 @@ export type { CreateRoomOptions, UpdateRoomData } from './rooms'
 
 // Real-time Subscriptions
 export { subscribeToParticipants, subscribeToGroups, subscribeToRooms } from './subscriptions'
-export type { DataListener } from './subscriptions'
-
-// Batched Pagination
-export { getParticipantsPaginatedForHook } from './participantsPagination'
+export type { DataListener, ErrorListener } from './subscriptions'
 
 // CSV Import
-export { importParticipantsFromCSV } from './csvImport'
+export { importParticipantsFromCSV, createImportMatchKey } from './csvImport'
+export type { ImportResult, ImportRowIssue, ImportIssueCode } from './csvImport'
 
 // Data Reset
 export { resetAllData } from './dataReset'
 export type { ResetResult } from './dataReset'
 
 // Users
-export { getUsers, getUserByEmail, getUserRole, setUserRole, removeUserRole } from './users'
+export { getUsers, setUserRole, removeUserRole } from './users'
 export type { AppUser, UserRole } from './users'
 
 // Bus Routes
 export {
   getAllBusRoutes,
-  getBusRoutesByRegion,
   getBusRouteById,
   createOrGetBusRoute,
   updateBusRoute,
@@ -106,8 +100,6 @@ export type { CreateBusRouteOptions, UpdateBusRouteData } from './buses'
 // Schedule Services
 export {
   getAllSchedules,
-  getSchedulesByDateRange,
-  getScheduleById,
   createSchedule,
   updateSchedule,
   deleteSchedule,

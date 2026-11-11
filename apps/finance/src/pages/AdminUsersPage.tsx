@@ -5,10 +5,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
 import { useProjectRole } from '../hooks/useProjectRole'
 import { useProjectMembers, ProjectMember } from '../hooks/queries/useProjectMembers'
-import {
-  useUpdateProjectMemberRole,
-  useRemoveProjectMember
-} from '../hooks/queries/useUsers'
+import { useUpdateProjectMemberRole, useRemoveProjectMember } from '../hooks/queries/useUsers'
 import { AppUser, ProjectRole } from '../types'
 import Layout from '../components/Layout'
 import Spinner from '../components/Spinner'
@@ -324,7 +321,10 @@ export default function AdminUsersPage() {
           { projectId: currentProject!.id, uid },
           {
             onError: () => {
-              toast({ variant: 'danger', message: t('users.removeFromProjectFailed', '멤버 제거에 실패했습니다.') })
+              toast({
+                variant: 'danger',
+                message: t('users.removeFromProjectFailed', '멤버 제거에 실패했습니다.')
+              })
             }
           }
         )
@@ -334,7 +334,10 @@ export default function AdminUsersPage() {
 
   return (
     <Layout>
-      <ProcessingOverlay open={removeProjectMember.isPending} text={t('users.removingMember', '멤버를 제거하는 중...')} />
+      <ProcessingOverlay
+        open={removeProjectMember.isPending}
+        text={t('users.removingMember', '멤버를 제거하는 중...')}
+      />
       <PageHeader title={t('users.title')} />
       {loading ? (
         <Spinner />

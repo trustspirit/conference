@@ -5,7 +5,7 @@ import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
 import { Checkbox } from 'trust-ui-react'
 import { authUserAtom, authLoadingAtom, userRoleAtom } from '../stores/authStore'
 import { onAuthChange, signOut, db } from '../services/firebase'
-import { getUserRole } from '../services/firebase'
+import type { UserRole } from '../services/firebase'
 import LoginPage from './LoginPage'
 
 function AuthGuard({ children }: { children: React.ReactNode }): React.ReactElement {
@@ -15,6 +15,8 @@ function AuthGuard({ children }: { children: React.ReactNode }): React.ReactElem
   const [, setUserRole] = useAtom(userRoleAtom)
   const [adminChecked, setAdminChecked] = useState(false)
   const [isAuthorized, setIsAuthorized] = useState(false)
+  const [roleCheckFailed, setRoleCheckFailed] = useState(false)
+  const [roleCheckAttempt, setRoleCheckAttempt] = useState(0)
   const [needsConsent, setNeedsConsent] = useState(false)
   const [consentAgreed, setConsentAgreed] = useState(false)
   const [consentSaving, setConsentSaving] = useState(false)
@@ -33,7 +35,7 @@ function AuthGuard({ children }: { children: React.ReactNode }): React.ReactElem
   }, [setUser, setLoading, setUserRole])
 
   useEffect(() => {
-    if (!user?.email) {
+    if (!user) {
       setAdminChecked(false)
       setIsAuthorized(false)
       setUserRole(null)
@@ -41,39 +43,51 @@ function AuthGuard({ children }: { children: React.ReactNode }): React.ReactElem
     }
     let cancelled = false
     setAdminChecked(false)
+    setRoleCheckFailed(false)
 
     const init = async () => {
-      // Create user document first (before role check) so admins can assign roles later
       try {
-        const userDoc = await getDoc(doc(db, 'users', user.uid))
+        // Looked up by uid: it is the only users document every signed-in account may read,
+        // and it is the same document the security rules take the role from.
+        const userRef = doc(db, 'users', user.uid)
+        const userDoc = await getDoc(userRef)
+        let role: UserRole | null = null
+        let consentAgreed = false
+
         if (!userDoc.exists()) {
-          await setDoc(doc(db, 'users', user.uid), {
+          // Created without a role so admins can find the account and assign one later
+          await setDoc(userRef, {
             uid: user.uid,
             email: user.email || '',
             name: user.displayName || '',
             photoURL: user.photoURL || ''
           })
-          setNeedsConsent(true)
         } else {
           const data = userDoc.data()
-          setNeedsConsent(!data.consentAgreedAt)
+          role = data.role === 'admin' || data.role === 'staff' ? data.role : null
+          consentAgreed = !!data.consentAgreedAt
         }
-      } catch (err) {
-        console.error('Failed to create user document:', err)
-      }
 
-      const role = await getUserRole(user.email!)
-      if (cancelled) return
-      setIsAuthorized(role !== null)
-      setUserRole(role)
-      setAdminChecked(true)
+        if (cancelled) return
+        setNeedsConsent(!consentAgreed)
+        setIsAuthorized(role !== null)
+        setUserRole(role)
+      } catch (err) {
+        console.error('Failed to load user role:', err)
+        if (cancelled) return
+        setIsAuthorized(false)
+        setUserRole(null)
+        setRoleCheckFailed(true)
+      } finally {
+        if (!cancelled) setAdminChecked(true)
+      }
     }
 
     init()
     return () => {
       cancelled = true
     }
-  }, [user, setUserRole])
+  }, [user, setUserRole, roleCheckAttempt])
 
   if (loading) {
     return (
@@ -114,8 +128,18 @@ function AuthGuard({ children }: { children: React.ReactNode }): React.ReactElem
               />
             </svg>
           </div>
-          <p className="text-[#050505] font-medium mb-2">{t('auth.notAuthorized')}</p>
+          <p className="text-[#050505] font-medium mb-2">
+            {roleCheckFailed ? t('auth.roleCheckFailed') : t('auth.notAuthorized')}
+          </p>
           <p className="text-[#65676B] text-sm mb-6">{user.email}</p>
+          {roleCheckFailed && (
+            <button
+              onClick={() => setRoleCheckAttempt((attempt) => attempt + 1)}
+              className="w-full py-3 mb-3 bg-[#1877F2] text-white rounded-lg font-semibold hover:bg-[#166FE5] transition-colors"
+            >
+              {t('auth.retry')}
+            </button>
+          )}
           <button
             onClick={() => signOut()}
             className="w-full py-3 bg-[#E4E6EB] text-[#050505] rounded-lg font-semibold hover:bg-[#D8DADF] transition-colors"

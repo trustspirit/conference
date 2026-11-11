@@ -7,13 +7,14 @@ interface AiChatResponse {
 }
 
 const aiChatFn = httpsCallable<
-  { messages: { role: ChatMessage['role']; content: string }[] },
+  { messages: { role: ChatMessage['role']; content: string }[]; projectId?: string },
   AiChatResponse
 >(functions, 'aiChat')
 
 export async function sendChatMessage(
-  messages: { role: ChatMessage['role']; content: string }[]
+  messages: { role: ChatMessage['role']; content: string }[],
+  projectId?: string
 ): Promise<string> {
-  const result = await aiChatFn({ messages })
+  const result = await aiChatFn({ messages, ...(projectId ? { projectId } : {}) })
   return result.data.reply
 }

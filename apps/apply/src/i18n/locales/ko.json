@@ -154,7 +154,8 @@
       "searchPlaceholder": "이름 또는 이메일로 검색...",
       "selected": "개 선택됨",
       "deleteSelected": "선택한 항목 삭제",
-      "noResults": "검색 결과가 없습니다"
+      "noResults": "검색 결과가 없습니다",
+      "failed": "사용자 삭제에 실패했습니다. 다시 시도해주세요."
     },
     "messages": {
       "profileUpdated": "프로필이 성공적으로 업데이트되었습니다!",
@@ -585,7 +586,8 @@
       "failedToSubmit": "신청서 제출에 실패했습니다.",
       "failedToSave": "초안 저장에 실패했습니다.",
       "lockedMessage": "제출 내용이 확정 중이므로 편집할 수 없습니다."
-    }
+    },
+    "closedConferenceNoEdit": "이 대회는 마감되어 신청서를 더 이상 수정할 수 없습니다."
   },
   "consent": {
     "title": "개인정보 처리 동의",

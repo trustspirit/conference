@@ -85,11 +85,7 @@ export default function SettlementSummary({
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onBack}
-        >
+        <Button variant="outline" size="sm" onClick={onBack}>
           {t('settlement.backToSelect')}
         </Button>
         <Button

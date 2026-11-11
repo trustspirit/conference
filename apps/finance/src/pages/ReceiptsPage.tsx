@@ -265,10 +265,7 @@ export default function ReceiptsPage() {
               <FinanceTable.Head>
                 <tr>
                   <FinanceTable.Th className="w-10">
-                    <Checkbox
-                      checked={allSelected}
-                      onChange={toggleAll}
-                    />
+                    <Checkbox checked={allSelected} onChange={toggleAll} />
                   </FinanceTable.Th>
                   <FinanceTable.Th>{t('field.receipts')}</FinanceTable.Th>
                   <FinanceTable.Th>{t('field.payee')}</FinanceTable.Th>
@@ -284,10 +281,7 @@ export default function ReceiptsPage() {
                   return (
                     <FinanceTable.Row key={key} selected={selected.has(key)}>
                       <FinanceTable.Td>
-                        <Checkbox
-                          checked={selected.has(key)}
-                          onChange={() => toggleOne(key)}
-                        />
+                        <Checkbox checked={selected.has(key)} onChange={() => toggleOne(key)} />
                       </FinanceTable.Td>
                       <FinanceTable.Td>
                         <div className="flex items-center gap-3">

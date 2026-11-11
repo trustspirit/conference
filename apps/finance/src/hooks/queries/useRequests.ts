@@ -18,6 +18,7 @@ import {
   orderBy,
   serverTimestamp,
   runTransaction,
+  getCountFromServer,
   limit,
   startAfter,
   writeBatch,
@@ -25,8 +26,7 @@ import {
   DocumentData,
   QueryConstraint
 } from 'firebase/firestore'
-import { getStorage, ref as storageRef, deleteObject } from 'firebase/storage'
-import { db, app } from '@conference/firebase'
+import { db } from '@conference/firebase'
 import { DELETABLE_STATUSES } from '../../lib/roles'
 import { buildRejectUpdate, buildForceRejectUpdate } from '../../lib/rejectUpdate'
 import { queryKeys } from './queryKeys'
@@ -37,9 +37,10 @@ const PAGE_SIZE = 20
 /**
  * Invalidate every cache that depends on the requests collection for a project.
  * Covers `requests.all`, `requests.byUser`, `requests.approved`, `requests.infinite*`
- * (all share the `['requests', projectId]` prefix), `requests.byIds` (its own
- * `['requests', 'byIds', ...]` prefix — does NOT share the projectId prefix, so it
- * needs its own explicit invalidation), plus the derived dashboard stats and budget
+ * and `requests.byStatus` (all share the `['requests', projectId]` prefix),
+ * `requests.byIds` and `requests.resubmissionCount` (their own prefixes — they do
+ * NOT share the projectId prefix, so each needs its own explicit invalidation),
+ * plus the derived dashboard stats and budget
  * usage queries. Call from every request mutation's onSuccess.
  */
 export function invalidateRequestCaches(
@@ -49,6 +50,7 @@ export function invalidateRequestCaches(
 ) {
   queryClient.invalidateQueries({ queryKey: ['requests', projectId] })
   queryClient.invalidateQueries({ queryKey: ['requests', 'byIds'] })
+  queryClient.invalidateQueries({ queryKey: ['requests', 'resubmissionCount'] })
   if (requestId) {
     queryClient.invalidateQueries({ queryKey: queryKeys.requests.detail(requestId) })
   }
@@ -84,11 +86,46 @@ export async function fetchAllRequests(
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as PaymentRequest)
 }
 
-export function useRequests(projectId: string | undefined) {
+/**
+ * Requests of a project limited to the given statuses (and optionally one
+ * committee). Use this instead of loading the whole collection when a view only
+ * needs part of the workflow. Staff-only: the security rules let a plain member
+ * list nothing but their own requests.
+ */
+export function useRequestsByStatus(
+  projectId: string | undefined,
+  statuses: readonly RequestStatus[],
+  options?: { committee?: 'operations' | 'preparation'; enabled?: boolean }
+) {
+  const committee = options?.committee
+  const statusKey = statuses.join(',')
   return useQuery({
-    queryKey: queryKeys.requests.all(projectId!),
-    queryFn: () => fetchAllRequests(projectId!),
-    enabled: !!projectId
+    queryKey: queryKeys.requests.byStatus(projectId!, statusKey, committee),
+    queryFn: async () => {
+      const q = query(
+        collection(db, 'requests'),
+        where('projectId', '==', projectId),
+        where('status', 'in', [...statuses]),
+        ...(committee ? [where('committee', '==', committee)] : []),
+        orderBy('createdAt', 'desc')
+      )
+      const snap = await getDocs(q)
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as PaymentRequest)
+    },
+    enabled: !!projectId && options?.enabled !== false
+  })
+}
+
+/** Number of resubmissions that point at a request. Super-admin only (delete dialog). */
+export function useResubmissionCount(requestId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.requests.resubmissionCount(requestId!),
+    queryFn: async () => {
+      const q = query(collection(db, 'requests'), where('originalRequestId', '==', requestId))
+      const snap = await getCountFromServer(q)
+      return snap.data().count
+    },
+    enabled: !!requestId && enabled
   })
 }
 
@@ -162,9 +199,7 @@ export function useInfiniteRequests(
       const committeeConstraint = committee ? [where('committee', '==', committee)] : []
       // isCorporateCard 는 true 일 때만 문서에 기록된다(RequestFormPage.tsx:524).
       // 따라서 '== true' 는 정상 동작하지만 '== false' 는 필드가 없는 문서를 잡지 못한다.
-      const corporateConstraint = corporateCardOnly
-        ? [where('isCorporateCard', '==', true)]
-        : []
+      const corporateConstraint = corporateCardOnly ? [where('isCorporateCard', '==', true)] : []
       const constraints: QueryConstraint[] = [
         where('projectId', '==', projectId),
         ...statusConstraint,
@@ -447,26 +482,14 @@ export function useRollbackApproval() {
   })
 }
 
-/** Best-effort delete of a list of Storage paths. Logs and swallows individual failures. */
-async function deleteStoragePaths(paths: string[]): Promise<void> {
-  if (paths.length === 0) return
-  const storage = getStorage(app)
-  await Promise.allSettled(
-    paths.map(async (path) => {
-      try {
-        await deleteObject(storageRef(storage, path))
-      } catch (err) {
-        console.warn(`[deleteRequest] storage delete failed: ${path}`, err)
-      }
-    })
-  )
-}
-
 /** Super-admin only: permanently delete a request in a deletable status.
- *  Runs the Firestore transaction first (atomic delete + clears `originalRequestId`
- *  on resubmissions that reference this request), then best-effort deletes the
- *  associated Storage assets. Reordered so a race-aborted transaction never
- *  leaves the doc behind with already-deleted receipt files.
+ *  One Firestore transaction deletes the doc and clears `originalRequestId` on
+ *  resubmissions that reference it.
+ *
+ *  Storage files are deliberately left alone: a resubmission reuses the original's
+ *  receipt paths, so deleting them here would strip the receipts off the live
+ *  request. They are removed with the rest of the project folder when the project
+ *  is purged (cleanupDeletedProjects).
  */
 export function useDeleteRequest() {
   const queryClient = useQueryClient()
@@ -484,16 +507,7 @@ export function useDeleteRequest() {
       const resubIds = resubSnap.docs.map((d) => d.id)
 
       // ── Phase B: Firestore transaction (atomic delete + cascade) ──
-      // Run before Storage cleanup so a status-changed race aborts cleanly without
-      // touching files. If the transaction fails, no Storage paths are deleted.
       const targetRef = doc(db, 'requests', request.id)
-      // Captured inside the transaction below — must come from the snapshot the
-      // transaction actually read, not from `request` (the caller's React Query
-      // cache copy), because the corporate-card split feature can move receipts/items
-      // to another request after that copy was cached. Reassigned fresh on every
-      // attempt (never appended to) so a retry can't double the list.
-      let deletableReceipts: PaymentRequest['receipts'] = []
-      let deletableItems: PaymentRequest['items'] = []
       await runTransaction(db, async (tx) => {
         const targetSnap = await tx.get(targetRef)
         if (!targetSnap.exists()) throw new Error('not_found')
@@ -502,8 +516,6 @@ export function useDeleteRequest() {
         if (!DELETABLE_STATUSES.includes(status)) {
           throw new Error('not_deletable')
         }
-        deletableReceipts = (targetData.receipts as PaymentRequest['receipts']) ?? []
-        deletableItems = (targetData.items as PaymentRequest['items']) ?? []
         for (const childId of resubIds) {
           const childRef = doc(db, 'requests', childId)
           const childSnap = await tx.get(childRef)
@@ -514,19 +526,6 @@ export function useDeleteRequest() {
         }
         tx.delete(targetRef)
       })
-
-      // ── Phase C: Storage cleanup (best-effort, after successful delete) ──
-      // Failures here leave orphan files but the doc is already gone, so future
-      // references are impossible. A janitor job can reap orphans later.
-      const storagePaths: string[] = []
-      for (const r of deletableReceipts) {
-        if (r.storagePath) storagePaths.push(r.storagePath)
-      }
-      for (const item of deletableItems) {
-        const p = item.transportDetail?.routeMapImage?.storagePath
-        if (p) storagePaths.push(p)
-      }
-      await deleteStoragePaths(storagePaths)
     },
     onSuccess: (_data, variables) => {
       invalidateRequestCaches(queryClient, variables.projectId, variables.request.id)

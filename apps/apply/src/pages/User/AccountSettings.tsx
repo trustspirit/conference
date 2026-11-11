@@ -1,12 +1,7 @@
 import { useState, useMemo, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../contexts/AuthContext'
-import {
-  isAdminRole,
-  isLeaderRole,
-  canApproveStakeWardChange,
-  canDeleteUser
-} from '../../lib/roles'
+import { isLeaderRole, canApproveStakeWardChange, canDeleteUser } from '../../lib/roles'
 import {
   useStakeWardChangeRequests,
   useCreateStakeWardChangeRequest,
@@ -42,7 +37,9 @@ export default function AccountSettings() {
   const { t } = useTranslation()
   const { appUser } = useAuth()
   const role = appUser?.role
-  const showApprovals = isLeaderRole(role) || isAdminRole(role)
+  // Must match approveStakeWardChange: admins, and leaders whose role was approved.
+  const showApprovals =
+    role === 'admin' || (isLeaderRole(role) && appUser?.leaderStatus === 'approved')
   const showDeleteUsers = canDeleteUser(role)
 
   const availableTabs = useMemo(() => {
@@ -96,7 +93,9 @@ function SettingsTab() {
   const { toast } = useToast()
   const { appUser, updateAppUser } = useAuth()
   const role = appUser?.role
-  const canEditDirectly = isAdminRole(role)
+  // Security rules let only admins change stake/ward directly; everyone
+  // else goes through a change request.
+  const canEditDirectly = role === 'admin'
   const createChangeReq = useCreateStakeWardChangeRequest()
 
   const [editing, setEditing] = useState(false)
@@ -507,6 +506,7 @@ function ApprovalsTab() {
 /* =========== Delete Users Tab =========== */
 function DeleteUsersTab() {
   const { t } = useTranslation()
+  const { toast } = useToast()
   const { appUser } = useAuth()
   const { data: users, isLoading } = useUsers()
   const deleteUser = useDeleteUser()
@@ -552,6 +552,9 @@ function DeleteUsersTab() {
         try {
           await Promise.all(Array.from(selected).map((uid) => deleteUser.mutateAsync(uid)))
           setSelected(new Set())
+          toast({ variant: 'success', message: t('accountSettings.deleteUsers.deleted') })
+        } catch {
+          toast({ variant: 'danger', message: t('accountSettings.deleteUsers.failed') })
         } finally {
           setDeleting(false)
           setConfirmDialog({ open: false, onConfirm: () => {}, message: '' })
@@ -568,6 +571,12 @@ function DeleteUsersTab() {
         setDeleting(true)
         try {
           await deleteUser.mutateAsync(uid)
+          toast({
+            variant: 'success',
+            message: t('accountSettings.deleteUsers.deletedSingle', { userName: name })
+          })
+        } catch {
+          toast({ variant: 'danger', message: t('accountSettings.deleteUsers.failed') })
         } finally {
           setDeleting(false)
           setConfirmDialog({ open: false, onConfirm: () => {}, message: '' })

@@ -291,6 +291,69 @@
         { "fieldPath": "nameLower", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "apply_applications",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "conferenceId", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "apply_applications",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "stake", "order": "ASCENDING" },
+        { "fieldPath": "conferenceId", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "apply_applications",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "stake", "order": "ASCENDING" },
+        { "fieldPath": "ward", "order": "ASCENDING" },
+        { "fieldPath": "conferenceId", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "apply_recommendations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "conferenceId", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "apply_recommendations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "stake", "order": "ASCENDING" },
+        { "fieldPath": "conferenceId", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "apply_recommendations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "stake", "order": "ASCENDING" },
+        { "fieldPath": "ward", "order": "ASCENDING" },
+        { "fieldPath": "conferenceId", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "apply_recommendations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "leaderId", "order": "ASCENDING" },
+        { "fieldPath": "conferenceId", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

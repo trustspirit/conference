@@ -24,6 +24,7 @@ import { StakeWardSelector } from '../../components/form'
 import Drawer from '../../components/Drawer'
 import EligibilityNotice from '../../components/EligibilityNotice'
 import { RECOMMENDATION_TABS, STATUS_TONES } from '../../utils/constants'
+import { formatDeadline } from '../../lib/conference'
 import type { Gender, RecommendationStatus, LeaderRecommendation } from '../../types'
 
 const TONE_TO_BADGE: Record<
@@ -400,7 +401,7 @@ export default function LeaderRecommendations() {
                       }}
                     >
                       {t('application.deadline', '신청 마감일')}:{' '}
-                      {currentConference.deadline.toLocaleDateString()}
+                      {formatDeadline(currentConference.deadline)}
                     </p>
                   )}
                 </div>

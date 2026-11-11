@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react'
+import { forwardRef } from 'react'
 import type { ScheduleEvent, ScheduleViewMode } from '../../types'
 import { getEventColorStyles } from '../../utils/scheduleColors'
 import { formatTime, formatDate, getWeekDates, getEventsForDay, isSameDay } from './scheduleUtils'

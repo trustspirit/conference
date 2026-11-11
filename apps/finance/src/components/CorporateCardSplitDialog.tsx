@@ -171,7 +171,12 @@ export default function CorporateCardSplitDialog({
         </Button>
         <Button
           variant="primary"
-          onClick={() => onConfirm([...itemIndexes].sort((a, b) => a - b), [...receiptPaths])}
+          onClick={() =>
+            onConfirm(
+              [...itemIndexes].sort((a, b) => a - b),
+              [...receiptPaths]
+            )
+          }
           disabled={!canConfirm}
         >
           {t('corporateCardSplit.confirm')}

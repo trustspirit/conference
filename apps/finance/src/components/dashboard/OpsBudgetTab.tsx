@@ -4,7 +4,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { useProject } from '../../contexts/ProjectContext'
 import {
   useOpsBudgetInclusions,
-  useOpsBudgetIncludableItems,
+  useOpsBudgetIncludableItems
 } from '../../hooks/queries/useOpsBudget'
 import { resolveUsdToKrwRate } from './opsBudgetSelectors'
 import OpsBudgetSummaryCards from './OpsBudgetSummaryCards'
@@ -38,7 +38,8 @@ export default function OpsBudgetTab() {
   const includable = useOpsBudgetIncludableItems(projectId)
 
   const categories = useMemo(
-    () => [...(currentProject?.opsBudget?.categories ?? [])].sort((a, b) => a.sortIndex - b.sortIndex),
+    () =>
+      [...(currentProject?.opsBudget?.categories ?? [])].sort((a, b) => a.sortIndex - b.sortIndex),
     [currentProject?.opsBudget?.categories]
   )
 
@@ -76,7 +77,7 @@ export default function OpsBudgetTab() {
             </span>
           )}
         </span>
-      ),
+      )
     },
     {
       key: 'included',
@@ -89,8 +90,8 @@ export default function OpsBudgetTab() {
             </span>
           )}
         </span>
-      ),
-    },
+      )
+    }
   ]
 
   return (
@@ -123,17 +124,10 @@ export default function OpsBudgetTab() {
       />
 
       <div ref={pickerRef} className="mt-6">
-        <Tabs<PanelTab>
-          tabs={panelTabs}
-          active={panelTab}
-          onChange={setPanelTab}
-        />
+        <Tabs<PanelTab> tabs={panelTabs} active={panelTab} onChange={setPanelTab} />
         <div className="mt-4">
           {panelTab === 'picker' && (
-            <OpsBudgetItemPicker
-              project={currentProject!}
-              currentUser={currentUser}
-            />
+            <OpsBudgetItemPicker project={currentProject!} currentUser={currentUser} />
           )}
           {panelTab === 'included' && (
             <OpsBudgetIncludedList

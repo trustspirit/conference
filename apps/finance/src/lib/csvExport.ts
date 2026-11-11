@@ -19,11 +19,17 @@ function flattenToBudgetCodeRows(requests: PaymentRequest[]): FlattenedItem[] {
     })
 }
 
-function escapeCsvField(value: string): string {
-  if (value.includes(',') || value.includes('"') || value.includes('\n')) {
-    return `"${value.replace(/"/g, '""')}"`
+/**
+ * Quote a CSV field. Text that a spreadsheet would evaluate as a formula
+ * (leading `=`, `+`, `-`, `@`, tab or CR) is prefixed with an apostrophe so it
+ * stays literal; plain numbers such as `-5000` are left untouched.
+ */
+export function escapeCsvField(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) && !/^[+-]?\d+(\.\d+)?$/.test(value) ? `'${value}` : value
+  if (safe.includes(',') || safe.includes('"') || safe.includes('\n') || safe.includes('\r')) {
+    return `"${safe.replace(/"/g, '""')}"`
   }
-  return value
+  return safe
 }
 
 function getStatusLabel(status: string): string {
@@ -98,7 +104,7 @@ export const DEFAULT_SETTLEMENT_CSV_COLUMNS: SettlementCsvColumnKey[] = [
   'budgetCode',
   'totalAmount',
   'requestDate',
-  'date',
+  'date'
 ]
 
 export const OPTIONAL_SETTLEMENT_CSV_COLUMNS: SettlementCsvColumnKey[] = [
@@ -107,7 +113,7 @@ export const OPTIONAL_SETTLEMENT_CSV_COLUMNS: SettlementCsvColumnKey[] = [
   'bank',
   'bankAccount',
   'itemDescriptions',
-  'approvedBy',
+  'approvedBy'
 ]
 
 export function getSettlementCsvColumnLabel(key: SettlementCsvColumnKey): string {
@@ -123,7 +129,7 @@ export function getSettlementCsvColumnLabel(key: SettlementCsvColumnKey): string
     bank: i18n.t('field.bank'),
     bankAccount: i18n.t('field.bankAccount'),
     itemDescriptions: i18n.t('field.items'),
-    approvedBy: i18n.t('field.approvedBy'),
+    approvedBy: i18n.t('field.approvedBy')
   }
   return labels[key]
 }
@@ -264,7 +270,10 @@ export function exportRequestsCsv(requests: PaymentRequest[], columns?: CsvColum
   URL.revokeObjectURL(url)
 }
 
-export function exportRequestsByBudgetCodeCsv(requests: PaymentRequest[], columns?: CsvColumnKey[]) {
+export function exportRequestsByBudgetCodeCsv(
+  requests: PaymentRequest[],
+  columns?: CsvColumnKey[]
+) {
   const cols = columns ?? DEFAULT_CSV_COLUMNS
   const header = cols.map((key) => escapeCsvField(getCsvColumnLabel(key)))
   const flattened = flattenToBudgetCodeRows(requests)
@@ -397,7 +406,9 @@ export function exportSettlementsCsv(
 ) {
   const header = columns.map((key) => escapeCsvField(getSettlementCsvColumnLabel(key)))
   const rows = settlements.map((s) =>
-    columns.map((key) => escapeCsvField(getSettlementCsvCellValue(s, key, requestDateMap))).join(',')
+    columns
+      .map((key) => escapeCsvField(getSettlementCsvCellValue(s, key, requestDateMap)))
+      .join(',')
   )
   const bom = '\uFEFF'
   const csv = bom + [header.join(','), ...rows].join('\n')
@@ -418,7 +429,9 @@ export function exportSettlementsByBudgetCodeCsv(
   const header = columns.map((key) => escapeCsvField(getSettlementCsvColumnLabel(key)))
   const flattened = flattenSettlementsToBudgetCodeRows(settlements, requestDateMap)
   const rows = flattened.map((f) =>
-    columns.map((key) => escapeCsvField(getSettlementBudgetCodeCsvCellValue(f, key, requestDateMap))).join(',')
+    columns
+      .map((key) => escapeCsvField(getSettlementBudgetCodeCsvCellValue(f, key, requestDateMap)))
+      .join(',')
   )
   const bom = '\uFEFF'
   const csv = bom + [header.join(','), ...rows].join('\n')

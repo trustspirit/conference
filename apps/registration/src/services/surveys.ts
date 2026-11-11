@@ -5,11 +5,11 @@ import {
   getDocs,
   setDoc,
   updateDoc,
-  deleteDoc,
   query,
   orderBy
 } from 'firebase/firestore'
-import { db, SURVEYS_COLLECTION, convertTimestamp, Timestamp } from './firebase'
+import { httpsCallable } from 'firebase/functions'
+import { db, functions, SURVEYS_COLLECTION, convertTimestamp, Timestamp } from './firebase'
 import type { Survey, SurveyField, SurveyTheme } from '../types'
 
 const generateShareToken = (): string => {
@@ -87,6 +87,12 @@ export const updateSurvey = async (
   await updateDoc(doc(db, SURVEYS_COLLECTION, id), data)
 }
 
+const deleteSurveyFn = httpsCallable<{ surveyId: string }, { deletedResponses: number }>(
+  functions,
+  'deleteSurvey'
+)
+
+/** Deletes the survey and all of its responses (server-side, admin only). */
 export const deleteSurvey = async (id: string): Promise<void> => {
-  await deleteDoc(doc(db, SURVEYS_COLLECTION, id))
+  await deleteSurveyFn({ surveyId: id })
 }

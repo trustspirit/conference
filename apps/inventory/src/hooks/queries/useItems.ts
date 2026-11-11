@@ -45,6 +45,9 @@ function docToItem(d: { id: string; data(): Record<string, unknown> }): Inventor
 
 const PAGE_SIZE = 20
 
+// Firestore caps a write batch or transaction at 500 writes.
+export const BATCH_LIMIT = 500
+
 /**
  * Builds the shared filter + sort constraints used by both paginated and full-fetch queries.
  */
@@ -216,8 +219,6 @@ export function useBulkDeleteItems() {
   })
 }
 
-const BATCH_LIMIT = 500
-
 export function useBulkCreateItems() {
   const qc = useQueryClient()
   return useMutation({
@@ -260,27 +261,31 @@ export function useMoveItems() {
       removeFromProjectId?: string
       editor: { uid: string; name: string; email: string }
     }) => {
-      await runTransaction(db, async (transaction) => {
-        const snapshots = await Promise.all(
-          itemIds.map((id) => transaction.get(doc(db, INVENTORY_ITEMS_COLLECTION, id)))
-        )
-        for (const snap of snapshots) {
-          if (!snap.exists()) continue
-          const data = snap.data()
-          let projectIds: string[] = data.projectIds || []
-          if (removeFromProjectId) {
-            projectIds = projectIds.filter((id: string) => id !== removeFromProjectId)
+      // A transaction is capped at 500 writes, so large selections commit chunk by chunk.
+      for (let i = 0; i < itemIds.length; i += BATCH_LIMIT) {
+        const chunk = itemIds.slice(i, i + BATCH_LIMIT)
+        await runTransaction(db, async (transaction) => {
+          const snapshots = await Promise.all(
+            chunk.map((id) => transaction.get(doc(db, INVENTORY_ITEMS_COLLECTION, id)))
+          )
+          for (const snap of snapshots) {
+            if (!snap.exists()) continue
+            const data = snap.data()
+            let projectIds: string[] = data.projectIds || []
+            if (removeFromProjectId) {
+              projectIds = projectIds.filter((id: string) => id !== removeFromProjectId)
+            }
+            if (!projectIds.includes(targetProjectId)) {
+              projectIds.push(targetProjectId)
+            }
+            transaction.update(snap.ref, {
+              projectIds,
+              lastEditedBy: editor,
+              lastEditedAt: Timestamp.now()
+            })
           }
-          if (!projectIds.includes(targetProjectId)) {
-            projectIds.push(targetProjectId)
-          }
-          transaction.update(snap.ref, {
-            projectIds,
-            lastEditedBy: editor,
-            lastEditedAt: Timestamp.now()
-          })
-        }
-      })
+        })
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['inventory-items'] })

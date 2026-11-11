@@ -29,32 +29,39 @@ ChartJS.register(
 
 interface DashboardOverviewProps {
   surveys: Survey[]
-  allResponses: SurveyResponse[]
+  /** Responses from the last `trendDays` days only; totals come from `responseCounts`. */
+  recentResponses: SurveyResponse[]
+  responseCounts: Record<string, number>
+  trendDays: number
 }
 
-function DashboardOverview({ surveys, allResponses }: DashboardOverviewProps): React.ReactElement {
+function DashboardOverview({
+  surveys,
+  recentResponses,
+  responseCounts,
+  trendDays
+}: DashboardOverviewProps): React.ReactElement {
   const { t } = useTranslation()
 
   const activeSurveys = useMemo(() => surveys.filter((s) => s.isActive).length, [surveys])
-  const todayCount = useMemo(() => getTodayCount(allResponses), [allResponses])
+  const todayCount = useMemo(() => getTodayCount(recentResponses), [recentResponses])
+  const totalResponses = useMemo(
+    () => surveys.reduce((sum, survey) => sum + (responseCounts[survey.id] ?? 0), 0),
+    [surveys, responseCounts]
+  )
 
-  const dailyTrend = useMemo(() => getDailyRegistrationCounts(allResponses, 14), [allResponses])
+  const dailyTrend = useMemo(
+    () => getDailyRegistrationCounts(recentResponses, trendDays),
+    [recentResponses, trendDays]
+  )
 
-  const surveyComparison = useMemo(() => {
-    const countMap = new Map<string, number>()
-    for (const r of allResponses) {
-      countMap.set(r.surveyId, (countMap.get(r.surveyId) ?? 0) + 1)
-    }
-
-    const labels: string[] = []
-    const data: number[] = []
-    for (const survey of surveys) {
-      labels.push(survey.title)
-      data.push(countMap.get(survey.id) ?? 0)
-    }
-
-    return { labels, data }
-  }, [surveys, allResponses])
+  const surveyComparison = useMemo(
+    () => ({
+      labels: surveys.map((survey) => survey.title),
+      data: surveys.map((survey) => responseCounts[survey.id] ?? 0)
+    }),
+    [surveys, responseCounts]
+  )
 
   const lineChartData = {
     labels: dailyTrend.labels,
@@ -98,12 +105,12 @@ function DashboardOverview({ surveys, allResponses }: DashboardOverviewProps): R
     <div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <StatCard label={t('dashboard.totalSurveys')} value={surveys.length} />
-        <StatCard label={t('dashboard.totalResponses')} value={allResponses.length} />
+        <StatCard label={t('dashboard.totalResponses')} value={totalResponses} />
         <StatCard label={t('dashboard.activeSurveys')} value={activeSurveys} />
         <StatCard label={t('dashboard.today')} value={todayCount} />
       </div>
 
-      {allResponses.length > 0 && (
+      {totalResponses > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
             <h3 className="text-sm font-semibold text-gray-700 mb-3">

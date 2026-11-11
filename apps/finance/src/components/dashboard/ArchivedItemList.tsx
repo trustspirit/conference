@@ -97,7 +97,9 @@ export default function ArchivedItemList({ items, truncated, usdToKrwRate }: Pro
                   <th className="px-2 py-2 font-medium">{t('archive.itemList.committee')}</th>
                   <th className="px-2 py-2 font-medium">{t('archive.itemList.code')}</th>
                   <th className="px-2 py-2 font-medium">{t('archive.itemList.purpose')}</th>
-                  <th className="px-2 py-2 font-medium text-right">{t('archive.itemList.amount')}</th>
+                  <th className="px-2 py-2 font-medium text-right">
+                    {t('archive.itemList.amount')}
+                  </th>
                   <th className="px-2 py-2 font-medium">{t('archive.itemList.status')}</th>
                 </tr>
               </thead>

@@ -655,12 +655,7 @@ export default function OpsBudgetCategoryTable({ project, inclusions, currentUse
                 >
                   {t('common.cancel')}
                 </button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  className="flex-1"
-                  onClick={handleAdd}
-                >
+                <Button variant="primary" size="sm" className="flex-1" onClick={handleAdd}>
                   {t('common.save')}
                 </Button>
               </div>

@@ -1,7 +1,12 @@
 import type { KeyInput } from './types'
 import { splitName } from './splitName'
 
-const SECRET_KEY = import.meta.env.VITE_KEY_SECRET || 'dev-fallback-key'
+// Not a secret: VITE_* values ship in the client bundle. It only namespaces the
+// keys, so anyone with the bundle plus a name and birth date can derive a key.
+// A production build without it must not fall back, or every key changes and
+// already-issued QR codes stop matching.
+const SECRET_KEY =
+  import.meta.env.VITE_KEY_SECRET || (import.meta.env.PROD ? '' : 'dev-fallback-key')
 
 async function sha256(message: string): Promise<string> {
   const msgBuffer = new TextEncoder().encode(message)
@@ -22,6 +27,9 @@ function hashToAlphanumeric(hash: string): string {
 }
 
 export async function generateUniqueKey(input: KeyInput): Promise<string> {
+  if (!SECRET_KEY) {
+    throw new Error('VITE_KEY_SECRET is not set; refusing to generate keys with a fallback value')
+  }
   const normalizedInput = [
     input.lastName.trim().toLowerCase(),
     input.firstName.trim().toLowerCase(),

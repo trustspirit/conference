@@ -80,9 +80,7 @@ export default function ConfirmModal({
           <div className="bg-finance-primary-surface border border-finance-border rounded p-3 mb-4">
             <div className="flex justify-between text-sm font-medium gap-2">
               <span>{resolvedTotalLabel}</span>
-              <span className="text-right">
-                {formatTotals(totalAmount, totalAmountUsd || 0)}
-              </span>
+              <span className="text-right">{formatTotals(totalAmount, totalAmountUsd || 0)}</span>
             </div>
             <p className="text-xs text-finance-primary mt-2">
               {t('form.totalAmountCheck', {

@@ -1,6 +1,7 @@
 import * as admin from 'firebase-admin'
 import { onCall, HttpsError } from 'firebase-functions/v2/https'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
+import * as logger from 'firebase-functions/logger'
 
 admin.initializeApp()
 const firestore = admin.firestore()
@@ -14,11 +15,33 @@ const STAKE_WARD_CHANGE_REQUESTS = 'apply_stakeWardChangeRequests'
 const CONFERENCES = 'apply_conferences'
 const POSITIONS = 'apply_positions'
 
+// Firestore allows at most 500 writes per batch.
+const BATCH_SIZE = 400
+
+async function deleteInBatches(refs: admin.firestore.DocumentReference[]): Promise<void> {
+  for (let i = 0; i < refs.length; i += BATCH_SIZE) {
+    const batch = firestore.batch()
+    refs.slice(i, i + BATCH_SIZE).forEach((ref) => batch.delete(ref))
+    await batch.commit()
+  }
+}
+
+async function updateInBatches(
+  refs: admin.firestore.DocumentReference[],
+  data: admin.firestore.UpdateData<admin.firestore.DocumentData>
+): Promise<void> {
+  for (let i = 0; i < refs.length; i += BATCH_SIZE) {
+    const batch = firestore.batch()
+    refs.slice(i, i + BATCH_SIZE).forEach((ref) => batch.update(ref, data))
+    await batch.commit()
+  }
+}
+
 /**
  * Delete a user and cascade-delete all related documents.
  * Only admins can call this function.
  */
-export const deleteUser = onCall(async (request) => {
+export const deleteUser = onCall({ invoker: 'public' }, async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Must be authenticated')
   }
@@ -34,41 +57,41 @@ export const deleteUser = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'uid is required')
   }
 
-  const batch = firestore.batch()
+  const refs: admin.firestore.DocumentReference[] = []
 
   // Delete user's applications
   const applications = await firestore.collection(APPLICATIONS).where('userId', '==', uid).get()
-  applications.docs.forEach((doc) => batch.delete(doc.ref))
+  applications.docs.forEach((doc) => refs.push(doc.ref))
 
   // Delete memos authored by user
   const memos = await firestore.collection(MEMOS).where('authorId', '==', uid).get()
-  memos.docs.forEach((doc) => batch.delete(doc.ref))
+  memos.docs.forEach((doc) => refs.push(doc.ref))
 
   // Delete recommendations by leader
   const recommendations = await firestore
     .collection(RECOMMENDATIONS)
     .where('leaderId', '==', uid)
     .get()
-  recommendations.docs.forEach((doc) => batch.delete(doc.ref))
+  recommendations.docs.forEach((doc) => refs.push(doc.ref))
 
   // Delete comments authored by user
   const comments = await firestore
     .collection(RECOMMENDATION_COMMENTS)
     .where('authorId', '==', uid)
     .get()
-  comments.docs.forEach((doc) => batch.delete(doc.ref))
+  comments.docs.forEach((doc) => refs.push(doc.ref))
 
   // Delete stake/ward change requests by user
   const changeRequests = await firestore
     .collection(STAKE_WARD_CHANGE_REQUESTS)
     .where('userId', '==', uid)
     .get()
-  changeRequests.docs.forEach((doc) => batch.delete(doc.ref))
+  changeRequests.docs.forEach((doc) => refs.push(doc.ref))
 
-  // Delete user document
-  batch.delete(firestore.doc(`${USERS}/${uid}`))
+  // User document last, so a failed run can simply be retried
+  refs.push(firestore.doc(`${USERS}/${uid}`))
 
-  await batch.commit()
+  await deleteInBatches(refs)
 
   // Delete Firebase Auth user
   try {
@@ -85,110 +108,113 @@ export const deleteUser = onCall(async (request) => {
  * Approve or reject a stake/ward change request.
  * Cascades updates to user, applications, and recommendations.
  */
-export const approveStakeWardChange = onCall(async (request) => {
+export const approveStakeWardChange = onCall({ invoker: 'public' }, async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Must be authenticated')
   }
 
   const { requestId, approved } = request.data
-  if (!requestId || typeof approved !== 'boolean') {
+  if (
+    typeof requestId !== 'string' ||
+    !requestId ||
+    requestId.includes('/') ||
+    typeof approved !== 'boolean'
+  ) {
     throw new HttpsError('invalid-argument', 'requestId and approved are required')
   }
 
   // Verify caller has permission
-  const callerDoc = await firestore.doc(`${USERS}/${request.auth.uid}`).get()
+  const callerUid = request.auth.uid
+  const callerDoc = await firestore.doc(`${USERS}/${callerUid}`).get()
   const callerData = callerDoc.data()
   const callerRole = callerData?.role
   if (!['admin', 'stake_president', 'bishop'].includes(callerRole)) {
     throw new HttpsError('permission-denied', 'Insufficient permissions')
   }
-
-  const requestDoc = await firestore.doc(`${STAKE_WARD_CHANGE_REQUESTS}/${requestId}`).get()
-  if (!requestDoc.exists) {
-    throw new HttpsError('not-found', 'Request not found')
+  // Leaders pick their own role at sign-up; it only counts once an admin approved it.
+  if (callerRole !== 'admin' && callerData?.leaderStatus !== 'approved') {
+    throw new HttpsError('permission-denied', 'Leader account is not approved yet')
   }
 
-  const requestData = requestDoc.data()!
-  if (requestData.status !== 'pending') {
-    throw new HttpsError('failed-precondition', 'Request already processed')
+  const requestRef = firestore.doc(`${STAKE_WARD_CHANGE_REQUESTS}/${requestId}`)
+  const decision = {
+    status: approved ? 'approved' : 'rejected',
+    approvedAt: admin.firestore.FieldValue.serverTimestamp(),
+    approvedBy: callerUid,
+    approvedByName: callerData?.name || ''
   }
 
-  // Non-admin callers must match the requested stake/ward
-  if (callerRole !== 'admin') {
-    const callerStake = callerData?.stake || ''
-    const callerWard = callerData?.ward || ''
-    if (callerRole === 'stake_president' && callerStake !== requestData.requestedStake) {
-      throw new HttpsError('permission-denied', 'Can only approve requests for your stake')
+  // The pending check and the status change share a transaction so two
+  // approvers cannot both process the same request.
+  const requestData = await firestore.runTransaction(async (tx) => {
+    const requestDoc = await tx.get(requestRef)
+    if (!requestDoc.exists) {
+      throw new HttpsError('not-found', 'Request not found')
     }
-    if (
-      callerRole === 'bishop' &&
-      (callerStake !== requestData.requestedStake || callerWard !== requestData.requestedWard)
-    ) {
-      throw new HttpsError('permission-denied', 'Can only approve requests for your ward')
+
+    const data = requestDoc.data()!
+    if (data.status !== 'pending') {
+      throw new HttpsError('failed-precondition', 'Request already processed')
     }
-  }
+
+    // Non-admin callers must match the requested stake/ward
+    if (callerRole !== 'admin') {
+      const callerStake = callerData?.stake || ''
+      const callerWard = callerData?.ward || ''
+      if (callerRole === 'stake_president' && callerStake !== data.requestedStake) {
+        throw new HttpsError('permission-denied', 'Can only approve requests for your stake')
+      }
+      if (
+        callerRole === 'bishop' &&
+        (callerStake !== data.requestedStake || callerWard !== data.requestedWard)
+      ) {
+        throw new HttpsError('permission-denied', 'Can only approve requests for your ward')
+      }
+    }
+
+    if (approved) {
+      const userRef = firestore.doc(`${USERS}/${data.userId}`)
+      const userDoc = await tx.get(userRef)
+      if (!userDoc.exists) {
+        throw new HttpsError('failed-precondition', 'Requesting user no longer exists')
+      }
+      tx.update(userRef, {
+        stake: data.requestedStake,
+        ward: data.requestedWard,
+        pendingStake: admin.firestore.FieldValue.delete(),
+        pendingWard: admin.firestore.FieldValue.delete()
+      })
+    }
+
+    tx.update(requestRef, decision)
+    return data
+  })
 
   if (!approved) {
-    await requestDoc.ref.update({
-      status: 'rejected',
-      approvedAt: admin.firestore.FieldValue.serverTimestamp(),
-      approvedBy: request.auth.uid,
-      approvedByName: callerData?.name || ''
-    })
     return { success: true }
   }
 
-  const batch = firestore.batch()
-
-  // Update request status
-  batch.update(requestDoc.ref, {
-    status: 'approved',
-    approvedAt: admin.firestore.FieldValue.serverTimestamp(),
-    approvedBy: request.auth.uid,
-    approvedByName: callerDoc.data()?.name || ''
-  })
-
-  // Update user's stake/ward
-  batch.update(firestore.doc(`${USERS}/${requestData.userId}`), {
-    stake: requestData.requestedStake,
-    ward: requestData.requestedWard,
-    pendingStake: admin.firestore.FieldValue.delete(),
-    pendingWard: admin.firestore.FieldValue.delete()
-  })
-
-  // Cascade update applications
-  const apps = await firestore
-    .collection(APPLICATIONS)
-    .where('userId', '==', requestData.userId)
-    .get()
-  apps.docs.forEach((doc) => {
-    batch.update(doc.ref, {
+  // Cascade to the user's applications and recommendations. Done outside the
+  // transaction (a leader can own more documents than one transaction may
+  // write); the update is idempotent.
+  const [apps, recs] = await Promise.all([
+    firestore.collection(APPLICATIONS).where('userId', '==', requestData.userId).get(),
+    firestore.collection(RECOMMENDATIONS).where('leaderId', '==', requestData.userId).get()
+  ])
+  await updateInBatches(
+    [...apps.docs, ...recs.docs].map((doc) => doc.ref),
+    {
       stake: requestData.requestedStake,
       ward: requestData.requestedWard,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    })
-  })
+    }
+  )
 
-  // Cascade update recommendations
-  const recs = await firestore
-    .collection(RECOMMENDATIONS)
-    .where('leaderId', '==', requestData.userId)
-    .get()
-  recs.docs.forEach((doc) => {
-    batch.update(doc.ref, {
-      stake: requestData.requestedStake,
-      ward: requestData.requestedWard,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    })
-  })
-
-  await batch.commit()
   return { success: true }
 })
 
 /**
  * Cascade-delete a conference and all related data.
- * Handles batches of 500 (Firestore limit).
  */
 async function cascadeDeleteConference(conferenceId: string): Promise<void> {
   // 1. Collect application IDs for this conference
@@ -241,19 +267,14 @@ async function cascadeDeleteConference(conferenceId: string): Promise<void> {
   // Conference document itself
   allRefs.push(firestore.doc(`${CONFERENCES}/${conferenceId}`))
 
-  // Commit in batches of 500
-  for (let i = 0; i < allRefs.length; i += 500) {
-    const batch = firestore.batch()
-    allRefs.slice(i, i + 500).forEach((ref) => batch.delete(ref))
-    await batch.commit()
-  }
+  await deleteInBatches(allRefs)
 }
 
 /**
  * Permanently delete a deactivated conference and all related data.
  * Only admins can call this function.
  */
-export const permanentlyDeleteConference = onCall(async (request) => {
+export const permanentlyDeleteConference = onCall({ invoker: 'public' }, async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Must be authenticated')
   }
@@ -291,7 +312,7 @@ export const cleanupDeactivatedConferences = onSchedule('every day 00:00', async
     const data = doc.data()
     const deactivatedAt = data.deactivatedAt?.toDate?.() ?? null
     if (deactivatedAt && deactivatedAt < thirtyDaysAgo) {
-      console.log(`Auto-deleting conference ${doc.id} (deactivated at ${deactivatedAt})`)
+      logger.info(`Auto-deleting conference ${doc.id} (deactivated at ${deactivatedAt})`)
       await cascadeDeleteConference(doc.id)
     }
   }

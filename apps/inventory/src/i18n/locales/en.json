@@ -11,7 +11,11 @@
     "loginFailed": "Login failed",
     "consent": "Consent",
     "consentMessage": "By using this service, you agree to the collection and use of your information for inventory management purposes.",
-    "agree": "I Agree"
+    "agree": "I Agree",
+    "logoutFailed": "Sign out failed",
+    "consentFailed": "Could not save your consent. Please try again.",
+    "noAccess": "You do not have access to Inventory",
+    "noAccessDesc": "{{email}} is signed in but is not allowed to use this app. Ask an inventory admin for access, or sign out and use a different account."
   },
   "nav": {
     "items": "Inventory",
@@ -66,7 +70,11 @@
     "exportFailed": "Export failed",
     "deleteSelected": "Delete",
     "bulkDeleteConfirm": "Are you sure you want to delete {{count}} items?",
-    "itemsDeleted": "{{count}} items deleted"
+    "itemsDeleted": "{{count}} items deleted",
+    "loadFailed": "Failed to load items",
+    "moveFailed": "Failed to move items",
+    "deleteFailed": "Failed to delete",
+    "saveConflict": "{{count}} items were changed by someone else and were not saved. Review the latest values and edit again."
   },
   "projects": {
     "title": "Projects",
@@ -89,7 +97,9 @@
     "saveFailed": "Failed to save project",
     "deleteFailed": "Failed to delete project",
     "itemCount": "Items",
-    "period": "Period"
+    "period": "Period",
+    "noneAssigned": "No project has been assigned to you yet. Ask an inventory admin to assign one.",
+    "deleteBlockedHasItems": "This project still has items. Move or delete them before deleting the project."
   },
   "users": {
     "title": "Users",
@@ -106,14 +116,16 @@
     "viewer": "Viewer",
     "userUpdated": "User updated",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "updateFailed": "Failed to update user"
   },
   "dangling": {
     "title": "Dangling Items",
-    "description": "Items that exist in expired projects but not in any active project",
+    "description": "Items that are not in any active project: their projects have expired or been deleted",
     "noItems": "No dangling items",
     "reassign": "Reassign",
     "pastProject": "Past Project",
-    "currentProjects": "Current Projects"
+    "currentProjects": "Current Projects",
+    "deletedProject": "Deleted project"
   }
 }

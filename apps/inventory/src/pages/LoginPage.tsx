@@ -8,13 +8,21 @@ import Spinner from '../components/Spinner'
 export default function LoginPage() {
   const { t, i18n } = useTranslation()
   const { toast } = useToast()
-  const { user, appUser, loading, signInWithGoogle } = useAuth()
+  const { user, appUser, loading, accessDenied, signInWithGoogle, logout } = useAuth()
 
   const handleSignIn = async () => {
     try {
       await signInWithGoogle()
     } catch {
       toast({ variant: 'danger', message: t('auth.loginFailed') })
+    }
+  }
+
+  const handleSignOut = async () => {
+    try {
+      await logout()
+    } catch {
+      toast({ variant: 'danger', message: t('auth.logoutFailed') })
     }
   }
 
@@ -58,6 +66,21 @@ export default function LoginPage() {
           <h1 className="text-2xl font-bold text-gray-900">{t('app.title')}</h1>
           <p className="mt-2 text-sm text-gray-500">{t('auth.loginDesc')}</p>
         </div>
+        {user && accessDenied && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          >
+            <p className="font-semibold">{t('auth.noAccess')}</p>
+            <p className="mt-1">{t('auth.noAccessDesc', { email: user.email ?? '' })}</p>
+            <button
+              onClick={handleSignOut}
+              className="mt-3 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100"
+            >
+              {t('auth.logout')}
+            </button>
+          </div>
+        )}
         <button
           onClick={handleSignIn}
           className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-700 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md"

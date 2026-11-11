@@ -1,13 +1,20 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { Unsubscribe } from 'firebase/firestore'
+import { useSetAtom } from 'jotai'
+import { useTranslation } from 'react-i18next'
+import { addToastAtom } from '../stores/toastStore'
+import { getErrorMessage } from '../utils/errorMessage'
 
 export interface BatchedInfiniteScrollWithRealtimeOptions<T> {
   fetchBatchSize: number // How many items to fetch from server at once (e.g., 1000)
   displayBatchSize: number // How many items to display per scroll (e.g., 100)
   fetchFunction: (lastItem: T | null, batchSize: number) => Promise<{ data: T[]; hasMore: boolean }>
   getItemId: (item: T) => string
-  // Real-time subscription function that calls callback with updated data
-  subscribeFunction?: (callback: (data: T[]) => void) => Unsubscribe
+  // Real-time subscription function that calls callback with the full, current collection
+  subscribeFunction?: (
+    callback: (data: T[]) => void,
+    onError?: (error: Error) => void
+  ) => Unsubscribe
 }
 
 export interface BatchedInfiniteScrollWithRealtimeReturn<T> {
@@ -70,6 +77,16 @@ export function useBatchedInfiniteScrollWithRealtime<T>({
   // Unsubscribe function for real-time listener
   const unsubscribeRef = useRef<Unsubscribe | null>(null)
 
+  // Read inside the realtime callback, which outlives the render that created it
+  const hasMoreOnServerRef = useRef(true)
+  const allCachedDisplayedRef = useRef(false)
+  useEffect(() => {
+    allCachedDisplayedRef.current = displayedItems.length >= cachedItems.length
+  }, [displayedItems.length, cachedItems.length])
+
+  const addToast = useSetAtom(addToastAtom)
+  const { t } = useTranslation()
+
   /**
    * Setup real-time listener for cached items
    * This subscribes to ALL items in the cache (e.g., all 1000 fetched items)
@@ -85,30 +102,60 @@ export function useBatchedInfiniteScrollWithRealtime<T>({
     if (!subscribeFunction) return
 
     // Subscribe to real-time updates
-    unsubscribeRef.current = subscribeFunction((updatedData) => {
-      // Create a map of updated items by ID
-      const updatedMap = new Map<string, T>()
-      updatedData.forEach((item) => {
-        updatedMap.set(getItemId(item), item)
-      })
-
-      // Update cached items with real-time data
-      setCachedItems((prevCached) => {
-        return prevCached.map((cachedItem) => {
-          const id = getItemId(cachedItem)
-          return updatedMap.has(id) ? updatedMap.get(id)! : cachedItem
+    unsubscribeRef.current = subscribeFunction(
+      (updatedData) => {
+        // The subscription delivers the whole collection, so anything missing was deleted
+        const updatedMap = new Map<string, T>()
+        updatedData.forEach((item) => {
+          updatedMap.set(getItemId(item), item)
         })
-      })
 
-      // Update displayed items with real-time data
-      setDisplayedItems((prevDisplayed) => {
-        return prevDisplayed.map((displayedItem) => {
-          const id = getItemId(displayedItem)
-          return updatedMap.has(id) ? updatedMap.get(id)! : displayedItem
+        const merge = (prev: T[], appendNew: boolean): T[] => {
+          const next: T[] = []
+          const seen = new Set<string>()
+          prev.forEach((item) => {
+            const id = getItemId(item)
+            const updated = updatedMap.get(id)
+            if (updated) {
+              next.push(updated)
+              seen.add(id)
+            }
+          })
+          if (appendNew) {
+            updatedData.forEach((item) => {
+              if (!seen.has(getItemId(item))) next.push(item)
+            })
+          }
+          return next
+        }
+
+        // New documents are only appended once every server page is cached; before that
+        // they arrive through the normal pagination and would otherwise show up twice.
+        const cacheIsComplete = !hasMoreOnServerRef.current
+        if (cacheIsComplete) {
+          updatedData.forEach((item) => loadedIdsRef.current.add(getItemId(item)))
+        }
+        loadedIdsRef.current.forEach((id) => {
+          if (!updatedMap.has(id)) loadedIdsRef.current.delete(id)
         })
-      })
-    })
-  }, [subscribeFunction, getItemId])
+
+        // Items still waiting in the cache keep their place in the scroll order
+        const showNewItems = cacheIsComplete && allCachedDisplayedRef.current
+        setCachedItems((prevCached) => merge(prevCached, cacheIsComplete))
+        setDisplayedItems((prevDisplayed) => merge(prevDisplayed, showNewItems))
+      },
+      (error) => {
+        console.error('Realtime listener error:', error)
+        unsubscribeRef.current = null
+        setIsLoading(false)
+        addToast({
+          message: getErrorMessage(error, t('toast.realtimeDisconnected')),
+          type: 'error',
+          duration: 8000
+        })
+      }
+    )
+  }, [subscribeFunction, getItemId, addToast, t])
 
   /**
    * Fetches next batch from server
@@ -135,6 +182,7 @@ export function useBatchedInfiniteScrollWithRealtime<T>({
         return true
       })
 
+      hasMoreOnServerRef.current = hasMore
       setHasMoreOnServer(hasMore)
 
       // Append to cache
@@ -206,6 +254,7 @@ export function useBatchedInfiniteScrollWithRealtime<T>({
   const reset = useCallback((): void => {
     setCachedItems([])
     setDisplayedItems([])
+    hasMoreOnServerRef.current = true
     setHasMoreOnServer(true)
     loadedIdsRef.current.clear()
     isFetchingRef.current = false
@@ -235,6 +284,7 @@ export function useBatchedInfiniteScrollWithRealtime<T>({
         loadedIdsRef.current.add(getItemId(item))
       })
 
+      hasMoreOnServerRef.current = hasMore
       setHasMoreOnServer(hasMore)
       setCachedItems(data)
 

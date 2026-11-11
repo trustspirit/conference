@@ -48,7 +48,10 @@ describe('splitCorporateCard', () => {
 
   it('treats an item without a currency field as KRW', () => {
     const r = splitCorporateCard({
-      items: [{ description: 'x', amount: 1000 }, { description: 'y', amount: 2000 }],
+      items: [
+        { description: 'x', amount: 1000 },
+        { description: 'y', amount: 2000 }
+      ],
       receipts: [],
       corporateItemIndexes: [0],
       corporateReceiptPaths: []

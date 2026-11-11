@@ -25,7 +25,7 @@ function CategoryChip({ category }: { category: OpsBudgetCategory | undefined })
       className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium"
       style={{
         backgroundColor: `${category.color ?? '#888'}20`,
-        color: category.color ?? '#444',
+        color: category.color ?? '#444'
       }}
     >
       <span
@@ -42,7 +42,7 @@ function FilterChip({
   active,
   label,
   color,
-  onClick,
+  onClick
 }: {
   active: boolean
   label: string
@@ -77,7 +77,7 @@ export default function OpsBudgetIncludedList({
   projectId,
   categories,
   inclusions,
-  usdToKrwRate,
+  usdToKrwRate
 }: Props) {
   const { t } = useTranslation()
   const { toast } = useToast()
@@ -87,10 +87,7 @@ export default function OpsBudgetIncludedList({
   const [search, setSearch] = useState('')
   const [visible, setVisible] = useState(PAGE_SIZE)
 
-  const categoryMap = useMemo(
-    () => new Map(categories.map((c) => [c.id, c])),
-    [categories]
-  )
+  const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
 
   const filtered = useMemo(() => {
     let list = [...inclusions].sort((a, b) => b.addedAt.getTime() - a.addedAt.getTime())
@@ -144,7 +141,10 @@ export default function OpsBudgetIncludedList({
     const stale = STALE_STATUSES.has(inc.snapshot.requestStatus)
     const cat = categoryMap.get(inc.categoryId)
     return (
-      <li key={inc.id} className="flex items-center gap-3 p-2 border border-finance-border-soft rounded">
+      <li
+        key={inc.id}
+        className="flex items-center gap-3 p-2 border border-finance-border-soft rounded"
+      >
         <button
           type="button"
           className="shrink-0"
@@ -174,18 +174,20 @@ export default function OpsBudgetIncludedList({
           </p>
         </Link>
         <span className="font-mono text-sm">
-          {inc.snapshot.currency === 'USD'
-            ? (
-              <span>
-                <span className="text-finance-muted">${inc.snapshot.amountUsd.toLocaleString('en-US')}</span>
-                {usdToKrwRate > 0 && (
-                  <span className="ml-1 text-[10px] text-finance-muted">
-                    (≈₩{Math.round(inc.snapshot.amountUsd * usdToKrwRate).toLocaleString('en-US')})
-                  </span>
-                )}
+          {inc.snapshot.currency === 'USD' ? (
+            <span>
+              <span className="text-finance-muted">
+                ${inc.snapshot.amountUsd.toLocaleString('en-US')}
               </span>
-            )
-            : `${'₩'}${inc.snapshot.amount.toLocaleString('en-US')}`}
+              {usdToKrwRate > 0 && (
+                <span className="ml-1 text-[10px] text-finance-muted">
+                  (≈₩{Math.round(inc.snapshot.amountUsd * usdToKrwRate).toLocaleString('en-US')})
+                </span>
+              )}
+            </span>
+          ) : (
+            `${'₩'}${inc.snapshot.amount.toLocaleString('en-US')}`
+          )}
         </span>
         <button
           onClick={() => handleRemove(inc.id)}
@@ -242,9 +244,7 @@ export default function OpsBudgetIncludedList({
         </p>
       ) : (
         <>
-          <ul className="space-y-2">
-            {visibleRows.map((inc) => renderRow(inc))}
-          </ul>
+          <ul className="space-y-2">{visibleRows.map((inc) => renderRow(inc))}</ul>
           {hasMore && (
             <LoadMoreButton
               remaining={filtered.length - visibleRows.length}
@@ -260,7 +260,10 @@ export default function OpsBudgetIncludedList({
         </span>
         <div className="flex gap-4">
           <span className="text-finance-muted">{t('dashboard.opsBudget.subtotal')}:</span>
-          <span className="font-semibold">{'₩'}{subtotalKrw.toLocaleString('en-US')}</span>
+          <span className="font-semibold">
+            {'₩'}
+            {subtotalKrw.toLocaleString('en-US')}
+          </span>
           {usdToKrwRate <= 0 && subtotalUsd > 0 && (
             <span className="font-semibold">${subtotalUsd.toLocaleString('en-US')}</span>
           )}

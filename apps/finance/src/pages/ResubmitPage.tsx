@@ -22,6 +22,7 @@ import ConfirmModal from '../components/ConfirmModal'
 import { formatPhone, formatBankAccount, fileToBase64 } from '../lib/utils'
 import { sumByCurrency, formatTotals } from '../lib/currency'
 import { captureAndUploadRouteMaps } from '../lib/captureRouteMap'
+import { remapRoutePaths, staleRouteMapPaths } from '../lib/routePaths'
 import BankSelect from '../components/BankSelect'
 import ErrorAlert from '../components/ErrorAlert'
 import InlineSignaturePad from '../components/InlineSignaturePad'
@@ -34,6 +35,7 @@ import { httpsCallable } from 'firebase/functions'
 import { functions } from '@conference/firebase'
 
 const emptyItem = (): RequestItem => ({ description: '', budgetCode: 0, amount: 0 })
+const isValidItem = (item: RequestItem) => !!item.description && item.amount > 0
 
 export default function ResubmitPage() {
   const { t } = useTranslation()
@@ -76,6 +78,7 @@ export default function ResubmitPage() {
   } | null>(null)
   const miniMapRefs = useRef(new Map<number, HTMLDivElement>())
   const routePathsRef = useRef(new Map<number, number[]>())
+  const staleMapPathsRef = useRef<string[]>([])
 
   useEffect(() => {
     if (!original) return
@@ -105,7 +108,7 @@ export default function ResubmitPage() {
     !isVendorRequest && !isCorporateCard && !appUser?.bankBookUrl && !appUser?.bankBookDriveUrl
   const needsSignature = !isVendorRequest && !appUser?.signature
 
-  const validItems = items.filter((item) => item.description && item.amount > 0)
+  const validItems = items.filter(isValidItem)
   const totals = sumByCurrency(items)
   const validTotals = sumByCurrency(validItems)
   const onlyCarTransport =
@@ -153,7 +156,7 @@ export default function ResubmitPage() {
     if (vendorBankBookFile !== null) return true
     if (inlineBankBookFile !== null) return true
     if (inlineSignature !== '') return true
-    const validItems = items.filter((item) => item.description && item.amount > 0)
+    const validItems = items.filter(isValidItem)
     if (original.items.length !== validItems.length) return true
     const itemsChanged = validItems.some((curr, i) => {
       const orig = original.items[i]
@@ -207,7 +210,21 @@ export default function ResubmitPage() {
 
   const removeItem = (index: number) => {
     const next = items.filter((_, i) => i !== index)
+    routePathsRef.current = remapRoutePaths(items, routePathsRef.current, (_, i) => i !== index)
     setItems(next.length > 0 ? next : [emptyItem()])
+  }
+
+  // Runs only after the resubmission exists: until then the original is the sole
+  // record of the trip, and a failed or abandoned submit must leave it intact.
+  const cleanupStaleRouteMaps = () => {
+    const paths = staleMapPathsRef.current
+    staleMapPathsRef.current = []
+    if (!original || paths.length === 0) return
+    const deleteFiles = httpsCallable<{ requestId: string; paths: string[] }>(
+      functions,
+      'deleteStorageFiles'
+    )
+    deleteFiles({ requestId: original.id, paths }).catch(() => {})
   }
 
   const addItem = () => {
@@ -320,7 +337,7 @@ export default function ResubmitPage() {
       if (hasCarTransport) {
         const { items: capturedItems, failedCount } = await captureAndUploadRouteMaps(
           validItems,
-          routePathsRef.current,
+          remapRoutePaths(items, routePathsRef.current, isValidItem),
           committee,
           currentProject!.id
         )
@@ -331,24 +348,8 @@ export default function ResubmitPage() {
             message: t('form.routeMapCaptureFailed', { count: failedCount })
           })
         }
-
-        // Delete old route map files where departure/destination changed
-        const oldMapPaths: string[] = []
-        for (let i = 0; i < original.items.length; i++) {
-          const oldDetail = original.items[i].transportDetail
-          const newDetail = finalItems[i]?.transportDetail
-          if (!oldDetail?.routeMapImage?.storagePath) continue
-          const changed =
-            !newDetail ||
-            oldDetail.departure !== newDetail.departure ||
-            oldDetail.destination !== newDetail.destination
-          if (changed) oldMapPaths.push(oldDetail.routeMapImage.storagePath)
-        }
-        if (oldMapPaths.length > 0) {
-          const deleteFiles = httpsCallable<{ paths: string[] }>(functions, 'deleteStorageFiles')
-          deleteFiles({ paths: oldMapPaths }).catch(() => {})
-        }
       }
+      staleMapPathsRef.current = staleRouteMapPaths(original.items, finalItems)
 
       let vendorBankBookPath = original?.vendorBankBookPath
       let vendorBankBookUrl = original?.vendorBankBookUrl
@@ -443,6 +444,7 @@ export default function ResubmitPage() {
       }
 
       await createRequests.mutateAsync([payload])
+      cleanupStaleRouteMaps()
       navigate('/my-requests')
     } catch (err) {
       console.error(err)
@@ -459,6 +461,7 @@ export default function ResubmitPage() {
       await createRequests.mutateAsync(
         splitRequestByCurrency(pendingSplit.payload, usdReceiptPaths)
       )
+      cleanupStaleRouteMaps()
       navigate('/my-requests')
     } catch (err) {
       console.error(err)

@@ -38,9 +38,7 @@ export default class ErrorBoundary extends Component<Props, State> {
           <h1 className="text-xl font-semibold text-finance-text mb-2">
             {t('common.errorBoundaryTitle')}
           </h1>
-          <p className="text-sm text-finance-muted mb-4">
-            {t('common.errorBoundaryDescription')}
-          </p>
+          <p className="text-sm text-finance-muted mb-4">{t('common.errorBoundaryDescription')}</p>
           {import.meta.env.DEV && (
             <pre className="text-xs text-left bg-red-50 text-red-700 p-3 rounded mb-4 overflow-auto max-h-40">
               {error.message}

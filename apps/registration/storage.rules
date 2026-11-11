@@ -1,10 +1,20 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // Survey header images: authenticated upload, public read
+    // Same notion of admin as isRegistrationAdmin() in the Firestore rules:
+    // listed in registration_admins by email, or an admin of the check-in app.
+    function isRegistrationAdmin() {
+      return request.auth != null && (
+        (request.auth.token.email != null
+          && firestore.exists(/databases/(default)/documents/registration_admins/$(request.auth.token.email)))
+        || firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    // Survey header images: registration admin upload, public read
     match /surveys/{surveyId}/{fileName} {
       allow read: if true;
-      allow write: if request.auth != null
+      allow write: if isRegistrationAdmin()
         && request.resource.contentType.matches('image/(jpeg|png)')
         && request.resource.size < 1.5 * 1024 * 1024;
     }

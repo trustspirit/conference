@@ -2,11 +2,17 @@
 
 ## GitHub Environments
 
-Settings > Environments에서 다음 3개 environment를 생성한다:
+Settings > Environments에서 다음 environment를 생성한다:
 
+- `firestore` (공용 Firestore 규칙/인덱스 배포)
+- `hub`
 - `registration`
 - `checkin`
+- `apply`
+- `inventory`
 - `finance`
+
+`finance`를 제외한 나머지는 모두 Firebase 프로젝트 `checkin-ba4b8`을 사용하므로 같은 값을 등록한다.
 
 ## Secrets
 
@@ -23,7 +29,21 @@ Settings > Environments에서 다음 3개 environment를 생성한다:
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | Vite 빌드 환경변수                     |
 | `VITE_FIREBASE_APP_ID`              | Vite 빌드 환경변수                     |
 
-총 8개 x 3 environment = 24개.
+앱별 추가 Secret:
+
+| Environment | Secret                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------- |
+| `firestore` | `GCP_SA_KEY`, `FIREBASE_PROJECT_ID`만 필요                                                              |
+| `hub`       | `VITE_CHECKIN_URL`, `VITE_REGISTRATION_URL`, `VITE_FINANCE_URL`, `VITE_APPLY_URL`, `VITE_INVENTORY_URL` |
+| `checkin`   | `VITE_KEY_SECRET` (QR 키 네임스페이스. 값이 바뀌면 발급된 QR이 모두 무효가 된다)                        |
+| `finance`   | `VITE_KAKAO_JS_KEY`, `APP_URL`, `STORAGE_BUCKET`                                                        |
+
+## 배포 순서 주의
+
+공용 Firestore 규칙(`firebase/checkin-ba4b8/firestore.rules`)은 클라이언트 직접 쓰기를 막고
+Cloud Functions를 거치도록 요구하는 컬렉션이 있다. 규칙과 Functions를 함께 바꾼 경우
+Functions가 먼저 배포된 뒤 규칙이 적용되어야 하므로, 같은 push에 섞지 말고
+Functions 변경을 먼저 배포한 다음 규칙 변경을 push한다.
 
 `VITE_FIREBASE_*` 값은 각 앱의 Firebase 콘솔 > 프로젝트 설정 > 웹 앱에서 확인할 수 있다.
 

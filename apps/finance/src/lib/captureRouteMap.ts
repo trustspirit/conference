@@ -37,12 +37,7 @@ function latToTileY(lat: number, zoom: number): number {
   return lat2y(lat) * Math.pow(2, zoom)
 }
 
-function fitZoom(
-  minLat: number,
-  maxLat: number,
-  minLng: number,
-  maxLng: number
-): number {
+function fitZoom(minLat: number, maxLat: number, minLng: number, maxLng: number): number {
   for (let z = 16; z >= 2; z--) {
     const x0 = lngToTileX(minLng, z) * TILE_SIZE
     const x1 = lngToTileX(maxLng, z) * TILE_SIZE
@@ -124,7 +119,9 @@ async function drawRouteMap(
       const dy = ty * TILE_SIZE - originWY
       promises.push(
         loadImage(url)
-          .then((img) => { tileResults.push({ img, dx, dy }) })
+          .then((img) => {
+            tileResults.push({ img, dx, dy })
+          })
           .catch(() => {})
       )
     }

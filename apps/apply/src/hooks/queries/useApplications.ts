@@ -4,14 +4,15 @@ import {
   doc,
   getDocs,
   getDoc,
-  addDoc,
+  setDoc,
   updateDoc,
   deleteDoc,
   query,
   where,
   orderBy,
   serverTimestamp,
-  type QueryConstraint
+  type QueryConstraint,
+  type QuerySnapshot
 } from 'firebase/firestore'
 import { db } from '@conference/firebase'
 import type { Application, ApplicationStatus } from '../../types'
@@ -30,6 +31,49 @@ function mapApplication(id: string, data: Record<string, unknown>): Application 
   } as Application
 }
 
+/**
+ * New applications get a deterministic id so a user can hold only one per
+ * conference, however many tabs or devices submit at once.
+ */
+function applicationDocId(conferenceId: string, uid: string): string {
+  return `${conferenceId}_${uid}`
+}
+
+/** Applications created before deterministic ids have random ids; fall back to those. */
+function pickOwnApplication(
+  snap: QuerySnapshot,
+  conferenceId: string,
+  uid: string
+): Application | null {
+  if (snap.empty) return null
+  const own = snap.docs.find((d) => d.id === applicationDocId(conferenceId, uid)) ?? snap.docs[0]
+  return mapApplication(own.id, own.data())
+}
+
+type NewApplication = Omit<
+  Application,
+  'id' | 'createdAt' | 'updatedAt' | 'userId' | 'status' | 'memos' | 'conferenceId'
+> & { status?: ApplicationStatus }
+
+async function createApplicationDoc(
+  uid: string,
+  conferenceId: string,
+  data: NewApplication
+): Promise<string> {
+  if (!conferenceId) throw new Error('A conference must be selected to apply')
+  const { status, ...rest } = data
+  const id = applicationDocId(conferenceId, uid)
+  await setDoc(doc(db, APPLY_APPLICATIONS_COLLECTION, id), {
+    ...rest,
+    userId: uid,
+    conferenceId,
+    status: status || ('awaiting' as ApplicationStatus),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  })
+  return id
+}
+
 export function useApplications() {
   const { appUser } = useAuth()
   const { currentConference } = useConference()
@@ -38,7 +82,7 @@ export function useApplications() {
   return useQuery({
     queryKey: [
       ...(appUser?.role === 'bishop'
-        ? queryKeys.applications.byWard(appUser.ward)
+        ? [...queryKeys.applications.byWard(appUser.ward), appUser.stake]
         : appUser?.role === 'stake_president'
           ? queryKeys.applications.byStake(appUser.stake)
           : queryKeys.applications.all()),
@@ -47,8 +91,10 @@ export function useApplications() {
     queryFn: async () => {
       const constraints: QueryConstraint[] = [orderBy('createdAt', 'desc')]
       if (conferenceId) constraints.unshift(where('conferenceId', '==', conferenceId))
+      // Security rules scope leaders to their own unit, and a list query is
+      // only allowed when its filters prove it stays inside that scope.
       if (appUser?.role === 'bishop') {
-        constraints.unshift(where('ward', '==', appUser.ward))
+        constraints.unshift(where('stake', '==', appUser.stake), where('ward', '==', appUser.ward))
       } else if (appUser?.role === 'stake_president') {
         constraints.unshift(where('stake', '==', appUser.stake))
       }
@@ -72,9 +118,7 @@ export function useMyApplication() {
       if (conferenceId) constraints.push(where('conferenceId', '==', conferenceId))
       const q = query(collection(db, APPLY_APPLICATIONS_COLLECTION), ...constraints)
       const snap = await getDocs(q)
-      if (snap.empty) return null
-      const d = snap.docs[0]
-      return mapApplication(d.id, d.data())
+      return pickOwnApplication(snap, conferenceId ?? '', appUser!.uid)
     },
     enabled: !!appUser && !!conferenceId
   })
@@ -93,8 +137,7 @@ export function useMyApplicationByConference(conferenceId: string) {
         where('conferenceId', '==', conferenceId)
       )
       const snap = await getDocs(q)
-      if (snap.empty) return null
-      return mapApplication(snap.docs[0].id, snap.docs[0].data())
+      return pickOwnApplication(snap, conferenceId, appUser!.uid)
     },
     enabled: !!appUser && !!conferenceId
   })
@@ -106,23 +149,8 @@ export function useCreateApplicationForConference() {
   const { appUser } = useAuth()
 
   return useMutation({
-    mutationFn: async (
-      data: Omit<Application, 'id' | 'createdAt' | 'updatedAt' | 'userId' | 'status' | 'memos'> & {
-        status?: ApplicationStatus
-        conferenceId: string
-      }
-    ) => {
-      const { status, conferenceId, ...rest } = data
-      const docRef = await addDoc(collection(db, APPLY_APPLICATIONS_COLLECTION), {
-        ...rest,
-        userId: appUser!.uid,
-        conferenceId,
-        status: status || ('awaiting' as ApplicationStatus),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      })
-      return docRef.id
-    },
+    mutationFn: async ({ conferenceId, ...data }: NewApplication & { conferenceId: string }) =>
+      createApplicationDoc(appUser!.uid, conferenceId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['applications'] })
     }
@@ -147,22 +175,8 @@ export function useCreateApplication() {
   const { currentConference } = useConference()
 
   return useMutation({
-    mutationFn: async (
-      data: Omit<Application, 'id' | 'createdAt' | 'updatedAt' | 'userId' | 'status' | 'memos'> & {
-        status?: ApplicationStatus
-      }
-    ) => {
-      const { status, ...rest } = data
-      const docRef = await addDoc(collection(db, APPLY_APPLICATIONS_COLLECTION), {
-        ...rest,
-        userId: appUser!.uid,
-        conferenceId: currentConference?.id || '',
-        status: status || ('awaiting' as ApplicationStatus),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      })
-      return docRef.id
-    },
+    mutationFn: async (data: NewApplication) =>
+      createApplicationDoc(appUser!.uid, currentConference?.id || '', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['applications'] })
     }

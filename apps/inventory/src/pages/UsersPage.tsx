@@ -21,7 +21,10 @@ export default function UsersPage() {
   const handleRoleChange = (uid: string, role: UserRole) => {
     updateRole.mutate(
       { uid, role },
-      { onSuccess: () => toast({ variant: 'success', message: t('users.userUpdated') }) }
+      {
+        onSuccess: () => toast({ variant: 'success', message: t('users.userUpdated') }),
+        onError: () => toast({ variant: 'danger', message: t('users.updateFailed') })
+      }
     )
   }
 
@@ -44,7 +47,8 @@ export default function UsersPage() {
         onSuccess: () => {
           toast({ variant: 'success', message: t('users.userUpdated') })
           setEditingUser(null)
-        }
+        },
+        onError: () => toast({ variant: 'danger', message: t('users.updateFailed') })
       }
     )
   }

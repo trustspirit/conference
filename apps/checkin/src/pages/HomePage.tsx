@@ -1,14 +1,9 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useAtomValue, useSetAtom } from 'jotai'
+import { useAtomValue } from 'jotai'
 import { useToast } from 'trust-ui-react'
-import {
-  searchParticipants,
-  checkInParticipant,
-  checkOutParticipant,
-  updateParticipant
-} from '../services/firebase'
+import { checkInParticipant, checkOutParticipant, updateParticipant } from '../services/firebase'
 import type { Participant } from '../types'
 import { CheckInStatus } from '../types'
 import {
@@ -18,14 +13,16 @@ import {
 } from '../components'
 import { formatPhoneNumber } from '../utils/phoneFormat'
 import { getErrorMessage } from '../utils/errorMessage'
+import { getCheckInErrorMessage } from '../utils/checkInError'
+import { searchParticipants } from '../utils/participantSearch'
 import { LeaderBadge } from '../components/ui'
-import { groupsAtom, roomsAtom } from '../stores/dataStore'
+import { participantsAtom, groupsAtom, roomsAtom, isLoadingAtom } from '../stores/dataStore'
 
 function HomePage(): React.ReactElement {
   const { t } = useTranslation()
   const [searchTerm, setSearchTerm] = useState('')
+  const [debouncedTerm, setDebouncedTerm] = useState('')
   const [results, setResults] = useState<Participant[]>([])
-  const [isLoading, setIsLoading] = useState(false)
   const [selectedIndex, setSelectedIndex] = useState(-1)
   const [showResults, setShowResults] = useState(false)
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null)
@@ -34,35 +31,38 @@ function HomePage(): React.ReactElement {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
   const { toast } = useToast()
+  const participants = useAtomValue(participantsAtom)
   const groups = useAtomValue(groupsAtom)
   const rooms = useAtomValue(roomsAtom)
-
-  const performSearch = useCallback(async (term: string) => {
-    if (!term.trim()) {
-      setResults([])
-      return
-    }
-
-    setIsLoading(true)
-    try {
-      const searchResults = await searchParticipants(term)
-      setResults(searchResults)
-      setSelectedIndex(-1)
-    } catch (error) {
-      console.error('Search error:', error)
-      setResults([])
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
+  const isLoading = useAtomValue(isLoadingAtom)
 
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
-      performSearch(searchTerm)
+      setDebouncedTerm(searchTerm)
+      setSelectedIndex(-1)
     }, 300)
 
     return () => clearTimeout(debounceTimer)
-  }, [searchTerm, performSearch])
+  }, [searchTerm])
+
+  // Results come from the realtime participant list, so they also refresh after a
+  // check-in or payment change without another read.
+  useEffect(() => {
+    let cancelled = false
+
+    searchParticipants(participants, debouncedTerm)
+      .then((searchResults) => {
+        if (!cancelled) setResults(searchResults)
+      })
+      .catch((error) => {
+        console.error('Search error:', error)
+        if (!cancelled) setResults([])
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [participants, debouncedTerm])
 
   useEffect(() => {
     searchInputRef.current?.focus()
@@ -128,14 +128,11 @@ function HomePage(): React.ReactElement {
         await checkInParticipant(participant.id)
         toast({ variant: 'success', message: t('toast.checkInSuccess') })
       }
-
-      // Refresh search results
-      await performSearch(searchTerm)
     } catch (error) {
       console.error('Check-in/out error:', error)
       toast({
         variant: 'danger',
-        message: getErrorMessage(error, t('toast.actionFailed'))
+        message: getCheckInErrorMessage(error, t, t('toast.actionFailed'))
       })
     } finally {
       setActionLoadingId(null)
@@ -154,9 +151,6 @@ function HomePage(): React.ReactElement {
         variant: 'success',
         message: newPaidStatus ? t('toast.markedAsPaid') : t('toast.markedAsUnpaid')
       })
-
-      // Refresh search results
-      await performSearch(searchTerm)
     } catch (error) {
       console.error('Payment toggle error:', error)
       toast({

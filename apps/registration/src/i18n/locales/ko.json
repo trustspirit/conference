@@ -37,7 +37,10 @@
       "invalidToken": "유효하지 않거나 누락된 접근 토큰입니다.",
       "invalidCode": "유효하지 않은 개인 코드입니다.",
       "failedLoad": "설문을 불러오는데 실패했습니다.",
-      "submissionFailed": "제출에 실패했습니다. 다시 시도해주세요."
+      "submissionFailed": "제출에 실패했습니다. 다시 시도해주세요.",
+      "rateLimited": "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.",
+      "alreadyRegistered": "이 이메일은 이미 등록되어 있습니다. 등록 정보를 수정하려면 개인 코드를 사용하세요. 코드를 잊으셨다면 아래 \"코드를 잊으셨나요?\"를 이용하세요.",
+      "invalidInput": "입력 내용을 확인해주세요. 필수 항목이 비어 있거나 형식이 올바르지 않습니다."
     },
     "success": {
       "registered": "등록 완료!",
@@ -55,7 +58,7 @@
       "submit": "코드 찾기",
       "notFound": "해당 이메일로 등록된 정보가 없습니다.",
       "error": "오류가 발생했습니다. 다시 시도해주세요.",
-      "sent": "코드가 이메일로 전송되었습니다.",
+      "sent": "등록된 이메일이라면 코드가 전송됩니다. 메일함을 확인해주세요.",
       "rateLimited": "요청이 너무 많습니다. 잠시 후 다시 시도해주세요."
     }
   },
@@ -66,7 +69,7 @@
     "copyLink": "링크 복사",
     "activate": "활성화",
     "deactivate": "비활성화",
-    "deleteConfirm": "이 설문을 삭제하시겠습니까?",
+    "deleteConfirm": "이 설문과 모든 응답을 삭제하시겠습니까? 되돌릴 수 없습니다.",
     "responses": "응답",
     "notFound": "설문을 찾을 수 없습니다",
     "noDescription": "설명 없음",
@@ -88,7 +91,9 @@
       "ward": "와드",
       "code": "코드",
       "date": "날짜"
-    }
+    },
+    "loadFailed": "설문 목록을 불러오지 못했습니다.",
+    "deleteFailed": "설문 삭제에 실패했습니다."
   },
   "dashboard": {
     "totalSurveys": "총 설문",
@@ -130,7 +135,8 @@
     "findCodeNotFound": "해당 이메일로 등록된 정보가 없습니다.",
     "findCodeError": "오류가 발생했습니다. 다시 시도해주세요.",
     "adminLink": "관리자 페이지",
-    "adminLogin": "관리자 로그인"
+    "adminLogin": "관리자 로그인",
+    "lookupError": "조회 중 오류가 발생했습니다. 다시 시도해주세요."
   },
   "admin": {
     "title": "등록 관리",
@@ -147,7 +153,10 @@
     "listTitle": "관리자 목록",
     "noAdmins": "등록된 관리자가 없습니다. 누구나 로그인 가능합니다.",
     "removeConfirm": "{{email}}을(를) 관리자에서 제거하시겠습니까?",
-    "removed": "관리자가 제거되었습니다"
+    "removed": "관리자가 제거되었습니다",
+    "lastAdmin": "최소 1명의 관리자가 필요합니다.",
+    "removeFailed": "관리자 제거에 실패했습니다",
+    "loadFailed": "관리자 목록을 불러오지 못했습니다"
   },
   "toast": {
     "linkCopied": "링크가 클립보드에 복사되었습니다",

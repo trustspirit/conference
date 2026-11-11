@@ -192,6 +192,7 @@
     "errorSPLIT_VENDOR_NOT_ALLOWED": "Vendor requests cannot be split.",
     "errorSPLIT_FORBIDDEN": "You do not have permission to split this request.",
     "errorSPLIT_OPS_BUDGET_INCLUDED": "This request is included in the operations budget. Remove the inclusion before splitting.",
+    "errorSPLIT_PROJECT_CLOSED": "Requests in a closed project cannot be split.",
     "errorUnknown": "The split failed. Please try again."
   },
   "filter": {

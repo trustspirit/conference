@@ -9,7 +9,7 @@ import {
   useCreateApplicationForConference,
   useUpdateApplication
 } from '../../hooks/queries/useApplications'
-import { isConferenceClosed } from '../../lib/conference'
+import { isConferenceClosed, formatDeadline } from '../../lib/conference'
 import { StakeWardSelector } from '../../components/form'
 import Spinner from '../../components/Spinner'
 import Alert from '../../components/Alert'
@@ -112,7 +112,7 @@ export default function UserApplication() {
         let label = c.name
         if (isClosed) label += ` (${t('conference.closed', '마감됨')})`
         else if (c.deadline)
-          label += ` (${t('admin.settings.conference.deadlineLabel', '마감')}: ${c.deadline.toLocaleDateString()})`
+          label += ` (${t('admin.settings.conference.deadlineLabel', '마감')}: ${formatDeadline(c.deadline)})`
         return { value: c.id, label }
       }),
     [conferences, t]
@@ -258,6 +258,16 @@ export default function UserApplication() {
               </Alert>
             </div>
           )}
+          {closed && hasApp && !isLocked && (
+            <div style={{ marginBottom: '1rem' }}>
+              <Alert variant="warning">
+                {t(
+                  'application.closedConferenceNoEdit',
+                  '이 대회는 마감되어 신청서를 더 이상 수정할 수 없습니다.'
+                )}
+              </Alert>
+            </div>
+          )}
 
           {/* Conference Deadline Notice */}
           {selectedConference?.deadline && !closed && (
@@ -272,7 +282,7 @@ export default function UserApplication() {
             >
               <p style={{ fontSize: '0.8125rem', color: '#16a34a', fontWeight: 500 }}>
                 {t('application.deadline', '신청 마감일')}:{' '}
-                {selectedConference.deadline.toLocaleDateString()}
+                {formatDeadline(selectedConference.deadline)}
               </p>
             </div>
           )}
@@ -296,7 +306,7 @@ export default function UserApplication() {
           )}
 
           {/* Application Overview (when has app and not editing) */}
-          {hasApp && !showForm && (
+          {hasApp && (!showForm || closed) && (
             <div
               style={{
                 borderRadius: '0.75rem',
@@ -363,7 +373,7 @@ export default function UserApplication() {
                 </p>
               </div>
 
-              {!isLocked && (
+              {!isLocked && !closed && (
                 <div
                   style={{
                     marginTop: '1.5rem',

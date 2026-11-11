@@ -8,27 +8,29 @@ import {
   computeReduceTotalContext,
   effectiveKrwForSnapshot,
   resolveUsdToKrwRate,
-  type CategoryTotals,
+  type CategoryTotals
 } from './opsBudgetSelectors'
-import type {
-  OpsBudgetCategory, OpsBudgetInclusion, PaymentRequest
-} from '../../types'
+import type { OpsBudgetCategory, OpsBudgetInclusion, PaymentRequest } from '../../types'
 
-const baseInclusion = (
-  overrides: Partial<OpsBudgetInclusion> = {}
-): OpsBudgetInclusion => ({
+const baseInclusion = (overrides: Partial<OpsBudgetInclusion> = {}): OpsBudgetInclusion => ({
   id: 'r1__0',
   categoryId: 'c1',
   requestId: 'r1',
   itemIndex: 0,
   snapshot: {
-    amount: 100000, amountUsd: 0, currency: 'KRW',
-    budgetCode: 5862, description: 'x', payee: 'p',
-    date: '2026-05-01', session: 'S1', requestStatus: 'approved',
+    amount: 100000,
+    amountUsd: 0,
+    currency: 'KRW',
+    budgetCode: 5862,
+    description: 'x',
+    payee: 'p',
+    date: '2026-05-01',
+    session: 'S1',
+    requestStatus: 'approved'
   },
   addedBy: { uid: 'u1', name: 'n', email: 'e' },
   addedAt: new Date('2026-05-10'),
-  ...overrides,
+  ...overrides
 })
 
 describe('resolveUsdToKrwRate', () => {
@@ -36,13 +38,17 @@ describe('resolveUsdToKrwRate', () => {
     expect(resolveUsdToKrwRate({ usdToKrwRate: 1300 } as any)).toBe(1300)
   })
   it('falls back to project.opsBudget.usdToKrwRate when top-level unset', () => {
-    expect(resolveUsdToKrwRate({ opsBudget: { categories: [], usdToKrwRate: 1250 } } as any)).toBe(1250)
+    expect(resolveUsdToKrwRate({ opsBudget: { categories: [], usdToKrwRate: 1250 } } as any)).toBe(
+      1250
+    )
   })
   it('prefers top-level over legacy', () => {
-    expect(resolveUsdToKrwRate({
-      usdToKrwRate: 1300,
-      opsBudget: { categories: [], usdToKrwRate: 1100 },
-    } as any)).toBe(1300)
+    expect(
+      resolveUsdToKrwRate({
+        usdToKrwRate: 1300,
+        opsBudget: { categories: [], usdToKrwRate: 1100 }
+      } as any)
+    ).toBe(1300)
   })
   it('returns 0 when neither set', () => {
     expect(resolveUsdToKrwRate({} as any)).toBe(0)
@@ -61,22 +67,37 @@ describe('computeCategoryTotals', () => {
   it('sums KRW and USD separately per category', () => {
     const cats: OpsBudgetCategory[] = [
       { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 500000, sortIndex: 0 },
-      { id: 'c2', name: 'B', budgetCode: 5110, allocatedKrw: 200000, sortIndex: 1 },
+      { id: 'c2', name: 'B', budgetCode: 5110, allocatedKrw: 200000, sortIndex: 1 }
     ]
     const incs: OpsBudgetInclusion[] = [
-      baseInclusion({ id: 'r1__0', categoryId: 'c1', snapshot: { ...baseInclusion().snapshot, amount: 100000 } }),
-      baseInclusion({ id: 'r1__1', categoryId: 'c1', snapshot: { ...baseInclusion().snapshot, amount: 50000 } }),
       baseInclusion({
-        id: 'r2__0', categoryId: 'c2',
-        snapshot: { ...baseInclusion().snapshot, amount: 0, amountUsd: 30, currency: 'USD' }
+        id: 'r1__0',
+        categoryId: 'c1',
+        snapshot: { ...baseInclusion().snapshot, amount: 100000 }
       }),
+      baseInclusion({
+        id: 'r1__1',
+        categoryId: 'c1',
+        snapshot: { ...baseInclusion().snapshot, amount: 50000 }
+      }),
+      baseInclusion({
+        id: 'r2__0',
+        categoryId: 'c2',
+        snapshot: { ...baseInclusion().snapshot, amount: 0, amountUsd: 30, currency: 'USD' }
+      })
     ]
     const totals = computeCategoryTotals(cats, incs)
     expect(totals.byCategory.c1).toEqual<CategoryTotals>({
-      includedKrw: 150000, includedUsd: 0, remainingKrw: 350000, usageRatio: 150000 / 500000,
+      includedKrw: 150000,
+      includedUsd: 0,
+      remainingKrw: 350000,
+      usageRatio: 150000 / 500000
     })
     expect(totals.byCategory.c2).toEqual<CategoryTotals>({
-      includedKrw: 0, includedUsd: 30, remainingKrw: 200000, usageRatio: 0,
+      includedKrw: 0,
+      includedUsd: 30,
+      remainingKrw: 200000,
+      usageRatio: 0
     })
     expect(totals.grandTotalKrw).toBe(150000)
     expect(totals.grandTotalUsd).toBe(30)
@@ -86,23 +107,26 @@ describe('computeCategoryTotals', () => {
 
   it('treats missing currency as KRW (legacy)', () => {
     const cats: OpsBudgetCategory[] = [
-      { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 100000, sortIndex: 0 },
+      { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 100000, sortIndex: 0 }
     ]
     const inc = baseInclusion()
     // Remove currency entirely (legacy data shape)
     const { currency: _drop, ...snapshotNoCurrency } = inc.snapshot
     const incs: OpsBudgetInclusion[] = [
-      { ...inc, snapshot: { ...snapshotNoCurrency, amount: 40000 } as OpsBudgetInclusion['snapshot'] },
+      {
+        ...inc,
+        snapshot: { ...snapshotNoCurrency, amount: 40000 } as OpsBudgetInclusion['snapshot']
+      }
     ]
     expect(computeCategoryTotals(cats, incs).byCategory.c1.includedKrw).toBe(40000)
   })
 
   it('marks overflow when included exceeds allocation', () => {
     const cats: OpsBudgetCategory[] = [
-      { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 100000, sortIndex: 0 },
+      { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 100000, sortIndex: 0 }
     ]
     const incs: OpsBudgetInclusion[] = [
-      baseInclusion({ snapshot: { ...baseInclusion().snapshot, amount: 150000 } }),
+      baseInclusion({ snapshot: { ...baseInclusion().snapshot, amount: 150000 } })
     ]
     const t = computeCategoryTotals(cats, incs).byCategory.c1
     expect(t.remainingKrw).toBe(-50000)
@@ -116,33 +140,53 @@ describe('computeCategoryTotals', () => {
 
 describe('diffIncludableItems', () => {
   const mkReq = (
-    id: string, status: 'approved' | 'settled' | 'pending',
+    id: string,
+    status: 'approved' | 'settled' | 'pending',
     committee: 'operations' | 'preparation',
     items: { amount: number; budgetCode: number; currency?: 'KRW' | 'USD'; description: string }[]
-  ): PaymentRequest => ({
-    id, projectId: 'p1', createdAt: new Date(),
-    status, payee: 'P', phone: '', bankName: '', bankAccount: '',
-    date: '2026-05-01', session: 'S1', committee,
-    items: items.map((it) => ({
-      description: it.description, budgetCode: it.budgetCode,
-      amount: it.amount, currency: it.currency,
-    })),
-    totalAmount: items.reduce((s, it) => s + (it.currency === 'USD' ? 0 : it.amount), 0),
-    totalAmountUsd: items.reduce((s, it) => s + (it.currency === 'USD' ? it.amount : 0), 0),
-    receipts: [],
-    requestedBy: { uid: 'u', name: 'n', email: 'e' },
-    reviewedBy: null, reviewedAt: null, approvedBy: null,
-    requestedBySignature: null, approvalSignature: null, approvedAt: null,
-    rejectionReason: null, settlementId: null, originalRequestId: null,
-    comments: '',
-  } as PaymentRequest)
+  ): PaymentRequest =>
+    ({
+      id,
+      projectId: 'p1',
+      createdAt: new Date(),
+      status,
+      payee: 'P',
+      phone: '',
+      bankName: '',
+      bankAccount: '',
+      date: '2026-05-01',
+      session: 'S1',
+      committee,
+      items: items.map((it) => ({
+        description: it.description,
+        budgetCode: it.budgetCode,
+        amount: it.amount,
+        currency: it.currency
+      })),
+      totalAmount: items.reduce((s, it) => s + (it.currency === 'USD' ? 0 : it.amount), 0),
+      totalAmountUsd: items.reduce((s, it) => s + (it.currency === 'USD' ? it.amount : 0), 0),
+      receipts: [],
+      requestedBy: { uid: 'u', name: 'n', email: 'e' },
+      reviewedBy: null,
+      reviewedAt: null,
+      approvedBy: null,
+      requestedBySignature: null,
+      approvalSignature: null,
+      approvedAt: null,
+      rejectionReason: null,
+      settlementId: null,
+      originalRequestId: null,
+      comments: ''
+    }) as PaymentRequest
 
   it('keeps only operations + approved/settled', () => {
     const reqs = [
       mkReq('rA', 'approved', 'operations', [{ amount: 1000, budgetCode: 5862, description: 'a' }]),
-      mkReq('rB', 'pending',  'operations', [{ amount: 1000, budgetCode: 5862, description: 'b' }]),
-      mkReq('rC', 'approved', 'preparation', [{ amount: 1000, budgetCode: 5862, description: 'c' }]),
-      mkReq('rD', 'settled',  'operations', [{ amount: 1000, budgetCode: 5862, description: 'd' }]),
+      mkReq('rB', 'pending', 'operations', [{ amount: 1000, budgetCode: 5862, description: 'b' }]),
+      mkReq('rC', 'approved', 'preparation', [
+        { amount: 1000, budgetCode: 5862, description: 'c' }
+      ]),
+      mkReq('rD', 'settled', 'operations', [{ amount: 1000, budgetCode: 5862, description: 'd' }])
     ]
     const out = diffIncludableItems(reqs, [])
     expect(out.map((i) => i.requestId).sort()).toEqual(['rA', 'rD'])
@@ -152,8 +196,8 @@ describe('diffIncludableItems', () => {
     const reqs = [
       mkReq('rA', 'approved', 'operations', [
         { amount: 100, budgetCode: 5862, description: 'a' },
-        { amount: 200, budgetCode: 5110, description: 'b' },
-      ]),
+        { amount: 200, budgetCode: 5110, description: 'b' }
+      ])
     ]
     const out = diffIncludableItems(reqs, [])
     expect(out).toHaveLength(2)
@@ -165,11 +209,11 @@ describe('diffIncludableItems', () => {
     const reqs = [
       mkReq('rA', 'approved', 'operations', [
         { amount: 100, budgetCode: 5862, description: 'a' },
-        { amount: 200, budgetCode: 5862, description: 'b' },
-      ]),
+        { amount: 200, budgetCode: 5862, description: 'b' }
+      ])
     ]
     const incs: OpsBudgetInclusion[] = [
-      baseInclusion({ id: 'rA__0', requestId: 'rA', itemIndex: 0 }),
+      baseInclusion({ id: 'rA__0', requestId: 'rA', itemIndex: 0 })
     ]
     const out = diffIncludableItems(reqs, incs)
     expect(out).toHaveLength(1)
@@ -179,7 +223,7 @@ describe('diffIncludableItems', () => {
   it('handles Firestore Timestamp objects for createdAt (no .getTime)', () => {
     const mkReqTs = (id: string, isoDate: string): PaymentRequest => ({
       ...mkReq(id, 'approved', 'operations', [{ amount: 100, budgetCode: 5862, description: 'a' }]),
-      createdAt: { toDate: () => new Date(isoDate) } as unknown as Date,
+      createdAt: { toDate: () => new Date(isoDate) } as unknown as Date
     })
     const reqs = [mkReqTs('older', '2026-01-01'), mkReqTs('newer', '2026-06-01')]
     const out = diffIncludableItems(reqs, [])
@@ -203,7 +247,7 @@ describe('paletteColor', () => {
 describe('computeRedistributeContext', () => {
   const cats: OpsBudgetCategory[] = [
     { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 1000, sortIndex: 0 },
-    { id: 'c2', name: 'B', budgetCode: 5110, allocatedKrw: 2000, sortIndex: 1 },
+    { id: 'c2', name: 'B', budgetCode: 5110, allocatedKrw: 2000, sortIndex: 1 }
   ]
 
   it('returns deficit > 0 when sum exceeds total', () => {
@@ -237,7 +281,7 @@ describe('computeRedistributeContext', () => {
 describe('computeReduceTotalContext', () => {
   const cats: OpsBudgetCategory[] = [
     { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 1000, sortIndex: 0 },
-    { id: 'c2', name: 'B', budgetCode: 5110, allocatedKrw: 2000, sortIndex: 1 },
+    { id: 'c2', name: 'B', budgetCode: 5110, allocatedKrw: 2000, sortIndex: 1 }
   ]
 
   it('returns deficit > 0 when reducing below sum', () => {
@@ -258,15 +302,33 @@ describe('computeReduceTotalContext', () => {
 // ---------- effectiveKrwForSnapshot ----------
 
 describe('effectiveKrwForSnapshot', () => {
-  const krwSnap = (overrides: Partial<import('../../types').OpsBudgetInclusionSnapshot> = {}): import('../../types').OpsBudgetInclusionSnapshot => ({
-    amount: 5000, amountUsd: 0, currency: 'KRW',
-    budgetCode: 5862, description: '', payee: '', date: '', session: '',
-    requestStatus: 'approved', ...overrides,
+  const krwSnap = (
+    overrides: Partial<import('../../types').OpsBudgetInclusionSnapshot> = {}
+  ): import('../../types').OpsBudgetInclusionSnapshot => ({
+    amount: 5000,
+    amountUsd: 0,
+    currency: 'KRW',
+    budgetCode: 5862,
+    description: '',
+    payee: '',
+    date: '',
+    session: '',
+    requestStatus: 'approved',
+    ...overrides
   })
-  const usdSnap = (overrides: Partial<import('../../types').OpsBudgetInclusionSnapshot> = {}): import('../../types').OpsBudgetInclusionSnapshot => ({
-    amount: 0, amountUsd: 100, currency: 'USD',
-    budgetCode: 5862, description: '', payee: '', date: '', session: '',
-    requestStatus: 'approved', ...overrides,
+  const usdSnap = (
+    overrides: Partial<import('../../types').OpsBudgetInclusionSnapshot> = {}
+  ): import('../../types').OpsBudgetInclusionSnapshot => ({
+    amount: 0,
+    amountUsd: 100,
+    currency: 'USD',
+    budgetCode: 5862,
+    description: '',
+    payee: '',
+    date: '',
+    session: '',
+    requestStatus: 'approved',
+    ...overrides
   })
 
   it('KRW snapshot returns amount as-is', () => {
@@ -282,11 +344,16 @@ describe('effectiveKrwForSnapshot', () => {
   })
 
   it('USD snapshot rounds to nearest KRW', () => {
-    expect(effectiveKrwForSnapshot(usdSnap({ amountUsd: 100.5 }), 1300.7)).toBe(Math.round(100.5 * 1300.7))
+    expect(effectiveKrwForSnapshot(usdSnap({ amountUsd: 100.5 }), 1300.7)).toBe(
+      Math.round(100.5 * 1300.7)
+    )
   })
 
   it('treats missing currency as KRW', () => {
-    const snap = { ...krwSnap(), currency: undefined } as unknown as import('../../types').OpsBudgetInclusionSnapshot
+    const snap = {
+      ...krwSnap(),
+      currency: undefined
+    } as unknown as import('../../types').OpsBudgetInclusionSnapshot
     expect(effectiveKrwForSnapshot(snap, 1300)).toBe(5000)
   })
 })
@@ -296,14 +363,15 @@ describe('effectiveKrwForSnapshot', () => {
 describe('computeCategoryTotals with usdToKrwRate', () => {
   it('includes USD converted KRW in includedKrw and grand totals', () => {
     const cats: OpsBudgetCategory[] = [
-      { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 200_000, sortIndex: 0 },
+      { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 200_000, sortIndex: 0 }
     ]
     const incs: OpsBudgetInclusion[] = [
       baseInclusion({ snapshot: { ...baseInclusion().snapshot, amount: 50_000 } }),
       baseInclusion({
-        id: 'r1__1', itemIndex: 1,
-        snapshot: { ...baseInclusion().snapshot, amount: 0, amountUsd: 100, currency: 'USD' },
-      }),
+        id: 'r1__1',
+        itemIndex: 1,
+        snapshot: { ...baseInclusion().snapshot, amount: 0, amountUsd: 100, currency: 'USD' }
+      })
     ]
     const t = computeCategoryTotals(cats, incs, 1300)
     expect(t.byCategory.c1.includedKrw).toBe(50_000 + 130_000)
@@ -313,30 +381,36 @@ describe('computeCategoryTotals with usdToKrwRate', () => {
 
   it('rate=0 keeps current behavior (USD excluded from KRW total)', () => {
     const cats: OpsBudgetCategory[] = [
-      { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 100_000, sortIndex: 0 },
+      { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 100_000, sortIndex: 0 }
     ]
     const incs: OpsBudgetInclusion[] = [
-      baseInclusion({ snapshot: { ...baseInclusion().snapshot, amount: 0, amountUsd: 50, currency: 'USD' } }),
+      baseInclusion({
+        snapshot: { ...baseInclusion().snapshot, amount: 0, amountUsd: 50, currency: 'USD' }
+      })
     ]
     expect(computeCategoryTotals(cats, incs, 0).byCategory.c1.includedKrw).toBe(0)
   })
 
   it('no rate arg keeps current behavior (USD excluded)', () => {
     const cats: OpsBudgetCategory[] = [
-      { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 100_000, sortIndex: 0 },
+      { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 100_000, sortIndex: 0 }
     ]
     const incs: OpsBudgetInclusion[] = [
-      baseInclusion({ snapshot: { ...baseInclusion().snapshot, amount: 0, amountUsd: 50, currency: 'USD' } }),
+      baseInclusion({
+        snapshot: { ...baseInclusion().snapshot, amount: 0, amountUsd: 50, currency: 'USD' }
+      })
     ]
     expect(computeCategoryTotals(cats, incs).byCategory.c1.includedKrw).toBe(0)
   })
 
   it('remainingKrw and usageRatio reflect USD-converted KRW', () => {
     const cats: OpsBudgetCategory[] = [
-      { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 200_000, sortIndex: 0 },
+      { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 200_000, sortIndex: 0 }
     ]
     const incs: OpsBudgetInclusion[] = [
-      baseInclusion({ snapshot: { ...baseInclusion().snapshot, amount: 0, amountUsd: 100, currency: 'USD' } }),
+      baseInclusion({
+        snapshot: { ...baseInclusion().snapshot, amount: 0, amountUsd: 100, currency: 'USD' }
+      })
     ]
     const t = computeCategoryTotals(cats, incs, 1000)
     expect(t.byCategory.c1.remainingKrw).toBe(100_000)

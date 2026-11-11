@@ -27,6 +27,7 @@ import { formatPhone, formatBankAccount, fileToBase64 } from '../lib/utils'
 import { sumByCurrency, formatTotals } from '../lib/currency'
 import { validateBankBookFile } from '../lib/utils'
 import { captureAndUploadRouteMaps } from '../lib/captureRouteMap'
+import { remapRoutePaths } from '../lib/routePaths'
 import { canCreateVendorRequest } from '../lib/roles'
 import { useProjectRole } from '../hooks/useProjectRole'
 import { httpsCallable } from 'firebase/functions'
@@ -40,6 +41,7 @@ import BankBookPreview from '../components/BankBookPreview'
 
 const DRAFT_KEY = 'request-form-draft'
 const emptyItem = (): RequestItem => ({ description: '', budgetCode: 0, amount: 0 })
+const isValidItem = (item: RequestItem) => !!item.description && item.amount > 0
 
 interface DraftData {
   payee: string
@@ -159,7 +161,7 @@ export default function RequestFormPage() {
     if (bankName && bankAccount) setBankAccount(formatBankAccount(bankAccount, bankName))
   }, [bankName]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const validItems = items.filter((item) => item.description && item.amount > 0)
+  const validItems = items.filter(isValidItem)
   const totals = sumByCurrency(items)
   const validTotals = sumByCurrency(validItems)
   const onlyCarTransport =
@@ -296,6 +298,7 @@ export default function RequestFormPage() {
 
   const removeItem = (index: number) => {
     const next = items.filter((_, i) => i !== index)
+    routePathsRef.current = remapRoutePaths(items, routePathsRef.current, (_, i) => i !== index)
     setItems(next.length > 0 ? next : [emptyItem()])
   }
 
@@ -426,7 +429,7 @@ export default function RequestFormPage() {
       if (hasCarTransport) {
         const { items: capturedItems, failedCount } = await captureAndUploadRouteMaps(
           validItems,
-          routePathsRef.current,
+          remapRoutePaths(items, routePathsRef.current, isValidItem),
           committee,
           currentProject!.id
         )

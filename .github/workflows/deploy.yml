@@ -32,6 +32,7 @@ jobs:
       firestore-rules: ${{ steps.filter.outputs.firestore-rules }}
       firestore-indexes: ${{ steps.filter.outputs.firestore-indexes }}
       hub-hosting: ${{ steps.filter.outputs.hub-hosting }}
+      inventory-hosting: ${{ steps.filter.outputs.inventory-hosting }}
       apply-hosting: ${{ steps.filter.outputs.apply-hosting }}
       apply-functions: ${{ steps.filter.outputs.apply-functions }}
       finance-hosting: ${{ steps.filter.outputs.finance-hosting }}
@@ -99,6 +100,14 @@ jobs:
               - 'apps/hub/vite.config.*'
               - 'apps/hub/tsconfig*.json'
               - 'apps/hub/tailwind.config.*'
+            inventory-hosting:
+              - 'apps/inventory/src/**'
+              - 'apps/inventory/public/**'
+              - 'apps/inventory/index.html'
+              - 'apps/inventory/package.json'
+              - 'apps/inventory/firebase.json'
+              - 'apps/inventory/vite.config.*'
+              - 'apps/inventory/tsconfig*.json'
             apply-hosting:
               - 'apps/apply/src/**'
               - 'apps/apply/public/**'
@@ -118,9 +127,42 @@ jobs:
               - 'turbo.json'
               - '.github/workflows/deploy.yml'
 
+  # ─── Verify (typecheck, lint, tests) — gates every deploy job ─────
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      # The Firestore rules tests need the emulator on 127.0.0.1:8080.
+      - name: Test (finance, incl. Firestore rules)
+        working-directory: apps/finance
+        run: npx firebase-tools emulators:exec --only firestore --project demo-finance "pnpm test"
+
+      - name: Test (finance functions)
+        working-directory: apps/finance/functions
+        run: |
+          npm ci
+          npm test
+
   # ─── Deploy Firestore Rules & Indexes (checkin-ba4b8 project) ────
   deploy-firestore:
-    needs: detect-changes
+    needs: [detect-changes, verify]
     if: |
       needs.detect-changes.outputs.firestore-rules == 'true' ||
       needs.detect-changes.outputs.firestore-indexes == 'true'
@@ -149,7 +191,7 @@ jobs:
 
   # ─── Deploy Hub (hosting only, shares checkin-ba4b8 project) ─────
   deploy-hub:
-    needs: detect-changes
+    needs: [detect-changes, verify]
     if: |
       needs.detect-changes.outputs.hub-hosting == 'true' ||
       needs.detect-changes.outputs.shared == 'true'
@@ -176,6 +218,7 @@ jobs:
           VITE_REGISTRATION_URL: ${{ secrets.VITE_REGISTRATION_URL }}
           VITE_FINANCE_URL: ${{ secrets.VITE_FINANCE_URL }}
           VITE_APPLY_URL: ${{ secrets.VITE_APPLY_URL }}
+          VITE_INVENTORY_URL: ${{ secrets.VITE_INVENTORY_URL }}
 
       - name: Setup Google credentials
         run: echo '${{ secrets.GCP_SA_KEY }}' > /tmp/gcp-sa-key.json
@@ -186,9 +229,50 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp-sa-key.json
         run: npx firebase-tools deploy --only hosting --project ${{ secrets.FIREBASE_PROJECT_ID }}
 
+  # ─── Deploy Inventory (hosting only, shares checkin-ba4b8 project) ─
+  deploy-inventory:
+    needs: [detect-changes, verify]
+    if: |
+      needs.detect-changes.outputs.inventory-hosting == 'true' ||
+      needs.detect-changes.outputs.shared == 'true'
+    runs-on: ubuntu-latest
+    environment: inventory
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm turbo build --filter=@conference/inventory
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+
+      - name: Setup Google credentials
+        run: echo '${{ secrets.GCP_SA_KEY }}' > /tmp/gcp-sa-key.json
+
+      - name: Deploy Hosting
+        working-directory: apps/inventory
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp-sa-key.json
+        run: npx firebase-tools deploy --only hosting --project ${{ secrets.FIREBASE_PROJECT_ID }}
+
   # ─── Deploy Registration (hosting + functions, shares checkin-ba4b8 project) ─
   deploy-registration:
-    needs: detect-changes
+    needs: [detect-changes, verify]
     if: |
       needs.detect-changes.outputs.registration-hosting == 'true' ||
       needs.detect-changes.outputs.registration-functions == 'true' ||
@@ -257,7 +341,7 @@ jobs:
 
   # ─── Deploy Checkin (hosting + functions) ──────────────────────
   deploy-checkin:
-    needs: detect-changes
+    needs: [detect-changes, verify]
     if: |
       needs.detect-changes.outputs.checkin-hosting == 'true' ||
       needs.detect-changes.outputs.checkin-functions == 'true' ||
@@ -319,7 +403,7 @@ jobs:
 
   # ─── Deploy Apply (hosting + functions, shares checkin-ba4b8 project) ─
   deploy-apply:
-    needs: detect-changes
+    needs: [detect-changes, verify]
     if: |
       needs.detect-changes.outputs.apply-hosting == 'true' ||
       needs.detect-changes.outputs.apply-functions == 'true' ||
@@ -380,7 +464,7 @@ jobs:
 
   # ─── Deploy Finance ───────────────────────────────────────────────
   deploy-finance:
-    needs: detect-changes
+    needs: [detect-changes, verify]
     if: |
       needs.detect-changes.outputs.finance-hosting == 'true' ||
       needs.detect-changes.outputs.finance-functions == 'true' ||

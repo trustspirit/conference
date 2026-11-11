@@ -4,7 +4,8 @@ import { useAuth } from '../contexts/AuthContext'
 
 import {
   useRequest,
-  useRequests,
+  useRequestsByStatus,
+  useResubmissionCount,
   useCancelRequest,
   useReviewRequest,
   useApproveRequest,
@@ -51,6 +52,8 @@ import { REVIEW_CHECKLIST, APPROVAL_CHECKLIST } from '../constants/reviewCheckli
 import BankBookPreview from '../components/BankBookPreview'
 import CorporateCardSplitDialog from '../components/CorporateCardSplitDialog'
 import { useSplitCorporateCardRequest } from '../hooks/queries/useCloudFunctions'
+
+const OPEN_STATUSES = ['pending', 'reviewed'] as const
 
 export default function RequestDetailPage() {
   const { t } = useTranslation()
@@ -103,18 +106,21 @@ export default function RequestDetailPage() {
   const [slideState, setSlideState] = useState<'idle' | 'out' | 'in'>('idle')
   const isFirstMount = useRef(true)
 
-  // Fetch all requests for auto-navigation
-  const { data: allRequests = [] } = useRequests(currentProject?.id)
+  // Requests still waiting for a review/approval, for auto-navigation. Staff only:
+  // a plain member has nothing to act on and may not list other people's requests.
+  const { data: openRequests = [] } = useRequestsByStatus(currentProject?.id, OPEN_STATUSES, {
+    enabled: isStaff(role)
+  })
 
   const actionableRequests = useMemo(() => {
-    if (!allRequests.length || !user) return []
-    return allRequests.filter((r) => {
+    if (!openRequests.length || !user) return []
+    return openRequests.filter((r) => {
       if (r.requestedBy.uid === user.uid) return false
       if (r.status === 'pending' && canReviewCommittee(role, r.committee)) return true
       if (r.status === 'reviewed' && canFinalApproveCommittee(role, r.committee)) return true
       return false
     })
-  }, [allRequests, user, role])
+  }, [openRequests, user, role])
 
   const currentIndex = actionableRequests.findIndex((r) => r.id === id)
   const nextId =
@@ -252,10 +258,7 @@ export default function RequestDetailPage() {
   }
 
   // Resubmissions referencing this request (cleaned up on delete)
-  const resubmissionCount = useMemo(
-    () => (request ? allRequests.filter((r) => r.originalRequestId === request.id).length : 0),
-    [allRequests, request]
-  )
+  const { data: resubmissionCount = 0 } = useResubmissionCount(request?.id, isSuperAdmin)
 
   const showChecklist = canDoReview || canDoApprove
   const checklistItems = canDoReview ? REVIEW_CHECKLIST : APPROVAL_CHECKLIST

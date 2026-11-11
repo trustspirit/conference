@@ -25,10 +25,16 @@ import {
   useOpsBudgetInclusions,
   useAddInclusion,
   useUpdateOpsBudgetCategories,
-  type AnnotatedOperationsItem,
+  type AnnotatedOperationsItem
 } from '../../hooks/queries/useOpsBudget'
 import type { OpsBudgetCategory, Project } from '../../types'
-import { inclusionId, computeRedistributeContext, paletteColor, effectiveKrwForSnapshot, resolveUsdToKrwRate } from './opsBudgetSelectors'
+import {
+  inclusionId,
+  computeRedistributeContext,
+  paletteColor,
+  effectiveKrwForSnapshot,
+  resolveUsdToKrwRate
+} from './opsBudgetSelectors'
 import Spinner from '../Spinner'
 import OpsBudgetCreateCategoryModal from './OpsBudgetCreateCategoryModal'
 import OpsBudgetRedistributeModal from './OpsBudgetRedistributeModal'
@@ -104,7 +110,12 @@ function itemId(it: AnnotatedOperationsItem): string {
   return inclusionId(it.requestId, it.itemIndex)
 }
 
-function compareItems(a: AnnotatedOperationsItem, b: AnnotatedOperationsItem, key: SortKey, dir: 'asc' | 'desc'): number {
+function compareItems(
+  a: AnnotatedOperationsItem,
+  b: AnnotatedOperationsItem,
+  key: SortKey,
+  dir: 'asc' | 'desc'
+): number {
   let cmp = 0
   switch (key) {
     case 'date':
@@ -131,7 +142,11 @@ function compareItems(a: AnnotatedOperationsItem, b: AnnotatedOperationsItem, ke
 // ---------- Sub-components ----------
 
 function SortHeader({
-  label, sortKey, currentKey, direction, onSort,
+  label,
+  sortKey,
+  currentKey,
+  direction,
+  onSort
 }: {
   label: string
   sortKey: SortKey
@@ -170,7 +185,7 @@ function DisambiguateModal({
   item,
   matchingCategories,
   onChoose,
-  onSkip,
+  onSkip
 }: {
   item: AnnotatedOperationsItem
   matchingCategories: OpsBudgetCategory[]
@@ -181,13 +196,18 @@ function DisambiguateModal({
   const [applyToAll, setApplyToAll] = useState(false)
 
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onSkip() }
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onSkip()
+    }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [onSkip])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onSkip}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+      onClick={onSkip}
+    >
       <div
         className="bg-white rounded-lg shadow-xl p-6 max-w-sm w-full mx-4"
         role="dialog"
@@ -195,7 +215,10 @@ function DisambiguateModal({
         aria-labelledby="opsbudget-disambig-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <h4 id="opsbudget-disambig-title" className="text-sm font-semibold text-finance-primary mb-1">
+        <h4
+          id="opsbudget-disambig-title"
+          className="text-sm font-semibold text-finance-primary mb-1"
+        >
           {t('dashboard.opsBudget.disambiguateTitle')}
         </h4>
         <p className="text-xs text-finance-muted mb-4">
@@ -220,16 +243,10 @@ function DisambiguateModal({
           ))}
         </ul>
         <label className="flex items-center gap-2 text-xs text-finance-muted mb-4 cursor-pointer">
-          <Checkbox
-            checked={applyToAll}
-            onChange={(e) => setApplyToAll(e.target.checked)}
-          />
+          <Checkbox checked={applyToAll} onChange={(e) => setApplyToAll(e.target.checked)} />
           {t('dashboard.opsBudget.applyToAllMatching')}
         </label>
-        <button
-          onClick={onSkip}
-          className="text-xs text-finance-muted hover:underline"
-        >
+        <button onClick={onSkip} className="text-xs text-finance-muted hover:underline">
           {t('common.cancel')}
         </button>
       </div>
@@ -349,7 +366,10 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
       if (selected.size > 0) {
         setSelected(new Set())
         if (!selectionClearedToastShown) {
-          toast({ variant: 'info', message: t('dashboard.opsBudget.selectionClearedOnFilterChange') })
+          toast({
+            variant: 'info',
+            message: t('dashboard.opsBudget.selectionClearedOnFilterChange')
+          })
           setSelectionClearedToastShown(true)
         }
       }
@@ -361,7 +381,7 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
   const handleSort = useCallback((key: SortKey) => {
     setSortKey((prev) => {
       if (prev === key) {
-        setSortDir((d) => d === 'asc' ? 'desc' : 'asc')
+        setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
         return prev
       }
       setSortDir('desc')
@@ -373,7 +393,8 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
   const toggle = (id: string) => {
     setSelected((prev) => {
       const next = new Set(prev)
-      if (next.has(id)) next.delete(id); else next.add(id)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
@@ -395,7 +416,9 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
   }, [shown, filtered.length])
 
   // Reset pagination when filtered list changes
-  useEffect(() => { setShown(PAGE_SIZE) }, [filtered.length])
+  useEffect(() => {
+    setShown(PAGE_SIZE)
+  }, [filtered.length])
 
   // ---------- submitItemsRaw: direct mutation (no cap check) ----------
 
@@ -410,7 +433,7 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
           requestId: item.requestId,
           itemIndex: item.itemIndex,
           snapshot: item.snapshot,
-          addedBy: currentUser,
+          addedBy: currentUser
         })
       )
     )
@@ -418,14 +441,25 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
     let okCount = 0
     let permissionDenied = false
     results.forEach((r, i) => {
-      if (r.status === 'fulfilled') { okCount++; return }
+      if (r.status === 'fulfilled') {
+        okCount++
+        return
+      }
       const id = inclusionId(pairs[i].item.requestId, pairs[i].item.itemIndex)
       failedIds.add(id)
       if ((r.reason as { code?: string })?.code === 'permission-denied') permissionDenied = true
     })
-    if (okCount) toast({ variant: 'success', message: t('dashboard.opsBudget.addedCount', { count: okCount }) })
+    if (okCount)
+      toast({
+        variant: 'success',
+        message: t('dashboard.opsBudget.addedCount', { count: okCount })
+      })
     if (permissionDenied) toast({ variant: 'danger', message: t('common.permissionDenied') })
-    else if (failedIds.size) toast({ variant: 'danger', message: t('dashboard.opsBudget.addFailedCount', { count: failedIds.size }) })
+    else if (failedIds.size)
+      toast({
+        variant: 'danger',
+        message: t('dashboard.opsBudget.addFailedCount', { count: failedIds.size })
+      })
     return failedIds
   }
 
@@ -442,14 +476,14 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
     setCreateFlow({ pendingCodes, itemsByCode, resolved: [] })
   }, [])
 
-  const startDisambigFlow = useCallback((
-    items: AnnotatedOperationsItem[],
-    nextCreate: AnnotatedOperationsItem[],
-  ) => {
-    // Stash the create-phase items so disambig completion can advance the pipeline
-    pipelineRef.current = { needsDisambig: [], needsCreate: nextCreate }
-    setDisambig({ queue: items, resolved: [], codeResolution: new Map() })
-  }, [])
+  const startDisambigFlow = useCallback(
+    (items: AnnotatedOperationsItem[], nextCreate: AnnotatedOperationsItem[]) => {
+      // Stash the create-phase items so disambig completion can advance the pipeline
+      pipelineRef.current = { needsDisambig: [], needsCreate: nextCreate }
+      setDisambig({ queue: items, resolved: [], codeResolution: new Map() })
+    },
+    []
+  )
 
   // ---------- finalizeOverflowPlan: apply category allocations then add inclusions ----------
 
@@ -467,15 +501,15 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
     }
     const updatedCategories = categories.map((c) => {
       let next = c.allocatedKrw
-      next += overflowByCatId.get(c.id) ?? 0          // add overflow received
-      next -= sourceDeductionMap.get(c.id) ?? 0       // subtract deduction taken from this source
+      next += overflowByCatId.get(c.id) ?? 0 // add overflow received
+      next -= sourceDeductionMap.get(c.id) ?? 0 // subtract deduction taken from this source
       return { ...c, allocatedKrw: next }
     })
     try {
       await updateCategories.mutateAsync({
         projectId,
         categories: updatedCategories,
-        updatedBy: currentUser,
+        updatedBy: currentUser
       })
     } catch (err) {
       toast({ variant: 'danger', message: `${t('common.saveError')}: ${(err as Error).message}` })
@@ -499,20 +533,28 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
 
   const handleOverflowApply = async (
     overflowCategoryId: string,
-    deductions: Record<string, number>,
+    deductions: Record<string, number>
   ) => {
     if (!overflowPlan) return
     const updatedDeductions = {
       ...overflowPlan.appliedDeductions,
-      [overflowCategoryId]: deductions,
+      [overflowCategoryId]: deductions
     }
     const remainingPending = overflowPlan.pending.slice(1)
     if (remainingPending.length > 0) {
-      setOverflowPlan({ ...overflowPlan, pending: remainingPending, appliedDeductions: updatedDeductions })
+      setOverflowPlan({
+        ...overflowPlan,
+        pending: remainingPending,
+        appliedDeductions: updatedDeductions
+      })
       return
     }
     // All overflows resolved — atomic apply
-    await finalizeOverflowPlan({ ...overflowPlan, pending: [], appliedDeductions: updatedDeductions })
+    await finalizeOverflowPlan({
+      ...overflowPlan,
+      pending: [],
+      appliedDeductions: updatedDeductions
+    })
   }
 
   const handleOverflowCancel = (overflowCategoryId: string) => {
@@ -537,7 +579,7 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
     const incomingByCat = new Map<string, number>()
     for (const { item, categoryId } of pairs) {
       const eff = effectiveKrwForSnapshot(item.snapshot, usdToKrwRate)
-      if (eff === 0) continue   // nothing to count toward KRW cap
+      if (eff === 0) continue // nothing to count toward KRW cap
       incomingByCat.set(categoryId, (incomingByCat.get(categoryId) ?? 0) + eff)
     }
 
@@ -566,8 +608,8 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
             message: t('dashboard.opsBudget.cannotAddOverCategoryCap', {
               name: cat.name,
               overflow: overflow.toLocaleString('en-US'),
-              available: poolCapacity.toLocaleString('en-US'),
-            }),
+              available: poolCapacity.toLocaleString('en-US')
+            })
           })
           // Mark all as failed so user retries
           return new Set(pairs.map((p) => itemId(p.item)))
@@ -577,9 +619,9 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
           overflow,
           sourceLabel: t('dashboard.opsBudget.categoryOverflowSource', {
             name: cat.name,
-            overflow: overflow.toLocaleString('en-US'),
+            overflow: overflow.toLocaleString('en-US')
           }),
-          pool,
+          pool
         })
       }
     }
@@ -634,7 +676,7 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
         // Overflow modal was opened synchronously inside the call.
         // Stash phases 2+3 in pipelineRef; finalizeOverflowPlan will advance them.
         pipelineRef.current = { needsDisambig: needsDisambiguation, needsCreate: noCategory }
-        return  // pipeline resumes in finalizeOverflowPlan
+        return // pipeline resumes in finalizeOverflowPlan
       }
       // No overflow — phases 2+3 can start now.
     }
@@ -722,7 +764,9 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
 
   // ---------- Create-category flow handlers ----------
 
-  const finishCreateFlow = async (resolved: Array<{ item: AnnotatedOperationsItem; categoryId: string }>) => {
+  const finishCreateFlow = async (
+    resolved: Array<{ item: AnnotatedOperationsItem; categoryId: string }>
+  ) => {
     setCreateFlow(null)
     if (resolved.length === 0) {
       setSelected(new Set())
@@ -736,28 +780,26 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
     newCategory: OpsBudgetCategory,
     deductions: Record<string, number>,
     itemsForCode: AnnotatedOperationsItem[],
-    code: number,
+    code: number
   ) => {
     if (!createFlow) return
     // Build updated categories with deductions applied + new category appended
     const updatedCategories: OpsBudgetCategory[] = [
       ...categories.map((c) =>
-        deductions[c.id]
-          ? { ...c, allocatedKrw: c.allocatedKrw - deductions[c.id] }
-          : c
+        deductions[c.id] ? { ...c, allocatedKrw: c.allocatedKrw - deductions[c.id] } : c
       ),
-      newCategory,
+      newCategory
     ]
     try {
       await updateCategories.mutateAsync({
         projectId,
         categories: updatedCategories,
-        updatedBy: currentUser,
+        updatedBy: currentUser
       })
     } catch (err) {
       toast({
         variant: 'danger',
-        message: `${t('common.saveError')}: ${(err as Error).message}`,
+        message: `${t('common.saveError')}: ${(err as Error).message}`
       })
       return
     }
@@ -777,7 +819,7 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
     name: string,
     allocatedKrw: number,
     budgetCode: number,
-    itemsForCode: AnnotatedOperationsItem[],
+    itemsForCode: AnnotatedOperationsItem[]
   ) => {
     const newCategory: OpsBudgetCategory = {
       id: newCategoryId(),
@@ -785,7 +827,7 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
       budgetCode,
       allocatedKrw,
       sortIndex: categories.length,
-      color: paletteColor(categories.length),
+      color: paletteColor(categories.length)
     }
 
     const sumAllocated = categories.reduce((s, c) => s + c.allocatedKrw, 0)
@@ -796,7 +838,7 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
       if (ctx.availablePool.length === 0) {
         toast({
           variant: 'danger',
-          message: t('dashboard.opsBudget.cannotRedistributeNoOthers'),
+          message: t('dashboard.opsBudget.cannotRedistributeNoOthers')
         })
         return
       }
@@ -806,13 +848,17 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
           variant: 'danger',
           message: t('dashboard.opsBudget.insufficientPoolCapacity', {
             deficit: ctx.deficit.toLocaleString('en-US'),
-            available: poolCapacity.toLocaleString('en-US'),
-          }),
+            available: poolCapacity.toLocaleString('en-US')
+          })
         })
         return
       }
       // Open redistribute modal — dismiss create modal first
-      setPendingNewCategory({ category: newCategory, itemsForThisCode: itemsForCode, effectiveTotalKrw })
+      setPendingNewCategory({
+        category: newCategory,
+        itemsForThisCode: itemsForCode,
+        effectiveTotalKrw
+      })
       return
     }
 
@@ -858,80 +904,99 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
   return (
     <>
       {/* Category-overflow redistribute modal — highest priority; renders before any other modal */}
-      {overflowPlan && overflowPlan.pending.length > 0 && (() => {
-        const current = overflowPlan.pending[0]
-        return (
-          <OpsBudgetRedistributeModal
-            pool={current.pool}
-            deficit={current.overflow}
-            sourceLabel={current.sourceLabel}
-            totalKrw={null}
-            onApply={(deductions) => handleOverflowApply(current.categoryId, deductions)}
-            onCancel={() => handleOverflowCancel(current.categoryId)}
-          />
-        )
-      })()}
+      {overflowPlan &&
+        overflowPlan.pending.length > 0 &&
+        (() => {
+          const current = overflowPlan.pending[0]
+          return (
+            <OpsBudgetRedistributeModal
+              pool={current.pool}
+              deficit={current.overflow}
+              sourceLabel={current.sourceLabel}
+              totalKrw={null}
+              onApply={(deductions) => handleOverflowApply(current.categoryId, deductions)}
+              onCancel={() => handleOverflowCancel(current.categoryId)}
+            />
+          )
+        })()}
 
       {/* Disambiguation modal — only when no overflow modal is active */}
-      {disambig && disambig.queue.length > 0 && !overflowPlan && (() => {
-        const current = disambig.queue[0]
-        const matchingCategories = categories.filter(
-          (c) => c.budgetCode === current.snapshot.budgetCode
-        )
-        return (
-          <DisambiguateModal
-            item={current}
-            matchingCategories={matchingCategories}
-            onChoose={handleDisambiguateChoose}
-            onSkip={handleDisambiguateSkip}
-          />
-        )
-      })()}
+      {disambig &&
+        disambig.queue.length > 0 &&
+        !overflowPlan &&
+        (() => {
+          const current = disambig.queue[0]
+          const matchingCategories = categories.filter(
+            (c) => c.budgetCode === current.snapshot.budgetCode
+          )
+          return (
+            <DisambiguateModal
+              item={current}
+              matchingCategories={matchingCategories}
+              onChoose={handleDisambiguateChoose}
+              onSkip={handleDisambiguateSkip}
+            />
+          )
+        })()}
 
       {/* Redistribute modal — chained from create-category when deficit > 0; only when no overflow or disambig active */}
-      {pendingNewCategory && !overflowPlan && !disambig && (() => {
-        const draft = pendingNewCategory.category
-        const ctx = computeRedistributeContext(categories, draft, pendingNewCategory.effectiveTotalKrw)
-        return (
-          <OpsBudgetRedistributeModal
-            pool={ctx.availablePool}
-            deficit={ctx.deficit}
-            sourceLabel={t('dashboard.opsBudget.createNewSource', {
-              name: draft.name,
-              amount: draft.allocatedKrw.toLocaleString('en-US'),
-            })}
-            totalKrw={pendingNewCategory.effectiveTotalKrw}
-            newSumBeforeRedistribute={ctx.newSum}
-            onApply={handleRedistributeApply}
-            onCancel={handleRedistributeCancel}
-          />
-        )
-      })()}
+      {pendingNewCategory &&
+        !overflowPlan &&
+        !disambig &&
+        (() => {
+          const draft = pendingNewCategory.category
+          const ctx = computeRedistributeContext(
+            categories,
+            draft,
+            pendingNewCategory.effectiveTotalKrw
+          )
+          return (
+            <OpsBudgetRedistributeModal
+              pool={ctx.availablePool}
+              deficit={ctx.deficit}
+              sourceLabel={t('dashboard.opsBudget.createNewSource', {
+                name: draft.name,
+                amount: draft.allocatedKrw.toLocaleString('en-US')
+              })}
+              totalKrw={pendingNewCategory.effectiveTotalKrw}
+              newSumBeforeRedistribute={ctx.newSum}
+              onApply={handleRedistributeApply}
+              onCancel={handleRedistributeCancel}
+            />
+          )
+        })()}
 
       {/* Create-category modal — only when no overflow, disambig, or redistribute active */}
-      {createFlow && createFlow.pendingCodes.length > 0 && !pendingNewCategory && !overflowPlan && !disambig && (() => {
-        const currentCode = createFlow.pendingCodes[0]
-        const itemsForCode = createFlow.itemsByCode.get(currentCode) ?? []
-        const itemsTotalKrw = itemsForCode.reduce(
-          (s, it) => s + effectiveKrwForSnapshot(it.snapshot, usdToKrwRate),
-          0
-        )
-        const itemsTotalUsd = itemsForCode.reduce(
-          (s, it) => s + (it.snapshot.currency === 'USD' ? it.snapshot.amountUsd : 0),
-          0
-        )
-        return (
-          <OpsBudgetCreateCategoryModal
-            budgetCode={currentCode}
-            itemCount={itemsForCode.length}
-            itemsTotalKrw={itemsTotalKrw}
-            itemsTotalUsd={itemsTotalUsd}
-            defaultColor={paletteColor(categories.length)}
-            onCreate={async (name) => { await handleCreateCategoryConfirm(name, itemsTotalKrw, currentCode, itemsForCode) }}
-            onCancel={() => handleCreateCategoryCancel(currentCode)}
-          />
-        )
-      })()}
+      {createFlow &&
+        createFlow.pendingCodes.length > 0 &&
+        !pendingNewCategory &&
+        !overflowPlan &&
+        !disambig &&
+        (() => {
+          const currentCode = createFlow.pendingCodes[0]
+          const itemsForCode = createFlow.itemsByCode.get(currentCode) ?? []
+          const itemsTotalKrw = itemsForCode.reduce(
+            (s, it) => s + effectiveKrwForSnapshot(it.snapshot, usdToKrwRate),
+            0
+          )
+          const itemsTotalUsd = itemsForCode.reduce(
+            (s, it) => s + (it.snapshot.currency === 'USD' ? it.snapshot.amountUsd : 0),
+            0
+          )
+          return (
+            <OpsBudgetCreateCategoryModal
+              budgetCode={currentCode}
+              itemCount={itemsForCode.length}
+              itemsTotalKrw={itemsTotalKrw}
+              itemsTotalUsd={itemsTotalUsd}
+              defaultColor={paletteColor(categories.length)}
+              onCreate={async (name) => {
+                await handleCreateCategoryConfirm(name, itemsTotalKrw, currentCode, itemsForCode)
+              }}
+              onCancel={() => handleCreateCategoryCancel(currentCode)}
+            />
+          )
+        })()}
 
       <div className="finance-panel rounded-lg p-4 sm:p-6 mt-6">
         {/* Header */}
@@ -1000,7 +1065,7 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
           <p className="text-xs text-finance-muted mb-2">
             {t('dashboard.opsBudget.itemsShown', {
               shown: visibleItems.length,
-              total: filtered.length,
+              total: filtered.length
             })}
           </p>
         )}
@@ -1017,19 +1082,39 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
             {/* Header row */}
             <div className="grid grid-cols-[auto_minmax(80px,140px)_1fr_auto_auto] gap-x-3 gap-y-0 border-b border-finance-border pb-1 mb-1 px-1">
               <span className="w-5" />
-              <SortHeader label={t('dashboard.opsBudget.sortSubmitter')} sortKey="submitter" currentKey={sortKey} direction={sortDir} onSort={handleSort} />
+              <SortHeader
+                label={t('dashboard.opsBudget.sortSubmitter')}
+                sortKey="submitter"
+                currentKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
               <span className="text-xs font-semibold uppercase tracking-wide text-finance-muted">
                 {t('dashboard.opsBudget.colDescription')}
               </span>
-              <SortHeader label={t('dashboard.opsBudget.sortAmount')} sortKey="amount" currentKey={sortKey} direction={sortDir} onSort={handleSort} />
-              <SortHeader label={t('dashboard.opsBudget.sortCode')} sortKey="code" currentKey={sortKey} direction={sortDir} onSort={handleSort} />
+              <SortHeader
+                label={t('dashboard.opsBudget.sortAmount')}
+                sortKey="amount"
+                currentKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
+              <SortHeader
+                label={t('dashboard.opsBudget.sortCode')}
+                sortKey="code"
+                currentKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
             </div>
 
             <ul className="divide-y divide-finance-border-soft">
               {visibleItems.map((it) => {
                 const id = itemId(it)
                 const isIncluded = it.assignedCategoryId !== null
-                const catName = isIncluded ? (categoryNameById.get(it.assignedCategoryId!) ?? it.assignedCategoryId!) : null
+                const catName = isIncluded
+                  ? (categoryNameById.get(it.assignedCategoryId!) ?? it.assignedCategoryId!)
+                  : null
                 const isUsd = it.snapshot.currency === 'USD'
 
                 return (
@@ -1053,8 +1138,12 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
 
                     {/* Submitter + date */}
                     <div className="min-w-0">
-                      <div className="truncate font-medium">{it.snapshot.submitterName || it.snapshot.payee}</div>
-                      <div className="text-xs text-finance-muted">{it.snapshot.date} · {it.snapshot.session}</div>
+                      <div className="truncate font-medium">
+                        {it.snapshot.submitterName || it.snapshot.payee}
+                      </div>
+                      <div className="text-xs text-finance-muted">
+                        {it.snapshot.date} · {it.snapshot.session}
+                      </div>
                     </div>
 
                     {/* Description + included chip */}
@@ -1072,26 +1161,40 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
                       {isUsd ? (
                         <span className="text-finance-muted">
                           ${it.snapshot.amountUsd.toLocaleString('en-US')}
-                          <UsdChip tooltip={
-                            usdToKrwRate > 0
-                              ? t('dashboard.opsBudget.usdConvertedHint', {
-                                  amount: effectiveKrwForSnapshot(it.snapshot, usdToKrwRate).toLocaleString('en-US'),
-                                })
-                              : t('dashboard.opsBudget.usdNotDeducted')
-                          } />
+                          <UsdChip
+                            tooltip={
+                              usdToKrwRate > 0
+                                ? t('dashboard.opsBudget.usdConvertedHint', {
+                                    amount: effectiveKrwForSnapshot(
+                                      it.snapshot,
+                                      usdToKrwRate
+                                    ).toLocaleString('en-US')
+                                  })
+                                : t('dashboard.opsBudget.usdNotDeducted')
+                            }
+                          />
                           {usdToKrwRate > 0 && (
                             <span className="ml-1 text-[10px] text-finance-muted">
-                              (≈₩{effectiveKrwForSnapshot(it.snapshot, usdToKrwRate).toLocaleString('en-US')})
+                              (≈₩
+                              {effectiveKrwForSnapshot(it.snapshot, usdToKrwRate).toLocaleString(
+                                'en-US'
+                              )}
+                              )
                             </span>
                           )}
                         </span>
                       ) : (
-                        <span>{'₩'}{it.snapshot.amount.toLocaleString('en-US')}</span>
+                        <span>
+                          {'₩'}
+                          {it.snapshot.amount.toLocaleString('en-US')}
+                        </span>
                       )}
                     </div>
 
                     {/* Budget code */}
-                    <span className="font-mono text-xs text-finance-muted">{it.snapshot.budgetCode}</span>
+                    <span className="font-mono text-xs text-finance-muted">
+                      {it.snapshot.budgetCode}
+                    </span>
                   </li>
                 )
               })}

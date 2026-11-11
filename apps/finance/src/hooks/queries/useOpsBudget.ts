@@ -2,20 +2,32 @@ import { useMemo, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import {
-  collection, doc, setDoc, deleteDoc, serverTimestamp, onSnapshot,
-  Timestamp, QueryDocumentSnapshot, DocumentData, FieldValue,
-  query, where, getDocs, writeBatch,
+  collection,
+  doc,
+  setDoc,
+  deleteDoc,
+  serverTimestamp,
+  onSnapshot,
+  Timestamp,
+  QueryDocumentSnapshot,
+  DocumentData,
+  FieldValue,
+  query,
+  where,
+  getDocs,
+  writeBatch
 } from 'firebase/firestore'
 import { db } from '@conference/firebase'
 import { firestoreToDate } from '../../lib/utils'
 import { queryKeys } from './queryKeys'
-import type {
-  OpsBudgetCategory, OpsBudgetInclusion,
-} from '../../types'
-import { useRequests } from './useRequests'
-import {
-  diffIncludableItems, inclusionId,
-} from '../../components/dashboard/opsBudgetSelectors'
+import type { OpsBudgetCategory, OpsBudgetInclusion } from '../../types'
+import { useRequestsByStatus } from './useRequests'
+import { diffIncludableItems, inclusionId } from '../../components/dashboard/opsBudgetSelectors'
+
+// Only approved/settled operations requests can be included in the ops budget, so
+// that is all these hooks load.
+const INCLUDABLE_REQUEST_STATUSES = ['approved', 'settled'] as const
+const OPERATIONS_ONLY = { committee: 'operations' } as const
 
 // ---------- Mappers (exported for unit tests) ----------
 
@@ -28,8 +40,12 @@ export function mapInclusionDoc(id: string, data: DocumentData): OpsBudgetInclus
     itemIndex: data.itemIndex,
     snapshot: data.snapshot,
     addedBy: data.addedBy,
-    addedAt: addedAt instanceof Timestamp ? addedAt.toDate()
-           : (addedAt?.toDate ? addedAt.toDate() : new Date()),
+    addedAt:
+      addedAt instanceof Timestamp
+        ? addedAt.toDate()
+        : addedAt?.toDate
+          ? addedAt.toDate()
+          : new Date()
   }
 }
 
@@ -47,7 +63,10 @@ export function mapInclusionDocs(
 // ensures exactly one live listener per (queryClient, projectId) pair regardless of how
 // many hook instances mount simultaneously.
 
-interface SubEntry { count: number; unsub: () => void }
+interface SubEntry {
+  count: number
+  unsub: () => void
+}
 
 const subscriptions = new WeakMap<QueryClient, Map<string, SubEntry>>()
 
@@ -123,7 +142,7 @@ export function useOpsBudgetInclusions(projectId: string | undefined) {
       return Promise.resolve(queryClient.getQueryData<OpsBudgetInclusion[]>(key) ?? [])
     },
     enabled: !!projectId,
-    staleTime: Infinity,
+    staleTime: Infinity
   })
 
   return query
@@ -132,10 +151,10 @@ export function useOpsBudgetInclusions(projectId: string | undefined) {
 /**
  * Computed list of items eligible for inclusion: operations-committee requests
  * in approved+settled status minus items already included anywhere.
- * Depends on `useRequests` (existing query — cached and shared with other views).
+ * Depends on `useRequestsByStatus` (cached and shared between the ops budget views).
  */
 export function useOpsBudgetIncludableItems(projectId: string | undefined) {
-  const requests = useRequests(projectId)
+  const requests = useRequestsByStatus(projectId, INCLUDABLE_REQUEST_STATUSES, OPERATIONS_ONLY)
   const inclusions = useOpsBudgetInclusions(projectId)
 
   const data = useMemo(() => {
@@ -146,7 +165,7 @@ export function useOpsBudgetIncludableItems(projectId: string | undefined) {
   return {
     data,
     isLoading: requests.isLoading || inclusions.isLoading,
-    error: requests.error ?? inclusions.error,
+    error: requests.error ?? inclusions.error
   }
 }
 
@@ -200,19 +219,21 @@ export function annotateAllOperationsItems(
           submitterName: req.requestedBy?.name ?? '',
           date: req.date,
           session: req.session,
-          requestStatus: req.status,
+          requestStatus: req.status
         },
         source: {
           requestCreatedAt: req.createdAt,
-          requestStatus: req.status,
+          requestStatus: req.status
         },
-        assignedCategoryId: inclusionMap.get(id) ?? null,
+        assignedCategoryId: inclusionMap.get(id) ?? null
       })
     })
   }
 
   return out.sort((a, b) => {
-    const dt = firestoreToDate(b.source.requestCreatedAt).getTime() - firestoreToDate(a.source.requestCreatedAt).getTime()
+    const dt =
+      firestoreToDate(b.source.requestCreatedAt).getTime() -
+      firestoreToDate(a.source.requestCreatedAt).getTime()
     if (dt !== 0) return dt
     const cmp = a.requestId.localeCompare(b.requestId)
     if (cmp !== 0) return cmp
@@ -225,7 +246,7 @@ export function annotateAllOperationsItems(
  * annotated with their categoryId. Used by the picker's "show included" toggle.
  */
 export function useOpsBudgetAllOperationsItems(projectId: string | undefined) {
-  const requests = useRequests(projectId)
+  const requests = useRequestsByStatus(projectId, INCLUDABLE_REQUEST_STATUSES, OPERATIONS_ONLY)
   const inclusions = useOpsBudgetInclusions(projectId)
 
   const data = useMemo(() => {
@@ -236,7 +257,7 @@ export function useOpsBudgetAllOperationsItems(projectId: string | undefined) {
   return {
     data,
     isLoading: requests.isLoading || inclusions.isLoading,
-    error: requests.error ?? inclusions.error,
+    error: requests.error ?? inclusions.error
   }
 }
 
@@ -263,7 +284,7 @@ export function useAddInclusion() {
         itemIndex: p.itemIndex,
         snapshot: p.snapshot,
         addedBy: p.addedBy,
-        addedAt: serverTimestamp(),
+        addedAt: serverTimestamp()
       })
     },
     onMutate: async (p) => {
@@ -277,7 +298,7 @@ export function useAddInclusion() {
         itemIndex: p.itemIndex,
         snapshot: p.snapshot,
         addedBy: p.addedBy,
-        addedAt: new Date(),
+        addedAt: new Date()
       }
       queryClient.setQueryData<OpsBudgetInclusion[]>(key, [...previous, optimistic])
       return { previous }
@@ -286,7 +307,7 @@ export function useAddInclusion() {
       if (ctx?.previous !== undefined) {
         queryClient.setQueryData(queryKeys.opsBudget.inclusions(p.projectId), ctx.previous)
       }
-    },
+    }
     // onSettled is intentionally omitted: the realtime onSnapshot listener will reconcile
     // the cache with the server state automatically, so no manual invalidation is needed.
   })
@@ -318,7 +339,7 @@ export function useRemoveInclusion() {
       if (ctx?.previous !== undefined) {
         queryClient.setQueryData(queryKeys.opsBudget.inclusions(p.projectId), ctx.previous)
       }
-    },
+    }
     // onSettled is intentionally omitted: realtime listener reconciles automatically.
   })
 }
@@ -328,7 +349,7 @@ export function useRemoveInclusion() {
 interface DeleteCategoryWithInclusionsParams {
   projectId: string
   categoryId: string
-  nextCategories: OpsBudgetCategory[]   // project.opsBudget.categories AFTER removing this id
+  nextCategories: OpsBudgetCategory[] // project.opsBudget.categories AFTER removing this id
   updatedBy: { uid: string; name: string; email: string }
   totalKrw?: number
 }
@@ -351,8 +372,8 @@ export function useDeleteCategoryWithInclusions() {
           categories: p.nextCategories,
           updatedAt: serverTimestamp(),
           updatedBy: p.updatedBy,
-          ...(p.totalKrw !== undefined ? { totalKrw: p.totalKrw } : {}),
-        },
+          ...(p.totalKrw !== undefined ? { totalKrw: p.totalKrw } : {})
+        }
       }
       batch.set(projectRef, opsBudgetPayload, { merge: true })
       for (const d of snap.docs) {
@@ -378,17 +399,19 @@ export function useDeleteCategoryWithInclusions() {
     },
     onSettled: (_d, _e, vars) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.opsBudget.inclusions(vars.projectId) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.opsBudget.includableItems(vars.projectId) })
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.opsBudget.includableItems(vars.projectId)
+      })
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.detail(vars.projectId) })
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.root() })
-    },
+    }
   })
 }
 
 interface UpdateCategoriesParams {
   projectId: string
   categories: OpsBudgetCategory[]
-  totalKrw?: number    // if provided, written; if omitted, field is preserved via merge
+  totalKrw?: number // if provided, written; if omitted, field is preserved via merge
   updatedBy: { uid: string; name: string; email: string }
 }
 
@@ -409,15 +432,15 @@ export function useUpdateOpsBudgetCategories() {
           categories: p.categories,
           updatedAt: serverTimestamp(),
           updatedBy: p.updatedBy,
-          ...(p.totalKrw !== undefined ? { totalKrw: p.totalKrw } : {}),
-        },
+          ...(p.totalKrw !== undefined ? { totalKrw: p.totalKrw } : {})
+        }
       }
       await setDoc(ref, payload, { merge: true })
     },
     onSuccess: (_d, vars) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.detail(vars.projectId) })
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.root() })
-    },
+    }
     // Optimistic update omitted for category mutations: the category data lives in the
     // project document which requires the current user uid to key the cache. Categories
     // are also edited infrequently, and the useProject realtime listener reconciles the
