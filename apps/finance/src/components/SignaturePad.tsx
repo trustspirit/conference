@@ -33,7 +33,6 @@ const SignaturePad = forwardRef<SignaturePadRef, Props>(function SignaturePad(
     return ctx
   }, [])
 
-  // Initialize canvas once on mount (or when dimensions change)
   useEffect(() => {
     const ctx = getCtx()
     if (!ctx) return
@@ -46,7 +45,6 @@ const SignaturePad = forwardRef<SignaturePadRef, Props>(function SignaturePad(
     initializedRef.current = false
   }, [getCtx, width, height])
 
-  // Load initial data only once
   useEffect(() => {
     if (initializedRef.current || !initialData) return
     const ctx = getCtx()
@@ -111,7 +109,7 @@ const SignaturePad = forwardRef<SignaturePadRef, Props>(function SignaturePad(
     }
   }
 
-  const clear = () => {
+  const clear = useCallback(() => {
     const ctx = getCtx()
     if (!ctx) return
     ctx.fillStyle = '#ffffff'
@@ -123,13 +121,16 @@ const SignaturePad = forwardRef<SignaturePadRef, Props>(function SignaturePad(
     setIsEmpty(true)
     hasEverDrawnRef.current = false
     onChange?.('')
-  }
+  }, [getCtx, width, height, onChange])
 
   useImperativeHandle(ref, () => ({ clear, hasDrawn: () => hasEverDrawnRef.current }), [clear])
 
   return (
     <div>
-      <div className="border border-gray-300 rounded inline-block" style={{ touchAction: 'none' }}>
+      <div
+        className="inline-block rounded border border-finance-border"
+        style={{ touchAction: 'none' }}
+      >
         <canvas
           ref={canvasRef}
           width={width}
@@ -151,7 +152,9 @@ const SignaturePad = forwardRef<SignaturePadRef, Props>(function SignaturePad(
           onTouchEnd={endDraw}
         />
       </div>
-      {isEmpty && <p className="text-xs text-gray-400 mt-1">{t('approval.signDescription')}</p>}
+      {isEmpty && (
+        <p className="mt-1 text-xs text-finance-muted">{t('approval.signDescription')}</p>
+      )}
     </div>
   )
 })

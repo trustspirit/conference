@@ -1,13 +1,18 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { useToast, TextField } from 'trust-ui-react'
+import { useToast, Badge, Button, TextField } from 'trust-ui-react'
 import { useRemoveInclusion } from '../../hooks/queries/useOpsBudget'
 import type { OpsBudgetCategory, OpsBudgetInclusion, RequestStatus } from '../../types'
-import { effectiveKrwForSnapshot } from './opsBudgetSelectors'
+import EmptyState from '../EmptyState'
+import { categoryColor, effectiveKrwForSnapshot } from './opsBudgetSelectors'
 import { OPS_BUDGET_INCLUDED_PAGE_SIZE, LoadMoreButton } from './listPaging'
+import FilterChips from './FilterChips'
+import CategorySwatch from './CategorySwatch'
+import { krw, usd } from './moneyFormat'
 
 const PAGE_SIZE = OPS_BUDGET_INCLUDED_PAGE_SIZE
+const ALL_CATEGORIES = '__all__'
 
 interface Props {
   projectId: string
@@ -18,58 +23,24 @@ interface Props {
 
 const STALE_STATUSES: ReadonlySet<RequestStatus> = new Set(['cancelled', 'force_rejected'])
 
-function CategoryChip({ category }: { category: OpsBudgetCategory | undefined }) {
-  if (!category) return <span className="text-finance-muted text-xs">—</span>
-  return (
-    <span
-      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium"
-      style={{
-        backgroundColor: `${category.color ?? '#888'}20`,
-        color: category.color ?? '#444'
-      }}
-    >
-      <span
-        className="inline-block w-1.5 h-1.5 rounded-full"
-        style={{ backgroundColor: category.color ?? '#888' }}
-      />
-      {category.name}
-    </span>
-  )
-}
-
-/** Single-select category filter chip. `color` undefined renders no dot (the "All" chip). */
-function FilterChip({
-  active,
-  label,
-  color,
-  onClick
+function InclusionAmount({
+  inclusion,
+  usdToKrwRate
 }: {
-  active: boolean
-  label: string
-  color?: string
-  onClick: () => void
+  inclusion: OpsBudgetInclusion
+  usdToKrwRate: number
 }) {
+  const { snapshot } = inclusion
+  if (snapshot.currency !== 'USD') return <>{krw(snapshot.amount)}</>
   return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs whitespace-nowrap border transition-colors ${
-        active
-          ? 'border-finance-primary bg-finance-primary/10 text-finance-primary font-semibold'
-          : 'border-finance-border-soft text-finance-muted hover:bg-finance-border-soft'
-      }`}
-    >
-      {color && (
-        <span
-          className="inline-block w-2 h-2 rounded-full"
-          style={{ backgroundColor: color }}
-          aria-hidden
-        />
+    <span className="text-finance-muted">
+      {usd(snapshot.amountUsd)}
+      {usdToKrwRate > 0 && (
+        <span className="block text-[11px]">
+          ≈{krw(Math.round(snapshot.amountUsd * usdToKrwRate))}
+        </span>
       )}
-      {label}
-    </button>
+    </span>
   )
 }
 
@@ -82,17 +53,25 @@ export default function OpsBudgetIncludedList({
   const { t } = useTranslation()
   const { toast } = useToast()
   const remove = useRemoveInclusion()
-  // null = "전체" (all categories). Default shows all included items.
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null)
-  const [search, setSearch] = useState('')
+  const [categoryFilter, setCategoryFilterValue] = useState<string>(ALL_CATEGORIES)
+  const [search, setSearchValue] = useState('')
   const [visible, setVisible] = useState(PAGE_SIZE)
+
+  const setCategoryFilter = (id: string) => {
+    setCategoryFilterValue(id)
+    setVisible(PAGE_SIZE)
+  }
+  const setSearch = (value: string) => {
+    setSearchValue(value)
+    setVisible(PAGE_SIZE)
+  }
 
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
 
   const filtered = useMemo(() => {
     let list = [...inclusions].sort((a, b) => b.addedAt.getTime() - a.addedAt.getTime())
-    if (selectedCategoryId) {
-      list = list.filter((i) => i.categoryId === selectedCategoryId)
+    if (categoryFilter !== ALL_CATEGORIES) {
+      list = list.filter((i) => i.categoryId === categoryFilter)
     }
     const q = search.trim().toLowerCase()
     if (q) {
@@ -108,12 +87,7 @@ export default function OpsBudgetIncludedList({
       })
     }
     return list
-  }, [inclusions, selectedCategoryId, search, categoryMap])
-
-  // Reset pagination whenever the filter narrows/changes.
-  useEffect(() => {
-    setVisible(PAGE_SIZE)
-  }, [selectedCategoryId, search])
+  }, [inclusions, categoryFilter, search, categoryMap])
 
   const visibleRows = filtered.slice(0, visible)
   const hasMore = filtered.length > visibleRows.length
@@ -137,138 +111,122 @@ export default function OpsBudgetIncludedList({
     }
   }
 
-  const renderRow = (inc: OpsBudgetInclusion) => {
-    const stale = STALE_STATUSES.has(inc.snapshot.requestStatus)
-    const cat = categoryMap.get(inc.categoryId)
-    return (
-      <li
-        key={inc.id}
-        className="flex items-center gap-3 p-2 border border-finance-border-soft rounded"
-      >
-        <button
-          type="button"
-          className="shrink-0"
-          onClick={() => setSelectedCategoryId(inc.categoryId)}
-          title={cat?.name}
-        >
-          <CategoryChip category={cat} />
-        </button>
-        <Link
-          to={`/request/${inc.requestId}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex-1 min-w-0"
-        >
-          <p className="text-sm truncate">
-            <span className="font-medium">{inc.snapshot.submitterName || inc.snapshot.payee}</span>
-            {' · '}
-            <span className="text-finance-muted">{inc.snapshot.description}</span>
-          </p>
-          <p className="text-xs text-finance-muted">
-            {inc.snapshot.date} · {inc.snapshot.session} · {inc.snapshot.budgetCode}
-            {stale && (
-              <span className="ml-2 px-1.5 py-0.5 rounded bg-finance-warning-bg text-finance-warning text-[10px]">
-                ⚠ {t('dashboard.opsBudget.staleSource')}
-              </span>
-            )}
-          </p>
-        </Link>
-        <span className="font-mono text-sm">
-          {inc.snapshot.currency === 'USD' ? (
-            <span>
-              <span className="text-finance-muted">
-                ${inc.snapshot.amountUsd.toLocaleString('en-US')}
-              </span>
-              {usdToKrwRate > 0 && (
-                <span className="ml-1 text-[10px] text-finance-muted">
-                  (≈₩{Math.round(inc.snapshot.amountUsd * usdToKrwRate).toLocaleString('en-US')})
-                </span>
-              )}
-            </span>
-          ) : (
-            `${'₩'}${inc.snapshot.amount.toLocaleString('en-US')}`
-          )}
-        </span>
-        <button
-          onClick={() => handleRemove(inc.id)}
-          className="text-xs text-finance-danger px-2 py-1 rounded hover:bg-finance-danger/10"
-        >
-          {t('dashboard.opsBudget.exclude')}
-        </button>
-      </li>
-    )
-  }
+  const removingId = remove.isPending ? remove.variables?.inclusionId : undefined
 
   return (
-    <div className="finance-panel rounded-lg p-4 sm:p-6 mt-6">
-      <h3 className="text-sm font-semibold text-finance-primary mb-3">
+    <section className="finance-panel rounded-lg p-4 sm:p-6">
+      <h3 className="mb-3 text-sm font-semibold text-finance-primary">
         {t('dashboard.opsBudget.allInclusionsTitle')}
       </h3>
 
-      {/* Category filter chips (single-select; "All" is the default) */}
-      <div
-        className="flex flex-wrap gap-1.5 mb-3"
-        role="tablist"
-        aria-label={t('dashboard.opsBudget.categorySelectLabel')}
-      >
-        <FilterChip
-          active={selectedCategoryId === null}
-          label={t('dashboard.opsBudget.chipAll')}
-          onClick={() => setSelectedCategoryId(null)}
-        />
-        {categories.map((c) => (
-          <FilterChip
-            key={c.id}
-            active={selectedCategoryId === c.id}
-            label={c.name}
-            color={c.color ?? '#888'}
-            onClick={() => setSelectedCategoryId(c.id)}
-          />
-        ))}
-      </div>
+      <FilterChips
+        ariaLabel={t('dashboard.opsBudget.categorySelectLabel')}
+        value={categoryFilter}
+        onChange={setCategoryFilter}
+        options={[
+          { value: ALL_CATEGORIES, label: t('dashboard.opsBudget.chipAll') },
+          ...categories.map((c) => ({ value: c.id, label: c.name, swatch: categoryColor(c) }))
+        ]}
+      />
 
-      {/* Search */}
       <TextField
         size="sm"
         fullWidth
+        type="search"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder={t('dashboard.opsBudget.searchAllPlaceholder')}
+        aria-label={t('dashboard.opsBudget.searchAllPlaceholder')}
       />
 
-      {filtered.length === 0 ? (
-        <p className="text-sm text-finance-muted py-4 text-center">
-          {inclusions.length === 0
-            ? t('dashboard.opsBudget.noIncludedYet')
-            : t('dashboard.opsBudget.noIncludedItems')}
-        </p>
-      ) : (
-        <>
-          <ul className="space-y-2">{visibleRows.map((inc) => renderRow(inc))}</ul>
-          {hasMore && (
-            <LoadMoreButton
-              remaining={filtered.length - visibleRows.length}
-              onClick={() => setVisible((v) => v + PAGE_SIZE)}
-            />
-          )}
-        </>
-      )}
+      <div className="mt-3">
+        {filtered.length === 0 ? (
+          <EmptyState
+            title={
+              inclusions.length === 0
+                ? t('dashboard.opsBudget.noIncludedYet')
+                : t('dashboard.opsBudget.noIncludedItems')
+            }
+          />
+        ) : (
+          <>
+            <ul className="divide-y divide-finance-border-soft border-y border-finance-border-soft">
+              {visibleRows.map((inc) => {
+                const cat = categoryMap.get(inc.categoryId)
+                return (
+                  <li key={inc.id} className="flex items-start gap-3 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        to={`/request/${inc.requestId}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block truncate text-sm hover:underline"
+                      >
+                        <span className="font-medium">
+                          {inc.snapshot.submitterName || inc.snapshot.payee}
+                        </span>
+                        {' · '}
+                        <span className="text-finance-muted">{inc.snapshot.description}</span>
+                      </Link>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-finance-muted">
+                        {cat && (
+                          <button
+                            type="button"
+                            onClick={() => setCategoryFilter(cat.id)}
+                            className="inline-flex items-center gap-1 text-finance-body hover:text-finance-primary hover:underline"
+                          >
+                            <CategorySwatch color={categoryColor(cat)} className="h-2 w-2" />
+                            {cat.name}
+                          </button>
+                        )}
+                        <span>
+                          {inc.snapshot.date} · {inc.snapshot.session} · {inc.snapshot.budgetCode}
+                        </span>
+                        {STALE_STATUSES.has(inc.snapshot.requestStatus) && (
+                          <Badge size="sm" variant="subtle" color="warning">
+                            {t('dashboard.opsBudget.staleSource')}
+                          </Badge>
+                        )}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-right font-mono text-sm tabular-nums">
+                      <InclusionAmount inclusion={inc} usdToKrwRate={usdToKrwRate} />
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="shrink-0 text-finance-danger"
+                      loading={removingId === inc.id}
+                      onClick={() => handleRemove(inc.id)}
+                    >
+                      {t('dashboard.opsBudget.exclude')}
+                    </Button>
+                  </li>
+                )
+              })}
+            </ul>
+            {hasMore && (
+              <LoadMoreButton
+                remaining={filtered.length - visibleRows.length}
+                onClick={() => setVisible((v) => v + PAGE_SIZE)}
+              />
+            )}
+          </>
+        )}
+      </div>
 
-      <div className="mt-3 pt-3 border-t border-finance-border-soft flex justify-between items-center text-sm">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="text-finance-muted">
           {t('dashboard.opsBudget.totalCount', { count: filtered.length })}
         </span>
-        <div className="flex gap-4">
-          <span className="text-finance-muted">{t('dashboard.opsBudget.subtotal')}:</span>
-          <span className="font-semibold">
-            {'₩'}
-            {subtotalKrw.toLocaleString('en-US')}
-          </span>
+        <span className="flex gap-3 tabular-nums">
+          <span className="text-finance-muted">{t('dashboard.opsBudget.subtotal')}</span>
+          <span className="font-semibold">{krw(subtotalKrw)}</span>
           {usdToKrwRate <= 0 && subtotalUsd > 0 && (
-            <span className="font-semibold">${subtotalUsd.toLocaleString('en-US')}</span>
+            <span className="font-semibold">{usd(subtotalUsd)}</span>
           )}
-        </div>
+        </span>
       </div>
-    </div>
+    </section>
   )
 }

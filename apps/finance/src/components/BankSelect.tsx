@@ -7,19 +7,17 @@ interface Props {
   onChange: (bankName: string) => void
   label?: string
   required?: boolean
+  errorMessage?: string
 }
 
-export default function BankSelect({ value, onChange, label, required }: Props) {
+export default function BankSelect({ value, onChange, label, required, errorMessage }: Props) {
   const { t } = useTranslation()
   const isKnownBank = !value || BANKS.some((b) => b.name === value)
 
   const options = [
     { value: '', label: t('field.bankSelect') },
-    ...(!isKnownBank ? [{ value, label: `${value} (기존 입력)` }] : []),
-    ...BANKS.map((bank) => ({
-      value: bank.name,
-      label: bank.name
-    }))
+    ...(!isKnownBank ? [{ value, label: t('field.bankCustomValue', { name: value }) }] : []),
+    ...BANKS.map((bank) => ({ value: bank.name, label: bank.name }))
   ]
 
   return (
@@ -30,6 +28,7 @@ export default function BankSelect({ value, onChange, label, required }: Props) 
       placeholder={t('field.bankSelect')}
       label={label}
       required={required}
+      errorMessage={errorMessage}
       fullWidth
       searchable
     />

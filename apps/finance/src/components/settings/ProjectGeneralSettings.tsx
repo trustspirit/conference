@@ -1,176 +1,198 @@
-import { Button, TextField, Select } from 'trust-ui-react'
-import { useState } from 'react'
+import { Button, TextField, Select, useToast } from 'trust-ui-react'
+import { FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Project, ReceiptDisplaySize } from '../../types'
 import { useUpdateProject } from '../../hooks/queries/useProjects'
 import { DEFAULT_PER_KM_RATE } from '../ItemRow'
 import { DEFAULT_RECEIPT_DISPLAY_SIZE } from '../../lib/receiptDisplaySize'
+import UnsavedChangesGuard from './UnsavedChangesGuard'
+
+const DEFAULT_DIRECTOR_THRESHOLD = 600000
+const DEFAULT_WARNING_PERCENT = 85
+
+const digitsOnly = (value: string) => value.replace(/\D/g, '')
+const withThousands = (digits: string) => (digits ? Number(digits).toLocaleString('ko-KR') : '')
+
+function savedValues(project: Project) {
+  return {
+    name: project.name || '',
+    description: project.description || '',
+    documentNo: project.documentNo || '',
+    threshold: String(project.directorApprovalThreshold ?? DEFAULT_DIRECTOR_THRESHOLD),
+    warningPct: String(project.budgetWarningThreshold ?? DEFAULT_WARNING_PERCENT),
+    perKmRate: String(project.perKmRate ?? DEFAULT_PER_KM_RATE),
+    ccReportTitle: project.corporateCardReportTitle || '',
+    receiptSize: project.defaultReceiptDisplaySize ?? DEFAULT_RECEIPT_DISPLAY_SIZE
+  }
+}
+
+type FormValues = ReturnType<typeof savedValues>
 
 export default function ProjectGeneralSettings({ project }: { project: Project }) {
   const { t } = useTranslation()
-
-  const [name, setName] = useState(project.name || '')
-  const [description, setDescription] = useState(project.description || '')
-  const [documentNo, setDocumentNo] = useState(project.documentNo || '')
-  const [threshold, setThreshold] = useState(project.directorApprovalThreshold ?? 600000)
-  const [warningPct, setWarningPct] = useState(project.budgetWarningThreshold ?? 85)
-  const [perKmRate, setPerKmRate] = useState(project.perKmRate ?? DEFAULT_PER_KM_RATE)
-  const [ccReportTitle, setCcReportTitle] = useState(project.corporateCardReportTitle || '')
-  const [receiptSize, setReceiptSize] = useState<ReceiptDisplaySize>(
-    project.defaultReceiptDisplaySize ?? DEFAULT_RECEIPT_DISPLAY_SIZE
-  )
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
-
+  const { toast } = useToast()
   const updateProject = useUpdateProject()
+  const saved = savedValues(project)
+  const [values, setValues] = useState<FormValues>(saved)
 
-  const dirty =
-    name !== (project.name || '') ||
-    description !== (project.description || '') ||
-    documentNo !== (project.documentNo || '') ||
-    threshold !== (project.directorApprovalThreshold ?? 600000) ||
-    warningPct !== (project.budgetWarningThreshold ?? 85) ||
-    perKmRate !== (project.perKmRate ?? DEFAULT_PER_KM_RATE) ||
-    ccReportTitle !== (project.corporateCardReportTitle || '') ||
-    receiptSize !== (project.defaultReceiptDisplaySize ?? DEFAULT_RECEIPT_DISPLAY_SIZE)
+  const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) =>
+    setValues((prev) => ({ ...prev, [key]: value }))
 
-  const handleSave = async () => {
-    setSaving(true)
-    setSaved(false)
+  const errors = {
+    name: values.name.trim() ? undefined : t('project.nameRequired'),
+    threshold: values.threshold ? undefined : t('project.valueRequired'),
+    warningPct: !values.warningPct
+      ? t('project.valueRequired')
+      : Number(values.warningPct) > 100
+        ? t('project.percentRange')
+        : undefined,
+    perKmRate: values.perKmRate ? undefined : t('project.valueRequired')
+  }
+  const invalid = Object.values(errors).some(Boolean)
+  const dirty = (Object.keys(saved) as (keyof FormValues)[]).some(
+    (key) => values[key] !== saved[key]
+  )
+
+  const handleSave = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!dirty || invalid || updateProject.isPending) return
     try {
       await updateProject.mutateAsync({
         projectId: project.id,
         data: {
-          name,
-          description,
-          documentNo,
-          directorApprovalThreshold: threshold,
-          budgetWarningThreshold: warningPct,
-          perKmRate,
-          ...(ccReportTitle ? { corporateCardReportTitle: ccReportTitle } : {}),
-          defaultReceiptDisplaySize: receiptSize
+          name: values.name.trim(),
+          description: values.description,
+          documentNo: values.documentNo,
+          directorApprovalThreshold: Number(values.threshold),
+          budgetWarningThreshold: Number(values.warningPct),
+          perKmRate: Number(values.perKmRate),
+          corporateCardReportTitle: values.ccReportTitle.trim(),
+          defaultReceiptDisplaySize: values.receiptSize
         }
       })
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2000)
+      setValues((prev) => ({ ...prev, name: prev.name.trim() }))
+      toast({ variant: 'success', message: t('common.saved') })
     } catch (err) {
-      console.error('Failed to save:', err)
-    } finally {
-      setSaving(false)
+      console.error('Failed to save project settings:', err)
+      toast({ variant: 'danger', message: t('settings.saveFailed') })
     }
   }
 
   return (
-    <div className="space-y-3">
-      <div>
-        <label className="block text-xs text-gray-500 mb-1">{t('project.name')}</label>
-        <TextField size="sm" fullWidth value={name} onChange={(e) => setName(e.target.value)} />
-      </div>
-      <div>
-        <label className="block text-xs text-gray-500 mb-1">{t('project.description')}</label>
+    <form onSubmit={handleSave} noValidate className="space-y-4">
+      <UnsavedChangesGuard when={dirty && !updateProject.isPending} />
+      <TextField
+        label={t('project.name')}
+        required
+        size="sm"
+        fullWidth
+        autoComplete="off"
+        value={values.name}
+        onChange={(e) => set('name', e.target.value)}
+        error={!!errors.name}
+        errorMessage={errors.name}
+      />
+      <TextField
+        label={t('project.description')}
+        size="sm"
+        fullWidth
+        autoComplete="off"
+        value={values.description}
+        onChange={(e) => set('description', e.target.value)}
+      />
+      <TextField
+        label={t('dashboard.documentNo')}
+        size="sm"
+        fullWidth
+        autoComplete="off"
+        value={values.documentNo}
+        onChange={(e) => set('documentNo', e.target.value)}
+        className="font-mono"
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2">
         <TextField
+          label={t('project.directorThreshold')}
           size="sm"
           fullWidth
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
+          inputMode="numeric"
+          autoComplete="off"
+          prefix="₩"
+          value={withThousands(values.threshold)}
+          onChange={(e) => set('threshold', digitsOnly(e.target.value))}
+          error={!!errors.threshold}
+          errorMessage={errors.threshold}
+          helperText={t('project.directorThresholdHint')}
         />
-      </div>
-      <div>
-        <label className="block text-xs text-gray-500 mb-1">{t('dashboard.documentNo')}</label>
         <TextField
+          label={t('budget.warningThreshold')}
           size="sm"
           fullWidth
-          value={documentNo}
-          onChange={(e) => setDocumentNo(e.target.value)}
-          className="font-mono"
+          inputMode="numeric"
+          autoComplete="off"
+          suffix="%"
+          value={values.warningPct}
+          onChange={(e) => set('warningPct', digitsOnly(e.target.value))}
+          error={!!errors.warningPct}
+          errorMessage={errors.warningPct}
+          helperText={t('budget.warningThresholdHint')}
         />
-      </div>
-      <div>
-        <label className="block text-xs text-gray-500 mb-1">{t('project.directorThreshold')}</label>
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-500">₩</span>
-          <TextField
+        <TextField
+          label={t('project.perKmRate')}
+          size="sm"
+          fullWidth
+          inputMode="numeric"
+          autoComplete="off"
+          prefix="₩"
+          suffix="/ km"
+          value={withThousands(values.perKmRate)}
+          onChange={(e) => set('perKmRate', digitsOnly(e.target.value))}
+          error={!!errors.perKmRate}
+          errorMessage={errors.perKmRate}
+          helperText={t('project.perKmRateHint')}
+        />
+        <div>
+          <Select
+            label={t('project.defaultReceiptSize')}
             size="sm"
             fullWidth
-            type="number"
-            value={threshold}
-            onChange={(e) => setThreshold(Number(e.target.value) || 0)}
-            step="10000"
-            min="0"
+            options={[
+              { value: 'normal', label: t('project.receiptSizeNormal') },
+              { value: 'large', label: t('project.receiptSizeLarge') }
+            ]}
+            value={values.receiptSize}
+            onChange={(v) => set('receiptSize', v as ReceiptDisplaySize)}
           />
+          <p className="mt-1 text-xs text-finance-muted">{t('project.defaultReceiptSizeHint')}</p>
         </div>
-        <p className="text-xs text-gray-400 mt-1">{t('project.directorThresholdHint')}</p>
-      </div>
-      <div>
-        <label className="block text-xs text-gray-500 mb-1">{t('budget.warningThreshold')}</label>
-        <div className="flex items-center gap-2">
-          <TextField
-            size="sm"
-            fullWidth
-            type="number"
-            value={warningPct}
-            onChange={(e) => setWarningPct(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
-            step="5"
-            min="0"
-            max="100"
-          />
-          <span className="text-sm text-gray-500">%</span>
-        </div>
-        <p className="text-xs text-gray-400 mt-1">{t('budget.warningThresholdHint')}</p>
-      </div>
-      <div>
-        <label className="block text-xs text-gray-500 mb-1">{t('project.perKmRate')}</label>
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-500">₩</span>
-          <TextField
-            size="sm"
-            fullWidth
-            type="number"
-            value={perKmRate}
-            onChange={(e) => setPerKmRate(Number(e.target.value) || 0)}
-            step="10"
-            min="0"
-          />
-          <span className="text-sm text-gray-500 whitespace-nowrap">/ km</span>
-        </div>
-        <p className="text-xs text-gray-400 mt-1">{t('project.perKmRateHint')}</p>
-      </div>
-      <div>
-        <label className="block text-xs text-gray-500 mb-1">
-          {t('project.corporateCardReportTitle')}
-        </label>
-        <TextField
-          size="sm"
-          fullWidth
-          value={ccReportTitle}
-          onChange={(e) => setCcReportTitle(e.target.value)}
-          placeholder={t('settlement.corporateCardReport')}
-        />
-        <p className="text-xs text-gray-400 mt-1">{t('project.corporateCardReportTitleHint')}</p>
-      </div>
-      <div>
-        <label className="block text-xs text-gray-500 mb-1">
-          {t('project.defaultReceiptSize')}
-        </label>
-        <Select
-          size="sm"
-          fullWidth
-          options={[
-            { value: 'normal', label: t('project.receiptSizeNormal') },
-            { value: 'large', label: t('project.receiptSizeLarge') }
-          ]}
-          value={receiptSize}
-          onChange={(v) => setReceiptSize(v as ReceiptDisplaySize)}
-        />
-        <p className="text-xs text-gray-400 mt-1">{t('project.defaultReceiptSizeHint')}</p>
       </div>
 
-      <div className="flex items-center gap-3 pt-3 border-t border-gray-100">
-        <Button variant="primary" size="sm" onClick={handleSave} disabled={saving || !dirty}>
-          {saving ? t('common.saving') : t('common.save')}
+      <TextField
+        label={t('project.corporateCardReportTitle')}
+        size="sm"
+        fullWidth
+        autoComplete="off"
+        value={values.ccReportTitle}
+        onChange={(e) => set('ccReportTitle', e.target.value)}
+        placeholder={t('settlement.corporateCardReport')}
+        helperText={t('project.corporateCardReportTitleHint')}
+      />
+
+      <div className="flex items-center justify-end gap-3 border-t border-finance-border-soft pt-4">
+        {dirty && (
+          <span className="text-xs text-finance-warning">{t('settings.unsavedBadge')}</span>
+        )}
+        <Button
+          shape="pill"
+          type="submit"
+          variant="primary"
+          size="sm"
+          disabled={!dirty || invalid}
+          loading={updateProject.isPending}
+        >
+          {t('common.save')}
         </Button>
-        {saved && <span className="finance-success-text text-xs">{t('common.saved')}</span>}
       </div>
-    </div>
+    </form>
   )
 }

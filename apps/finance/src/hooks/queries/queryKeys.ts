@@ -8,6 +8,8 @@ export const queryKeys = {
     byStatus: (projectId: string, statuses: string, committee?: string) =>
       ['requests', projectId, 'byStatus', statuses, committee] as const,
     resubmissionCount: (requestId: string) => ['requests', 'resubmissionCount', requestId] as const,
+    ownResubmission: (requestId: string, uid: string) =>
+      ['requests', 'ownResubmission', requestId, uid] as const,
     infinite: (projectId: string, sort?: string, committee?: string, corporateCardOnly?: boolean) =>
       ['requests', projectId, 'infinite', sort, committee, corporateCardOnly] as const,
     infiniteByStatus: (
@@ -41,7 +43,8 @@ export const queryKeys = {
   users: {
     all: () => ['users'] as const,
     detail: (uid: string) => ['users', uid] as const,
-    infinite: () => ['users', 'infinite'] as const
+    infinite: () => ['users', 'infinite'] as const,
+    pendingSignupCount: () => ['users', 'pendingSignupCount'] as const
   },
   dashboard: {
     stats: (projectId: string) => ['dashboard', projectId, 'stats'] as const

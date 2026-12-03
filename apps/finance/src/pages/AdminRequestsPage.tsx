@@ -1,4 +1,4 @@
-import { useMemo, useCallback, useEffect, useRef, useState } from 'react'
+import { useMemo, useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useProject } from '../contexts/ProjectContext'
 import { useProjectRole } from '../hooks/useProjectRole'
@@ -6,12 +6,11 @@ import type { Committee, RequestStatus, PaymentRequest } from '../types'
 import { formatFirestoreTime } from '../lib/utils'
 import Layout from '../components/Layout'
 import StatusBadge from '../components/StatusBadge'
-import Spinner from '../components/Spinner'
 import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
 import Tooltip from '../components/Tooltip'
 import FinanceTable from '../components/table/FinanceTable'
 import { useTranslation } from 'react-i18next'
-import { Select, useToast, Checkbox } from 'trust-ui-react'
+import { Badge, Button, Checkbox, SegmentedControl, Select, useToast } from 'trust-ui-react'
 import { canSeeCommitteeRequests, DEFAULT_APPROVAL_THRESHOLD } from '../lib/roles'
 import { useInfiniteRequests, fetchAllRequests } from '../hooks/queries/useRequests'
 import {
@@ -23,10 +22,15 @@ import {
   type CsvColumnKey
 } from '../lib/csvExport'
 import CsvExportDialog from '../components/CsvExportDialog'
-import { formatTotals } from '../lib/currency'
+import { formatAmount, formatTotals } from '../lib/currency'
+import EmptyState from '../components/EmptyState'
+import { TableSkeleton } from '../components/skeletons'
+import StatusFilter from '../components/requestDetail/StatusFilter'
 
 type SortKey = 'date' | 'payee' | 'totalAmount' | 'status'
 type SortDir = 'asc' | 'desc'
+
+const FILTERS = ['all', 'pending', 'reviewed', 'approved', 'settled', 'rejected'] as const
 
 function SortIcon({
   columnKey,
@@ -40,9 +44,10 @@ function SortIcon({
   if (sortKey !== columnKey) return null
   return (
     <svg
-      className="inline-block w-3 h-3 ml-1 text-finance-primary"
+      className="ml-1 inline-block h-3 w-3 text-finance-primary"
       viewBox="0 0 12 12"
       fill="currentColor"
+      aria-hidden="true"
     >
       {sortDir === 'asc' ? <path d="M6 3l4 6H2l4-6z" /> : <path d="M6 9L2 3h8l-4 6z" />}
     </svg>
@@ -73,7 +78,7 @@ export default function AdminRequestsPage() {
   )
   const setFilter = (v: RequestStatus | 'all') => updateParam('status', v, 'all')
   const setCommitteeFilter = (v: Committee | 'all') => updateParam('committee', v, 'all')
-  // status/committee 와 직교하는 축이므로 별도 URL 파라미터를 쓴다.
+  // Orthogonal to status/committee, so it gets its own URL parameter.
   const corporateCardOnly = searchParams.get('type') === 'corporate_card'
   const setCorporateCardOnly = (v: boolean) => updateParam('type', v ? 'corporate_card' : '', '')
   // Sort field + direction must change together in a single navigation. Calling
@@ -110,13 +115,15 @@ export default function AdminRequestsPage() {
   const [isExporting, setIsExporting] = useState(false)
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
   const [exportMode, setExportMode] = useState<'byRequest' | 'byBudgetCode'>('byRequest')
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [pickedIds, setPickedIds] = useState<Set<string>>(new Set())
+  // While everything is selected, rows loaded by infinite scroll join the selection too.
+  const [selectAll, setSelectAll] = useState(false)
 
   const allRequests = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data])
 
   const threshold = currentProject?.directorApprovalThreshold ?? DEFAULT_APPROVAL_THRESHOLD
 
-  // Hide original requests that have been resubmitted (replaced by newer version)
+  // Originals replaced by a loaded resubmission are hidden.
   const resubmittedIds = useMemo(
     () => new Set(allRequests.filter((r) => r.originalRequestId).map((r) => r.originalRequestId!)),
     [allRequests]
@@ -134,7 +141,7 @@ export default function AdminRequestsPage() {
         : allRequests.filter(
             (r) => canSeeCommitteeRequests(role, r.committee) && !resubmittedIds.has(r.id)
           )
-    // Stable secondary sort by createdAt within same primary sort value
+    // Firestore orders by the primary key; ties fall back to createdAt.
     const toTime = (d: unknown): number => {
       if (!d) return 0
       if (d instanceof Date) return d.getTime()
@@ -150,7 +157,12 @@ export default function AdminRequestsPage() {
         ? toTime(b.createdAt) - toTime(a.createdAt)
         : toTime(a.createdAt) - toTime(b.createdAt)
     })
-  }, [allRequests, filter, committeeFilter, role, sortKey, sortDir, resubmittedIds])
+  }, [allRequests, filter, role, sortKey, sortDir, resubmittedIds])
+
+  const selectedIds = useMemo(
+    () => (selectAll ? new Set(accessible.map((r) => r.id)) : pickedIds),
+    [selectAll, accessible, pickedIds]
+  )
 
   const handleExportCsv = useCallback(
     async (selectedOptionals: Set<string>) => {
@@ -191,40 +203,29 @@ export default function AdminRequestsPage() {
       selectedIds,
       accessible,
       isExporting,
+      toast,
       t
     ]
   )
 
-  // 무한스크롤로 새 항목이 로드될 때, 이전에 전체선택 상태였다면 새 항목도 선택에 포함
-  const prevAccessibleLengthRef = useRef(0)
-  useEffect(() => {
-    const prev = prevAccessibleLengthRef.current
-    prevAccessibleLengthRef.current = accessible.length
-    if (prev > 0 && accessible.length > prev) {
-      setSelectedIds((current) => {
-        if (current.size !== prev) return current
-        return new Set(accessible.map((r) => r.id))
-      })
-    }
-  }, [accessible])
-
   const allSelected = accessible.length > 0 && accessible.every((r) => selectedIds.has(r.id))
 
+  const clearSelection = () => {
+    setSelectAll(false)
+    setPickedIds(new Set())
+  }
+
   const toggleAll = () => {
-    if (allSelected) {
-      setSelectedIds(new Set())
-    } else {
-      setSelectedIds(new Set(accessible.map((r) => r.id)))
-    }
+    if (allSelected) clearSelection()
+    else setSelectAll(true)
   }
 
   const toggleOne = (id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
+    const next = new Set(selectedIds)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setPickedIds(next)
+    setSelectAll(accessible.length > 0 && accessible.every((r) => next.has(r.id)))
   }
 
   const handleSort = (key: SortKey) => {
@@ -235,41 +236,30 @@ export default function AdminRequestsPage() {
     }
   }
 
-  const filterTabs = ['all', 'pending', 'reviewed', 'approved', 'settled', 'rejected'] as const
+  const showCommitteeFilter =
+    canSeeCommitteeRequests(role, 'operations') && canSeeCommitteeRequests(role, 'preparation')
 
-  const committeeTabs = useMemo(() => {
-    const canOps = canSeeCommitteeRequests(role, 'operations')
-    const canPrep = canSeeCommitteeRequests(role, 'preparation')
-    if (canOps && canPrep) return ['all', 'operations', 'preparation'] as const
-    return null
-  }, [role])
-
-  // Remarks column content
   const renderRemarks = (req: (typeof allRequests)[0]) => {
     const parts: React.ReactNode[] = []
 
-    // 유형이 먼저 읽히도록 재제출 배지보다 앞에 둔다.
+    // The request type reads first, ahead of the resubmission tag.
     if (req.isCorporateCard) {
       parts.push(
-        <span
-          key="corp-card"
-          className="px-1.5 py-0.5 bg-indigo-100 text-indigo-700 rounded text-[10px] font-medium"
-        >
+        <Badge key="corp-card" variant="subtle" color="primary" size="sm">
           {t('form.requestTypeCorporateCardShort')}
-        </span>
+        </Badge>
       )
     }
 
-    // Resubmission badge + original link
     if (req.originalRequestId) {
       parts.push(
         <span key="resub-group" className="inline-flex items-center gap-1">
-          <span className="px-1.5 py-0.5 bg-amber-100 text-amber-700 rounded text-[10px] font-medium">
+          <Badge variant="subtle" color="warning" size="sm">
             {t('approval.resubmitted')}
-          </span>
+          </Badge>
           <Link
             to={`/request/${req.originalRequestId}`}
-            className="text-[10px] text-amber-600 hover:text-amber-800 hover:underline"
+            className="text-[11px] text-finance-primary hover:underline"
             onClick={(e) => e.stopPropagation()}
           >
             {t('approval.viewOriginal')}
@@ -306,7 +296,7 @@ export default function AdminRequestsPage() {
           key="rejected"
           text={`${req.rejectedBy.name}: ${req.rejectionReason}`}
           maxWidth="160px"
-          className="text-red-500"
+          className="text-finance-danger"
         />
       )
     }
@@ -318,7 +308,7 @@ export default function AdminRequestsPage() {
             req.rejectedBy ? `${req.rejectedBy.name}: ${req.rejectionReason}` : req.rejectionReason
           }
           maxWidth="160px"
-          className="text-orange-600"
+          className="text-finance-danger"
         />
       )
     }
@@ -329,9 +319,9 @@ export default function AdminRequestsPage() {
       parts.push(
         <Tooltip
           key="director"
-          text={t('approval.directorRequired')}
+          text={t('approval.directorRequired', { amount: formatAmount(threshold, 'KRW') })}
           maxWidth="160px"
-          className="text-orange-600"
+          className="text-finance-warning"
         />
       )
     }
@@ -341,89 +331,105 @@ export default function AdminRequestsPage() {
     ) : null
   }
 
+  const sortOptions = [
+    { value: 'date-desc', label: `${t('field.date')} \u2193` },
+    { value: 'date-asc', label: `${t('field.date')} \u2191` },
+    { value: 'payee-asc', label: `${t('field.payee')} \u2191` },
+    { value: 'payee-desc', label: `${t('field.payee')} \u2193` },
+    { value: 'totalAmount-desc', label: `${t('field.totalAmount')} \u2193` },
+    { value: 'totalAmount-asc', label: `${t('field.totalAmount')} \u2191` },
+    { value: 'status-asc', label: `${t('status.label')} \u2191` },
+    { value: 'status-desc', label: `${t('status.label')} \u2193` }
+  ]
+  const refetching = isFetching && !isFetchingNextPage
+
   return (
     <Layout>
-      <div className="mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <h2 className="text-xl font-bold text-finance-primary">{t('nav.adminRequests')}</h2>
-          <div className="flex flex-wrap items-center gap-2">
-            {committeeTabs?.map((c) => (
-              <button
-                key={c}
-                onClick={() => {
-                  setCommitteeFilter(c)
-                  setSelectedIds(new Set())
-                }}
-                className={`px-3 py-1.5 rounded text-sm font-semibold border transition-colors ${
-                  committeeFilter === c
-                    ? 'finance-tab-active'
-                    : 'bg-white text-finance-muted border-finance-border hover:text-finance-primary hover:bg-finance-primary-subtle'
-                }`}
-              >
-                {c === 'all' ? t('status.all') : t(`committee.${c}Short`)}
-              </button>
-            ))}
-            <button
-              onClick={() => {
-                setCorporateCardOnly(!corporateCardOnly)
-                setSelectedIds(new Set())
-              }}
-              aria-pressed={corporateCardOnly}
-              className={`px-3 py-1.5 rounded text-sm font-semibold border transition-colors ${
-                corporateCardOnly
-                  ? 'bg-indigo-100 text-indigo-700 border-indigo-200'
-                  : 'bg-white text-finance-muted border-finance-border hover:text-finance-primary hover:bg-finance-primary-subtle'
-              }`}
-            >
-              {t('filter.corporateCardOnly')}
-            </button>
-            <button
-              onClick={() => setExportDialogOpen(true)}
-              className="finance-secondary-button w-full px-4 py-1.5 text-sm rounded font-semibold transition-colors sm:w-auto"
-            >
-              {selectedIds.size > 0
-                ? `${t('common.exportCsv')} (${selectedIds.size})`
-                : t('common.exportCsv')}
-            </button>
-          </div>
-        </div>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h1 className="finance-page-title">{t('nav.adminRequests')}</h1>
+        <Button variant="outline" size="sm" onClick={() => setExportDialogOpen(true)}>
+          {selectedIds.size > 0
+            ? `${t('common.exportCsv')} (${selectedIds.size})`
+            : t('common.exportCsv')}
+        </Button>
       </div>
 
-      <div className="-mx-3 mb-6 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-        {filterTabs.map((f) => (
-          <button
-            key={f}
-            onClick={() => {
-              setFilter(f)
-              setSelectedIds(new Set())
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        {showCommitteeFilter && (
+          <SegmentedControl<Committee | 'all'>
+            aria-label={t('committee.label')}
+            value={committeeFilter}
+            onChange={(c) => {
+              setCommitteeFilter(c)
+              clearSelection()
             }}
-            className={`shrink-0 px-4 py-2.5 rounded text-sm font-semibold border transition-colors ${
-              filter === f
-                ? 'finance-tab-active'
-                : 'bg-white text-finance-muted border-finance-border hover:text-finance-primary hover:bg-finance-primary-subtle'
-            }`}
-          >
-            {t(`status.${f}`, f)}
-          </button>
-        ))}
+            options={[
+              { value: 'all', label: t('status.all') },
+              { value: 'operations', label: t('committee.operationsShort') },
+              { value: 'preparation', label: t('committee.preparationShort') }
+            ]}
+          />
+        )}
+        <Button
+          variant={corporateCardOnly ? 'secondary' : 'outline'}
+          size="sm"
+          aria-pressed={corporateCardOnly}
+          onClick={() => {
+            setCorporateCardOnly(!corporateCardOnly)
+            clearSelection()
+          }}
+        >
+          {t('filter.corporateCardOnly')}
+        </Button>
       </div>
+
+      <div className="mb-6 grid grid-cols-2 gap-2 sm:block">
+        <StatusFilter
+          label={t('status.label')}
+          value={filter}
+          onChange={(f) => {
+            setFilter(f)
+            clearSelection()
+          }}
+          options={FILTERS.map((f) => ({ value: f, label: t(`status.${f}`, f) }))}
+        />
+        {!corporateCardOnly && (
+          <div className="sm:hidden">
+            <Select
+              size="sm"
+              fullWidth
+              aria-label={t('filter.sort')}
+              options={sortOptions}
+              value={`${sortKey}-${sortDir}`}
+              onChange={(v) => {
+                const [k, d] = (v as string).split('-') as [SortKey, SortDir]
+                setSort(k, d)
+              }}
+            />
+          </div>
+        )}
+      </div>
+
+      {corporateCardOnly && (
+        <p className="mb-3 text-xs text-finance-muted">{t('filter.sortLockedByCorporateCard')}</p>
+      )}
 
       {isLoading ? (
-        <Spinner />
+        <TableSkeleton rows={8} columns={7} />
+      ) : accessible.length === 0 && !hasNextPage ? (
+        <EmptyState title={t('common.noData')} />
       ) : (
         <>
-          {/* Desktop table view */}
           <div className="hidden sm:block">
-            {corporateCardOnly && (
-              <p className="mb-2 text-xs text-finance-muted">
-                {t('filter.sortLockedByCorporateCard')}
-              </p>
-            )}
             <FinanceTable>
               <FinanceTable.Head>
                 <tr>
                   <FinanceTable.Th className="w-10">
-                    <Checkbox checked={allSelected} onChange={toggleAll} />
+                    <Checkbox
+                      aria-label={t('filter.selectAll')}
+                      checked={allSelected}
+                      onChange={toggleAll}
+                    />
                   </FinanceTable.Th>
                   {(
                     [
@@ -463,9 +469,7 @@ export default function AdminRequestsPage() {
                   ))}
                 </tr>
               </FinanceTable.Head>
-              <FinanceTable.Body
-                className={`transition-opacity ${isFetching && !isFetchingNextPage ? 'opacity-40' : ''}`}
-              >
+              <FinanceTable.Body className={`transition-opacity ${refetching ? 'opacity-40' : ''}`}>
                 {accessible.map((req) => (
                   <FinanceTable.Row key={req.id}>
                     <FinanceTable.Td>
@@ -483,7 +487,7 @@ export default function AdminRequestsPage() {
                         {req.date}
                       </Link>
                       {formatFirestoreTime(req.createdAt) && (
-                        <span className="ml-1.5 text-xs text-gray-400">
+                        <span className="ml-1.5 text-xs text-finance-muted">
                           {formatFirestoreTime(req.createdAt)}
                         </span>
                       )}
@@ -505,37 +509,8 @@ export default function AdminRequestsPage() {
             </FinanceTable>
           </div>
 
-          {/* Mobile: sort selector + card view */}
           <div className="sm:hidden">
-            {corporateCardOnly ? (
-              <p className="mb-3 text-xs text-finance-muted">
-                {t('filter.sortLockedByCorporateCard')}
-              </p>
-            ) : (
-              <div className="flex items-center gap-2 mb-3">
-                <Select
-                  options={[
-                    { value: 'date-desc', label: `${t('field.date')} \u2193` },
-                    { value: 'date-asc', label: `${t('field.date')} \u2191` },
-                    { value: 'payee-asc', label: `${t('field.payee')} \u2191` },
-                    { value: 'payee-desc', label: `${t('field.payee')} \u2193` },
-                    { value: 'totalAmount-desc', label: `${t('field.totalAmount')} \u2193` },
-                    { value: 'totalAmount-asc', label: `${t('field.totalAmount')} \u2191` },
-                    { value: 'status-asc', label: `${t('status.label')} \u2191` },
-                    { value: 'status-desc', label: `${t('status.label')} \u2193` }
-                  ]}
-                  value={`${sortKey}-${sortDir}`}
-                  onChange={(v) => {
-                    const [k, d] = (v as string).split('-') as [SortKey, SortDir]
-                    setSort(k, d)
-                  }}
-                />
-              </div>
-            )}
-
-            <div
-              className={`space-y-3 transition-opacity ${isFetching && !isFetchingNextPage ? 'opacity-40' : ''}`}
-            >
+            <div className={`space-y-3 transition-opacity ${refetching ? 'opacity-40' : ''}`}>
               {accessible.map((req) => {
                 const remarks = renderRemarks(req)
                 return (
@@ -560,7 +535,7 @@ export default function AdminRequestsPage() {
                         <span className="min-w-0">
                           {req.date}
                           {formatFirestoreTime(req.createdAt) && (
-                            <span className="ml-1 text-xs text-gray-400">
+                            <span className="ml-1 text-xs text-finance-muted">
                               {formatFirestoreTime(req.createdAt)}
                             </span>
                           )}

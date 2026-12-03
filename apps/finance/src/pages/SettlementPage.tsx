@@ -47,10 +47,10 @@ export default function SettlementPage() {
     open: boolean
     onConfirm: () => void
     message: string
-  }>({ open: false, onConfirm: () => {}, message: '' })
+    destructive: boolean
+  }>({ open: false, onConfirm: () => {}, message: '', destructive: false })
   const closeConfirm = () => setConfirmDialog((prev) => ({ ...prev, open: false }))
 
-  // Review mode state
   const [reviewPhase, setReviewPhase] = useState<ReviewPhase>('select')
   const [reviewSnapshot, setReviewSnapshot] = useState<PaymentRequest[]>([])
   const [reviewIndex, setReviewIndex] = useState(0)
@@ -73,14 +73,13 @@ export default function SettlementPage() {
     [requests, selected]
   )
 
-  // Current request being reviewed (from frozen snapshot)
   const currentReviewRequest = reviewSnapshot[reviewIndex] as PaymentRequest | undefined
   const { data: currentRequester } = useUser(
     reviewPhase === 'review' ? currentReviewRequest?.requestedBy.uid : undefined
   )
 
   const handleRowClick = useCallback(
-    (id: string, index: number, e: React.MouseEvent) => {
+    (id: string, index: number, e: { shiftKey: boolean }) => {
       if (e.shiftKey && lastClickedIndex !== null) {
         const start = Math.min(lastClickedIndex, index)
         const end = Math.max(lastClickedIndex, index)
@@ -121,16 +120,14 @@ export default function SettlementPage() {
     setReviewPhase('review')
   }
 
-  const advanceReview = useCallback(() => {
-    setReviewIndex((prev) => {
-      if (prev < reviewSnapshot.length - 1) {
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-        return prev + 1
-      }
+  const advanceReview = () => {
+    if (reviewIndex < reviewSnapshot.length - 1) {
+      setReviewIndex(reviewIndex + 1)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    } else {
       setReviewPhase('summary')
-      return prev
-    })
-  }, [reviewSnapshot.length])
+    }
+  }
 
   const handleConfirmInclude = () => {
     if (!currentReviewRequest) return
@@ -173,6 +170,7 @@ export default function SettlementPage() {
     if (reviewedIds.size > 0 || rejectedIds.size > 0) {
       setConfirmDialog({
         open: true,
+        destructive: true,
         message: t('settlement.backToSelectConfirm'),
         onConfirm: () => {
           closeConfirm()
@@ -184,7 +182,6 @@ export default function SettlementPage() {
     doBackToSelect()
   }
 
-  // For final settlement, only use reviewed (included) requests
   const includedRequests = reviewSnapshot.filter((r) => reviewedIds.has(r.id))
 
   const groupedByPayee = includedRequests.reduce<Record<string, PaymentRequest[]>>((acc, req) => {
@@ -227,9 +224,7 @@ export default function SettlementPage() {
         })
       )
 
-      // One batchId per (cardType, currency) so KRW and USD become separate
-      // reports/list rows. IDs are generated lazily — only combinations that
-      // actually occur get an id.
+      // One batchId per (cardType, currency) so KRW and USD become separate reports.
       const batchIdCache = new Map<string, string>()
       const resolveBatchId = (isCorporateCard: boolean, currency: Currency) => {
         const key = `${isCorporateCard ? 'cc' : 'reg'}:${currency}`
@@ -281,6 +276,7 @@ export default function SettlementPage() {
     if (!user || !appUser || !currentProject || reviewedIds.size === 0) return
     setConfirmDialog({
       open: true,
+      destructive: false,
       message: t('settlement.settleConfirm', {
         count: reviewedIds.size,
         payeeCount: Object.keys(groupedByPayee).length
@@ -311,20 +307,22 @@ export default function SettlementPage() {
     <Dialog open={confirmDialog.open} onClose={closeConfirm} size="sm">
       <Dialog.Title onClose={closeConfirm}>{t('common.confirm')}</Dialog.Title>
       <Dialog.Content>
-        <p>{confirmDialog.message}</p>
+        <p className="whitespace-pre-line">{confirmDialog.message}</p>
       </Dialog.Content>
       <Dialog.Actions>
         <Button variant="outline" onClick={closeConfirm}>
           {t('common.cancel')}
         </Button>
-        <Button variant="danger" onClick={confirmDialog.onConfirm}>
+        <Button
+          variant={confirmDialog.destructive ? 'danger' : 'primary'}
+          onClick={confirmDialog.onConfirm}
+        >
           {t('common.confirm')}
         </Button>
       </Dialog.Actions>
     </Dialog>
   )
 
-  // ── Summary phase ──
   if (reviewPhase === 'summary') {
     return (
       <Layout>
@@ -343,7 +341,6 @@ export default function SettlementPage() {
     )
   }
 
-  // ── Review phase ──
   if (reviewPhase === 'review' && currentReviewRequest) {
     return (
       <Layout>
@@ -365,7 +362,6 @@ export default function SettlementPage() {
     )
   }
 
-  // ── Select phase (default list view) ──
   if (isProjectClosed(currentProject)) return <Layout>{null}</Layout>
 
   return (

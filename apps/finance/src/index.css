@@ -11,34 +11,12 @@
 
 html {
   background-color: var(--finance-bg);
+  scrollbar-gutter: stable;
 }
 
 /* Fix: Select dropdown (z-1000) renders behind Dialog (z-1050) on mobile Safari */
 :root {
   --tui-z-dropdown: 1100;
-  /* trust-ui-react 1.x changed shape/typography tokens; pin the 0.3.x values so
-     components keep the flatter, tighter look the rest of the app is built on. */
-  --tui-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --tui-font-family: var(--tui-font-sans);
-  --tui-font-size-sm: 0.875rem;
-  --tui-font-size-md: 1rem;
-  --tui-font-size-lg: 1.125rem;
-  --tui-font-size-xl: 1.25rem;
-  --tui-letter-tight: 0;
-  --tui-letter-tighter: 0;
-  --tui-spacing-md: 16px;
-  --tui-spacing-lg: 24px;
-  --tui-spacing-xl: 32px;
-  --tui-spacing-2xl: 48px;
-  --tui-radius-sm: 4px;
-  --tui-radius-md: 6px;
-  --tui-radius-lg: 8px;
-  --tui-radius-xl: 12px;
-  --tui-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --tui-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  --tui-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-  --tui-shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
-  --tui-inset-highlight: none;
   --finance-primary: #002c5f;
   --finance-primary-hover: #001f43;
   --finance-primary-active: #001832;
@@ -47,6 +25,8 @@ html {
   --finance-primary-subtle: #f0f4f8;
   --finance-primary-soft: #e7edf4;
   --finance-accent: #007fa8;
+  --finance-link: #0a58b0;
+  --finance-seal: #c9a23f;
   --finance-accent-hover: #006987;
   --finance-bg: #f6f7f9;
   --finance-panel: #ffffff;
@@ -92,6 +72,8 @@ html {
   --color-finance-primary-subtle: var(--finance-primary-subtle);
   --color-finance-primary-soft: var(--finance-primary-soft);
   --color-finance-accent: var(--finance-accent);
+  --color-finance-link: var(--finance-link);
+  --color-finance-seal: var(--finance-seal);
   --color-finance-accent-hover: var(--finance-accent-hover);
   --color-finance-bg: var(--finance-bg);
   --color-finance-panel: var(--finance-panel);
@@ -124,39 +106,32 @@ html {
 
 :root,
 [data-theme='light'] {
-  --tui-bg: var(--finance-panel);
-  --tui-bg-subtle: var(--finance-surface);
-  --tui-bg-muted: var(--finance-muted-surface);
-  --tui-bg-hover: var(--finance-primary-subtle);
-  --tui-text: var(--finance-text);
-  --tui-text-secondary: var(--finance-body);
-  --tui-text-muted: var(--finance-muted);
-  --tui-border: var(--finance-border);
-  --tui-border-hover: var(--finance-border-hover);
-  --tui-border-focus: var(--finance-primary);
-  --tui-primary: var(--finance-primary);
-  --tui-primary-hover: var(--finance-primary-hover);
-  --tui-primary-active: var(--finance-primary-active);
-  --tui-primary-subtle: var(--finance-primary-surface);
-  --tui-primary-gradient: var(--finance-primary);
-  --tui-secondary: var(--finance-panel);
-  --tui-secondary-hover: var(--finance-primary-subtle);
-  --tui-secondary-active: var(--finance-primary-surface);
-  --tui-secondary-subtle: var(--finance-surface);
-  --tui-secondary-text: var(--finance-primary);
-  --tui-success: var(--finance-accent);
-  --tui-success-hover: var(--finance-accent-hover);
-  --tui-success-subtle: var(--finance-success-bg);
+  --tui-paper: var(--finance-panel);
+  --tui-sheet: var(--finance-panel);
+  --tui-field: var(--finance-surface);
+  --tui-ink: var(--finance-text);
+  --tui-ink-2: var(--finance-body);
+  --tui-ink-3: var(--finance-muted);
+  --tui-on-ink: #ffffff;
+  --tui-rule: var(--finance-border);
+  --tui-rule-strong: var(--finance-border-hover);
+  --tui-accent: var(--finance-primary);
+  --tui-accent-hover: var(--finance-primary-hover);
+  --tui-on-accent: #ffffff;
   --tui-danger: var(--finance-danger);
   --tui-danger-hover: var(--finance-danger-hover);
-  --tui-danger-subtle: var(--finance-danger-bg);
+  --tui-success: var(--finance-accent);
   --tui-warning: var(--finance-warning);
-  --tui-warning-hover: var(--finance-warning-hover);
-  --tui-warning-subtle: var(--finance-warning-bg);
-  --tui-info: var(--finance-accent);
-  --tui-info-hover: var(--finance-accent-hover);
-  --tui-info-subtle: var(--finance-success-bg);
-  --tui-focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px rgba(0, 44, 95, 0.32);
+}
+
+body {
+  font-family: var(--tui-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums,
+.finance-table td {
+  font-variant-numeric: tabular-nums;
 }
 
 .finance-app-bg {
@@ -260,6 +235,92 @@ input[type='radio'] {
 .finance-nav-active {
   background-color: var(--finance-primary-surface);
   color: var(--finance-primary);
+}
+
+/* The navy masthead: trust-ui controls inside it read their colours from these. */
+.finance-masthead {
+  background-color: var(--finance-primary);
+  color: #ffffff;
+  --tui-ink: #ffffff;
+  --tui-ink-2: rgb(255 255 255 / 0.78);
+  --tui-field: rgb(255 255 255 / 0.12);
+  --tui-paper: var(--finance-primary);
+  --tui-rule-strong: rgb(255 255 255 / 0.4);
+  --tui-accent: #ffffff;
+  --tui-on-accent: var(--finance-primary);
+}
+
+.finance-masthead-link {
+  position: relative;
+  color: rgb(255 255 255 / 0.78);
+  transition: color 120ms ease;
+}
+
+.finance-masthead-link:hover {
+  color: #ffffff;
+}
+
+.finance-masthead-link[aria-current='page'] {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.finance-masthead-link[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: -0.6875rem;
+  height: 2px;
+  background-color: var(--finance-seal);
+}
+
+.finance-page-title {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--finance-primary);
+}
+
+@media (min-width: 640px) {
+  .finance-page-title {
+    font-size: 1.875rem;
+  }
+}
+
+.finance-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  color: var(--finance-link);
+  font-weight: 500;
+  text-underline-offset: 3px;
+}
+
+.finance-text-link:hover {
+  text-decoration: underline;
+}
+
+.finance-text-link:focus-visible {
+  outline: 2px solid var(--finance-link);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.finance-count-badge {
+  display: inline-flex;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding: 0 0.3125rem;
+  background-color: var(--finance-seal);
+  color: var(--finance-primary);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .finance-tab-active {
@@ -379,15 +440,19 @@ input[type='radio'] {
   animation: chatPanelEnter 0.2s ease-out;
 }
 
-@keyframes pulseSubtle {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4);
+/* trust-ui pins 44px controls on coarse pointers even in compact density; these
+   selectors out-rank it. 768px is the nav's md collapse point. */
+@media (max-width: 767px) {
+  :root:not([data-density]),
+  :root[data-density] {
+    --tui-control-sm: 30px;
+    --tui-control-md: 36px;
+    --tui-control-lg: 40px;
+    --tui-row-height: 48px;
+    --tui-pad-1: 4px;
+    --tui-pad-2: 8px;
+    --tui-pad-3: 10px;
+    --tui-pad-4: 14px;
+    --tui-font-size-base: 0.875rem;
   }
-  50% {
-    box-shadow: 0 0 0 8px rgba(59, 130, 246, 0);
-  }
-}
-.animate-pulse-subtle {
-  animation: pulseSubtle 2s ease-in-out 3;
 }

@@ -1,18 +1,31 @@
+import { useTranslation } from 'react-i18next'
+import { Banner } from 'trust-ui-react'
+
 interface Props {
   errors: string[]
   title?: string
 }
 
 export default function ErrorAlert({ errors, title }: Props) {
+  const { t } = useTranslation()
   if (errors.length === 0) return null
+
+  const single = !title && errors.length === 1
   return (
-    <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
-      {title && <p className="text-sm font-medium text-red-800 mb-1">{title}</p>}
-      <ul className="list-disc list-inside text-sm text-red-700 space-y-1">
-        {errors.map((err, i) => (
-          <li key={i}>{err}</li>
-        ))}
-      </ul>
-    </div>
+    <Banner
+      role="alert"
+      status="danger"
+      className="mb-6"
+      title={single ? errors[0] : (title ?? t('form.checkErrors'))}
+      description={
+        single ? undefined : (
+          <ul className="list-inside list-disc space-y-1">
+            {errors.map((err, i) => (
+              <li key={i}>{err}</li>
+            ))}
+          </ul>
+        )
+      }
+    />
   )
 }

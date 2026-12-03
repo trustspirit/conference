@@ -32,6 +32,18 @@ export function escapeCsvField(value: string): string {
   return safe
 }
 
+/** Excel needs the BOM to detect UTF-8 (Korean text). */
+function downloadCsv(header: string[], rows: string[], filePrefix: string) {
+  const csv = '\uFEFF' + [header.join(','), ...rows].join('\n')
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${filePrefix}_${new Date().toISOString().slice(0, 10)}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 function getStatusLabel(status: string): string {
   return i18n.t(`status.${status}`, status)
 }
@@ -251,23 +263,11 @@ function getBudgetCodeCsvCellValue(flattened: FlattenedItem, key: CsvColumnKey):
 
 export function exportRequestsCsv(requests: PaymentRequest[], columns?: CsvColumnKey[]) {
   const cols = columns ?? DEFAULT_CSV_COLUMNS
-
   const header = cols.map((key) => escapeCsvField(getCsvColumnLabel(key)))
-
   const rows = requests.map((req) =>
     cols.map((key) => escapeCsvField(getCsvCellValue(req, key))).join(',')
   )
-
-  const bom = '\uFEFF'
-  const csv = bom + [header.join(','), ...rows].join('\n')
-
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `requests_${new Date().toISOString().slice(0, 10)}.csv`
-  link.click()
-  URL.revokeObjectURL(url)
+  downloadCsv(header, rows, 'requests')
 }
 
 export function exportRequestsByBudgetCodeCsv(
@@ -280,15 +280,7 @@ export function exportRequestsByBudgetCodeCsv(
   const rows = flattened.map((f) =>
     cols.map((key) => escapeCsvField(getBudgetCodeCsvCellValue(f, key))).join(',')
   )
-  const bom = '\uFEFF'
-  const csv = bom + [header.join(','), ...rows].join('\n')
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `requests_by_budget_${new Date().toISOString().slice(0, 10)}.csv`
-  link.click()
-  URL.revokeObjectURL(url)
+  downloadCsv(header, rows, 'requests_by_budget')
 }
 
 type FlattenedSettlement = {
@@ -410,15 +402,7 @@ export function exportSettlementsCsv(
       .map((key) => escapeCsvField(getSettlementCsvCellValue(s, key, requestDateMap)))
       .join(',')
   )
-  const bom = '\uFEFF'
-  const csv = bom + [header.join(','), ...rows].join('\n')
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `settlements_${new Date().toISOString().slice(0, 10)}.csv`
-  link.click()
-  URL.revokeObjectURL(url)
+  downloadCsv(header, rows, 'settlements')
 }
 
 export function exportSettlementsByBudgetCodeCsv(
@@ -433,13 +417,5 @@ export function exportSettlementsByBudgetCodeCsv(
       .map((key) => escapeCsvField(getSettlementBudgetCodeCsvCellValue(f, key, requestDateMap)))
       .join(',')
   )
-  const bom = '\uFEFF'
-  const csv = bom + [header.join(','), ...rows].join('\n')
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `settlements_by_budget_${new Date().toISOString().slice(0, 10)}.csv`
-  link.click()
-  URL.revokeObjectURL(url)
+  downloadCsv(header, rows, 'settlements_by_budget')
 }

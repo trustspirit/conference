@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Dialog, Button, Radio } from 'trust-ui-react'
+import { Dialog, Button, Radio, Checkbox } from 'trust-ui-react'
 
 interface Props {
   open: boolean
@@ -43,7 +43,7 @@ export default function CsvExportDialog({
       <Dialog.Content>
         {exportMode !== undefined && onExportModeChange && (
           <div className="mb-4">
-            <div className="flex gap-4">
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
               {(['byRequest', 'byBudgetCode'] as const).map((mode) => (
                 <Radio
                   key={mode}
@@ -58,49 +58,37 @@ export default function CsvExportDialog({
           </div>
         )}
         <div className="mb-4">
-          <p className="text-xs text-gray-500 mb-2 font-medium">{t('common.defaultColumns')}</p>
-          <div className="flex flex-wrap gap-2">
-            {defaultColumns.map((key) => (
-              <span
-                key={key}
-                className="px-2.5 py-1 bg-finance-primary-surface text-finance-primary rounded text-sm"
-              >
-                {getColumnLabel(key)}
-              </span>
-            ))}
-          </div>
+          <p className="mb-2 text-xs font-medium text-finance-muted">
+            {t('common.defaultColumns')}
+          </p>
+          <p className="text-sm text-finance-text">
+            {defaultColumns.map(getColumnLabel).join(' · ')}
+          </p>
         </div>
         {optionalColumns.length > 0 && (
-          <div>
-            <p className="text-xs text-gray-500 mb-2 font-medium">{t('common.optionalColumns')}</p>
-            <div className="flex flex-wrap gap-2">
+          <fieldset>
+            <legend className="mb-2 text-xs font-medium text-finance-muted">
+              {t('common.optionalColumns')}
+            </legend>
+            <div className="grid grid-cols-1 gap-x-4 gap-y-2 min-[400px]:grid-cols-2">
               {optionalColumns.map((key) => (
-                <button
+                <Checkbox
                   key={key}
-                  onClick={() => toggleOptional(key)}
-                  className={`px-2.5 py-1 rounded text-sm border transition-colors ${
-                    selectedOptionals.has(key) ? 'finance-chip-selected' : 'finance-chip'
-                  }`}
-                >
-                  {selectedOptionals.has(key) ? '✓ ' : ''}
-                  {getColumnLabel(key)}
-                </button>
+                  checked={selectedOptionals.has(key)}
+                  onChange={() => toggleOptional(key)}
+                  label={getColumnLabel(key)}
+                />
               ))}
             </div>
-          </div>
+          </fieldset>
         )}
       </Dialog.Content>
       <Dialog.Actions>
-        <Button variant="outline" className="finance-secondary-button" onClick={onClose}>
+        <Button variant="outline" onClick={onClose}>
           {t('common.cancel')}
         </Button>
-        <Button
-          variant="primary"
-          className="finance-primary-button"
-          onClick={() => onExport(selectedOptionals)}
-          disabled={isExporting}
-        >
-          {isExporting ? t('common.exporting') : t('common.exportCsv')}
+        <Button variant="primary" onClick={() => onExport(selectedOptionals)} loading={isExporting}>
+          {t('common.exportCsv')}
         </Button>
       </Dialog.Actions>
     </Dialog>

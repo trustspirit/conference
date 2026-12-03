@@ -7,6 +7,7 @@ import { FieldValue } from 'firebase-admin/firestore'
 import * as nodemailer from 'nodemailer'
 import { randomUUID } from 'node:crypto'
 import { splitCorporateCard, canSplitRequest, SplitValidationError } from './lib/splitCorporateCard'
+import { canReadStoragePath, isValidUploadTarget } from './lib/storageAccess'
 import { resolvePendingSignupRecipients } from './lib/pendingSignupRecipients'
 import { computeProjectStats, archiveProjectSummary } from './lib/projectSummary'
 import { isOwnBankBookPath, routeMapPathsOf, purgeablePathsOf } from './lib/storagePaths'
@@ -181,10 +182,12 @@ export const uploadReceiptsV2 = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'No files provided')
   }
 
+  const target = await assertCanUploadToProject(request.auth.uid, projectId, committee)
+
   const results: UploadResult[] = []
   for (const file of files) {
     const safeName = sanitizeFilename(file.name)
-    const storagePath = `receipts/${projectId || 'default'}/${committee}/${Date.now()}_${safeName}`
+    const storagePath = `receipts/${target.projectId}/${target.committee}/${Date.now()}_${safeName}`
     results.push(await uploadFileToStorage(file, storagePath))
   }
   return results
@@ -248,7 +251,8 @@ export const uploadRouteMap = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'No file provided')
   }
 
-  const storagePath = `routemaps/${projectId || 'default'}/${committee}/${Date.now()}_route.png`
+  const target = await assertCanUploadToProject(request.auth.uid, projectId, committee)
+  const storagePath = `routemaps/${target.projectId}/${target.committee}/${Date.now()}_route.png`
   return await uploadFileToStorage(file, storagePath)
 })
 
@@ -290,42 +294,6 @@ export const deleteStorageFiles = onCall(async (request) => {
   )
   return { deleted: safePaths.length }
 })
-
-const STAFF_ROLES = new Set([
-  'admin',
-  'super_admin',
-  'executive',
-  'session_director',
-  'logistic_admin',
-  'finance_prep',
-  'finance_ops',
-  'approver_ops',
-  'approver_prep'
-])
-
-/**
- * True if the user has any "staff" role anywhere in the system —
- * i.e., system admin/super_admin OR has a staff-level ProjectRole in any project.
- * Used for the bankbook bypass: finance/approver staff need to see other users'
- * bank info for verification.
- */
-async function hasStaffRoleAnywhere(uid: string): Promise<boolean> {
-  const db = admin.firestore()
-  const userDoc = await db.doc(`users/${uid}`).get()
-  const data = userDoc.data()
-  if (!data) return false
-
-  // System-level staff
-  if (data.systemRole === 'super_admin' || data.systemRole === 'admin') return true
-
-  // Project-level: scan all projects (small N in this app — typically <10)
-  const projects = await db.collection('projects').get()
-  for (const p of projects.docs) {
-    const role = p.data()?.memberRoles?.[uid]
-    if (role && STAFF_ROLES.has(role)) return true
-  }
-  return false
-}
 
 async function uidsWithProjectRoles(
   projectId: string | undefined | null,
@@ -378,41 +346,53 @@ function getSystemRole(d: FirebaseFirestore.DocumentData | undefined): string | 
 }
 
 async function assertCanReadStoragePath(uid: string, storagePath: string): Promise<void> {
-  // Reject path traversal and absolute paths up front. We check for a standalone
-  // ".." path *segment* rather than a bare ".." substring: filenames are sanitized
-  // at upload (slashes/backslashes replaced), so ".." inside a filename
-  // (e.g. "card-receipt_view..pdf") can never escape its directory and is legitimate.
+  // ".." is rejected only as a whole segment: sanitized filenames may legitimately contain it.
   const segments = storagePath.split('/')
   if (storagePath.startsWith('/') || segments.some((s) => s === '..')) {
     throw new HttpsError('invalid-argument', 'Invalid storage path')
   }
-  const isStaff = await hasStaffRoleAnywhere(uid)
-
-  // bankbook/{ownerUid}/... and vendor-bankbook/{ownerUid}/...
-  const bankMatch = storagePath.match(/^(?:vendor-)?bankbook\/([^/]+)\//)
-  if (bankMatch) {
-    const ownerUid = bankMatch[1]
-    if (ownerUid !== uid && !isStaff) {
-      throw new HttpsError('permission-denied', 'Not authorized to read this file')
-    }
-    return
+  const db = admin.firestore()
+  const bankBookOwner = storagePath.match(/^(?:vendor-)?bankbook\/([^/]+)\//)?.[1]
+  const [userDoc, projectsSnap, ownerRequestsSnap] = await Promise.all([
+    db.doc(`users/${uid}`).get(),
+    db.collection('projects').get(),
+    bankBookOwner && bankBookOwner !== uid
+      ? db
+          .collection('requests')
+          .where('requestedBy.uid', '==', bankBookOwner)
+          .select('projectId')
+          .get()
+      : null
+  ])
+  const allowed = canReadStoragePath(
+    {
+      uid,
+      systemRole: getSystemRole(userDoc.data()),
+      projects: projectsSnap.docs.map((d) => ({
+        id: d.id,
+        memberRoles: (d.data()?.memberRoles ?? {}) as Record<string, string>
+      })),
+      ownerRequestProjectIds: ownerRequestsSnap?.docs.map((d) => d.get('projectId') as string)
+    },
+    storagePath
+  )
+  if (!allowed) {
+    throw new HttpsError('permission-denied', 'Not authorized to read this file')
   }
+}
 
-  // receipts/{projectId}/... and routemaps/{projectId}/... — staff or project member
-  const projectMatch = storagePath.match(/^(?:receipts|routemaps)\/([^/]+)\//)
-  if (projectMatch) {
-    if (isStaff) return
-    const projectId = projectMatch[1]
-    const proj = await admin.firestore().doc(`projects/${projectId}`).get()
-    const memberRoles = proj.data()?.memberRoles as Record<string, string> | undefined
-    if (!memberRoles || memberRoles[uid] === undefined) {
-      throw new HttpsError('permission-denied', 'Not authorized to read this file')
-    }
-    return
+async function assertCanUploadToProject(
+  uid: string,
+  projectId: unknown,
+  committee: unknown
+): Promise<{ projectId: string; committee: string }> {
+  if (typeof projectId !== 'string' || !projectId || projectId.includes('/')) {
+    throw new HttpsError('invalid-argument', 'projectId is required')
   }
-
-  // Unknown path prefix — deny by default.
-  throw new HttpsError('permission-denied', 'Not authorized to read this file')
+  if (!isValidUploadTarget(await callerProjectRole(projectId, uid), committee)) {
+    throw new HttpsError('permission-denied', 'Not a member of this project')
+  }
+  return { projectId, committee }
 }
 
 // 파일 다운로드 프록시 (CORS 우회)

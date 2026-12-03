@@ -1,10 +1,51 @@
 import { useTranslation } from 'react-i18next'
 import { UNIQUE_BUDGET_CODES } from '../../constants/budgetCodes'
-import { formatAmount } from '../../lib/currency'
+import FinanceTable from '../table/FinanceTable'
+import { krw } from './moneyFormat'
 
 interface Props {
   byBudgetCode: Record<number, { count: number; amount: number; approvedAmount: number }>
   budgetByCode: Record<number, number>
+}
+
+interface Row {
+  budget: number
+  count: number
+  requested: number
+  approved: number
+}
+
+function usageRate(row: Row) {
+  return row.budget > 0 ? Math.round((row.approved / row.budget) * 100) : null
+}
+
+function FigureCells({ row }: { row: Row }) {
+  const remaining = row.budget - row.approved
+  const overTone = row.budget > 0 && remaining < 0 ? 'font-semibold text-finance-danger' : ''
+  const rate = usageRate(row)
+  const num = 'font-mono whitespace-nowrap tabular-nums'
+  return (
+    <>
+      <FinanceTable.Td size="compact" align="right" className={num}>
+        {krw(row.budget)}
+      </FinanceTable.Td>
+      <FinanceTable.Td size="compact" align="right" className={num}>
+        {row.count}
+      </FinanceTable.Td>
+      <FinanceTable.Td size="compact" align="right" className={num}>
+        {krw(row.requested)}
+      </FinanceTable.Td>
+      <FinanceTable.Td size="compact" align="right" className={num}>
+        {krw(row.approved)}
+      </FinanceTable.Td>
+      <FinanceTable.Td size="compact" align="right" className={`${num} ${overTone}`}>
+        {krw(remaining)}
+      </FinanceTable.Td>
+      <FinanceTable.Td size="compact" align="right" className={`${num} ${overTone}`}>
+        {rate == null ? '-' : `${rate}%`}
+      </FinanceTable.Td>
+    </>
+  )
 }
 
 /** 예산 코드별 예산/신청/승인/잔액을 표로 보여준다. 저장된 통계만 사용하므로 원본 신청서가 없어도 동작한다. */
@@ -13,21 +54,18 @@ export default function BudgetCodeSummaryTable({ byBudgetCode, budgetByCode }: P
 
   const rows = UNIQUE_BUDGET_CODES.map((code) => {
     const d = byBudgetCode[code] ?? { count: 0, amount: 0, approvedAmount: 0 }
-    const budget = budgetByCode[code] ?? 0
     return {
       code,
-      budget,
+      budget: budgetByCode[code] ?? 0,
       count: d.count,
       requested: d.amount,
-      approved: d.approvedAmount,
-      remaining: budget - d.approvedAmount,
-      rate: budget > 0 ? Math.round((d.approvedAmount / budget) * 100) : null
+      approved: d.approvedAmount
     }
   }).filter((r) => r.count > 0 || r.budget > 0)
 
   if (rows.length === 0) return null
 
-  const total = rows.reduce(
+  const total = rows.reduce<Row>(
     (acc, r) => ({
       budget: acc.budget + r.budget,
       count: acc.count + r.count,
@@ -36,64 +74,45 @@ export default function BudgetCodeSummaryTable({ byBudgetCode, budgetByCode }: P
     }),
     { budget: 0, count: 0, requested: 0, approved: 0 }
   )
-  const totalRemaining = total.budget - total.approved
-  const totalRate = total.budget > 0 ? Math.round((total.approved / total.budget) * 100) : null
-
-  const num = 'px-3 py-2 text-right font-mono whitespace-nowrap'
-  const head = 'px-3 py-2 text-right font-medium whitespace-nowrap'
-  const over = (remaining: number, budget: number) =>
-    budget > 0 && remaining < 0 ? 'text-red-600 font-semibold' : ''
 
   return (
-    <div className="finance-panel rounded-lg p-4 mb-6 overflow-x-auto">
-      <h3 className="text-sm font-semibold text-finance-primary mb-3">
+    <section className="finance-panel mb-6 rounded-lg p-4">
+      <h3 className="mb-3 text-sm font-semibold text-finance-primary">
         {t('archive.codeTable.title')}
       </h3>
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-finance-border-soft text-xs text-finance-muted">
-            <th className="px-3 py-2 text-left font-medium">{t('archive.codeTable.code')}</th>
-            <th className={head}>{t('archive.codeTable.budget')}</th>
-            <th className={head}>{t('archive.codeTable.count')}</th>
-            <th className={head}>{t('archive.codeTable.requested')}</th>
-            <th className={head}>{t('archive.codeTable.approved')}</th>
-            <th className={head}>{t('archive.codeTable.remaining')}</th>
-            <th className={head}>{t('archive.codeTable.rate')}</th>
+      <FinanceTable variant="embedded" minWidthClassName="min-w-[640px]">
+        <FinanceTable.Head>
+          <tr>
+            <FinanceTable.Th size="compact">{t('archive.codeTable.code')}</FinanceTable.Th>
+            {(['budget', 'count', 'requested', 'approved', 'remaining', 'rate'] as const).map(
+              (key) => (
+                <FinanceTable.Th
+                  key={key}
+                  size="compact"
+                  align="right"
+                  className="whitespace-nowrap"
+                >
+                  {t(`archive.codeTable.${key}`)}
+                </FinanceTable.Th>
+              )
+            )}
           </tr>
-        </thead>
-        <tbody>
+        </FinanceTable.Head>
+        <FinanceTable.Body>
           {rows.map((r) => (
-            <tr key={r.code} className="border-b border-finance-border-soft">
-              <td className="px-3 py-2">{t(`budgetCode.${r.code}`)}</td>
-              <td className={num}>{formatAmount(r.budget, 'KRW')}</td>
-              <td className={num}>{r.count}</td>
-              <td className={num}>{formatAmount(r.requested, 'KRW')}</td>
-              <td className={num}>{formatAmount(r.approved, 'KRW')}</td>
-              <td className={`${num} ${over(r.remaining, r.budget)}`}>
-                {formatAmount(r.remaining, 'KRW')}
-              </td>
-              <td className={`${num} ${over(r.remaining, r.budget)}`}>
-                {r.rate == null ? '-' : `${r.rate}%`}
-              </td>
-            </tr>
+            <FinanceTable.Row key={r.code} hover={false}>
+              <FinanceTable.Td size="compact">{t(`budgetCode.${r.code}`)}</FinanceTable.Td>
+              <FigureCells row={r} />
+            </FinanceTable.Row>
           ))}
-        </tbody>
-        <tfoot>
+        </FinanceTable.Body>
+        <FinanceTable.Footer>
           <tr className="font-semibold">
-            <td className="px-3 py-2">{t('archive.codeTable.total')}</td>
-            <td className={num}>{formatAmount(total.budget, 'KRW')}</td>
-            <td className={num}>{total.count}</td>
-            <td className={num}>{formatAmount(total.requested, 'KRW')}</td>
-            <td className={num}>{formatAmount(total.approved, 'KRW')}</td>
-            <td className={`${num} ${over(totalRemaining, total.budget)}`}>
-              {formatAmount(totalRemaining, 'KRW')}
-            </td>
-            <td className={`${num} ${over(totalRemaining, total.budget)}`}>
-              {totalRate == null ? '-' : `${totalRate}%`}
-            </td>
+            <FinanceTable.Td size="compact">{t('archive.codeTable.total')}</FinanceTable.Td>
+            <FigureCells row={total} />
           </tr>
-        </tfoot>
-      </table>
-    </div>
+        </FinanceTable.Footer>
+      </FinanceTable>
+    </section>
   )
 }

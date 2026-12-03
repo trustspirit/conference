@@ -1,10 +1,14 @@
 import { TextField } from 'trust-ui-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { UNIQUE_BUDGET_CODES } from '../../constants/budgetCodes'
 import { BUDGET_COUNTED_STATUSES } from '../../lib/budgetStatuses'
 import StatusBadge from '../StatusBadge'
+import EmptyState from '../EmptyState'
+import FinanceTable from '../table/FinanceTable'
+import FilterChips from './FilterChips'
+import { krw, usd } from './moneyFormat'
 import {
   flattenRequestsToItems,
   filterByBudgetCode,
@@ -17,6 +21,7 @@ import type { PaymentRequest } from '../../types'
 import { DASHBOARD_PAGE_SIZE, LoadMoreButton } from './listPaging'
 
 const PAGE_SIZE = DASHBOARD_PAGE_SIZE
+const ALL_CODES = 'all'
 
 interface Props {
   requests: PaymentRequest[]
@@ -25,10 +30,66 @@ interface Props {
 
 type CodeFilter = number | 'all'
 
+function SortableTh({
+  label,
+  sortKey,
+  activeKey,
+  direction,
+  onSort,
+  align
+}: {
+  label: string
+  sortKey: SortKey
+  activeKey: SortKey
+  direction: SortDirection
+  onSort: (key: SortKey) => void
+  align?: 'right'
+}) {
+  const active = sortKey === activeKey
+  return (
+    <FinanceTable.Th
+      size="compact"
+      align={align}
+      aria-sort={active ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(sortKey)}
+        className={`inline-flex items-center gap-1 select-none hover:text-finance-primary ${
+          active ? 'text-finance-primary' : ''
+        }`}
+      >
+        {label}
+        {active && <span aria-hidden>{direction === 'asc' ? '▲' : '▼'}</span>}
+      </button>
+    </FinanceTable.Th>
+  )
+}
+
+function CodeTag({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex w-fit items-center rounded border border-finance-border bg-finance-surface px-1.5 py-0.5 text-[11px] font-semibold text-finance-body">
+      {children}
+    </span>
+  )
+}
+
+function RowAmount({ amountKrw, amountUsd }: { amountKrw: number; amountUsd: number }) {
+  if (amountUsd > 0 && amountKrw === 0) return <>{usd(amountUsd)} USD</>
+  return (
+    <>
+      {krw(amountKrw)}
+      {amountUsd > 0 && (
+        <div className="text-[11px] text-finance-muted">({usd(amountUsd)} USD)</div>
+      )}
+    </>
+  )
+}
+
 export default function BudgetCodeItemList({ requests, usdToKrwRate }: Props) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [codeFilter, setCodeFilter] = useState<CodeFilter>('all')
+  const [codeFilter, setCodeFilter] = useState<CodeFilter>(ALL_CODES)
   const [search, setSearch] = useState('')
   const [sortKey, setSortKey] = useState<SortKey>('date')
   const [sortDir, setSortDir] = useState<SortDirection>('desc')
@@ -45,242 +106,182 @@ export default function BudgetCodeItemList({ requests, usdToKrwRate }: Props) {
     return sortItems(bySearch, sortKey, sortDir)
   }, [allRows, codeFilter, search, sortKey, sortDir])
 
-  const onHeaderClick = (key: SortKey) => {
+  const onSort = (key: SortKey) => {
     if (key === sortKey) {
       setSortDir(sortDir === 'asc' ? 'desc' : 'asc')
     } else {
       setSortKey(key)
       setSortDir(key === 'submitterName' ? 'asc' : 'desc')
     }
-  }
-
-  const sortArrow = (key: SortKey) => (key === sortKey ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '')
-
-  useEffect(() => {
     setVisible(PAGE_SIZE)
-  }, [codeFilter, search, sortKey, sortDir])
+  }
 
   const visibleRows = filtered.slice(0, visible)
   const hasMore = filtered.length > visibleRows.length
+  const sortProps = { activeKey: sortKey, direction: sortDir, onSort }
 
   return (
-    <section className="finance-panel rounded-lg mb-6 p-4">
-      <h3 className="text-sm font-semibold text-finance-primary mb-3">
+    <section className="finance-panel mb-6 rounded-lg p-4">
+      <h3 className="mb-3 text-sm font-semibold text-finance-primary">
         {t('dashboard.budgetCodeItemList.title')}
       </h3>
 
-      {/* Filter chips */}
-      <div
-        className="flex flex-wrap gap-1.5 mb-3"
-        role="tablist"
-        aria-label={t('dashboard.byBudgetCode')}
-      >
-        <FilterChip
-          active={codeFilter === 'all'}
-          label={t('dashboard.budgetCodeItemList.filterAll')}
-          onClick={() => setCodeFilter('all')}
-        />
-        {UNIQUE_BUDGET_CODES.map((code) => (
-          <FilterChip
-            key={code}
-            active={codeFilter === code}
-            label={`${code} · ${t(`budgetCode.${code}`)}`}
-            onClick={() => setCodeFilter(code)}
-          />
-        ))}
-      </div>
+      <FilterChips
+        ariaLabel={t('dashboard.byBudgetCode')}
+        value={String(codeFilter)}
+        onChange={(v) => {
+          setCodeFilter(v === ALL_CODES ? ALL_CODES : Number(v))
+          setVisible(PAGE_SIZE)
+        }}
+        options={[
+          { value: ALL_CODES, label: t('dashboard.budgetCodeItemList.filterAll') },
+          ...UNIQUE_BUDGET_CODES.map((code) => ({
+            value: String(code),
+            label: `${code} · ${t(`budgetCode.${code}`)}`
+          }))
+        ]}
+      />
 
-      {/* Search */}
       <TextField
         size="sm"
         fullWidth
+        type="search"
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={(e) => {
+          setSearch(e.target.value)
+          setVisible(PAGE_SIZE)
+        }}
         placeholder={t('dashboard.budgetCodeItemList.searchPlaceholder')}
+        aria-label={t('dashboard.budgetCodeItemList.searchPlaceholder')}
       />
 
-      {allRows.length === 0 ? (
-        <p className="text-sm text-finance-muted py-8 text-center">{t('common.noData')}</p>
-      ) : filtered.length === 0 ? (
-        <p className="text-sm text-finance-muted py-8 text-center">
-          {t('dashboard.budgetCodeItemList.emptyForFilter')}
-        </p>
-      ) : (
-        <>
-          {/* Desktop table */}
-          <div className="hidden sm:block overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-finance-muted border-b border-finance-border-soft">
-                  <Th onClick={() => onHeaderClick('date')}>
-                    {t('dashboard.budgetCodeItemList.columns.date')}
-                    {sortArrow('date')}
-                  </Th>
-                  <Th onClick={() => onHeaderClick('submitterName')}>
-                    {t('dashboard.budgetCodeItemList.columns.submitter')}
-                    {sortArrow('submitterName')}
-                  </Th>
-                  <Th>{t('dashboard.budgetCodeItemList.columns.committee')}</Th>
-                  <Th>{t('dashboard.budgetCodeItemList.columns.code')}</Th>
-                  <Th>{t('dashboard.budgetCodeItemList.columns.description')}</Th>
-                  <Th onClick={() => onHeaderClick('amountKrw')} className="text-right">
-                    {t('dashboard.budgetCodeItemList.columns.amount')}
-                    {sortArrow('amountKrw')}
-                  </Th>
-                  <Th>{t('dashboard.budgetCodeItemList.columns.status')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleRows.map((row) => (
-                  <tr
-                    key={`${row.requestId}__${row.itemIndex}`}
-                    className="border-b border-finance-border-soft hover:bg-finance-surface cursor-pointer"
-                    onClick={() => navigate(`/request/${row.requestId}`)}
-                  >
-                    <Td>{row.date}</Td>
-                    <Td>{row.submitterName}</Td>
-                    <Td>{t(`committee.${row.committee}`)}</Td>
-                    <Td>
-                      <div className="flex flex-col gap-0.5">
-                        <span className="inline-flex w-fit items-center rounded border border-finance-border bg-finance-surface px-1.5 py-0.5 text-[11px] font-semibold text-finance-body">
-                          {row.budgetCode} · {t(`budgetCode.${row.budgetCode}`)}
-                        </span>
-                        {row.budgetDescKey && (
-                          <span className="text-[11px] text-finance-muted">
-                            {t(`budgetCode.items.${row.budgetDescKey}`)}
-                          </span>
-                        )}
-                      </div>
-                    </Td>
-                    <Td className="max-w-xs truncate" title={row.description}>
-                      {row.description}
-                    </Td>
-                    <Td className="text-right whitespace-nowrap">
-                      {row.amountUsd > 0 && row.amountKrw === 0 ? (
-                        <div>${row.amountUsd.toLocaleString('en-US')} USD</div>
-                      ) : (
-                        <>
-                          <div>₩{row.amountKrw.toLocaleString('en-US')}</div>
-                          {row.amountUsd > 0 && (
-                            <div className="text-[11px] text-finance-muted">
-                              (${row.amountUsd.toLocaleString('en-US')} USD)
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </Td>
-                    <Td>
-                      <StatusBadge status={row.status} />
-                    </Td>
+      <div className="mt-3">
+        {allRows.length === 0 ? (
+          <EmptyState title={t('common.noData')} />
+        ) : filtered.length === 0 ? (
+          <EmptyState title={t('dashboard.budgetCodeItemList.emptyForFilter')} />
+        ) : (
+          <>
+            <div className="hidden sm:block">
+              <FinanceTable variant="embedded" minWidthClassName="min-w-[760px]">
+                <FinanceTable.Head>
+                  <tr>
+                    <SortableTh
+                      label={t('dashboard.budgetCodeItemList.columns.date')}
+                      sortKey="date"
+                      {...sortProps}
+                    />
+                    <SortableTh
+                      label={t('dashboard.budgetCodeItemList.columns.submitter')}
+                      sortKey="submitterName"
+                      {...sortProps}
+                    />
+                    <FinanceTable.Th size="compact">
+                      {t('dashboard.budgetCodeItemList.columns.committee')}
+                    </FinanceTable.Th>
+                    <FinanceTable.Th size="compact">
+                      {t('dashboard.budgetCodeItemList.columns.code')}
+                    </FinanceTable.Th>
+                    <FinanceTable.Th size="compact">
+                      {t('dashboard.budgetCodeItemList.columns.description')}
+                    </FinanceTable.Th>
+                    <SortableTh
+                      label={t('dashboard.budgetCodeItemList.columns.amount')}
+                      sortKey="amountKrw"
+                      align="right"
+                      {...sortProps}
+                    />
+                    <FinanceTable.Th size="compact">
+                      {t('dashboard.budgetCodeItemList.columns.status')}
+                    </FinanceTable.Th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </FinanceTable.Head>
+                <FinanceTable.Body>
+                  {visibleRows.map((row) => (
+                    <FinanceTable.Row
+                      key={`${row.requestId}__${row.itemIndex}`}
+                      className="cursor-pointer"
+                      onClick={() => navigate(`/request/${row.requestId}`)}
+                    >
+                      <FinanceTable.Td size="compact" className="whitespace-nowrap align-top">
+                        {row.date}
+                      </FinanceTable.Td>
+                      <FinanceTable.Td size="compact" className="align-top">
+                        {row.submitterName}
+                      </FinanceTable.Td>
+                      <FinanceTable.Td size="compact" className="whitespace-nowrap align-top">
+                        {t(`committee.${row.committee}`)}
+                      </FinanceTable.Td>
+                      <FinanceTable.Td size="compact" className="align-top">
+                        <div className="flex flex-col gap-0.5">
+                          <CodeTag>
+                            {row.budgetCode} · {t(`budgetCode.${row.budgetCode}`)}
+                          </CodeTag>
+                          {row.budgetDescKey && (
+                            <span className="text-[11px] text-finance-muted">
+                              {t(`budgetCode.items.${row.budgetDescKey}`)}
+                            </span>
+                          )}
+                        </div>
+                      </FinanceTable.Td>
+                      <FinanceTable.Td
+                        size="compact"
+                        className="max-w-xs truncate align-top"
+                        title={row.description}
+                      >
+                        {row.description}
+                      </FinanceTable.Td>
+                      <FinanceTable.Td
+                        size="compact"
+                        align="right"
+                        className="whitespace-nowrap align-top tabular-nums"
+                      >
+                        <RowAmount amountKrw={row.amountKrw} amountUsd={row.amountUsd} />
+                      </FinanceTable.Td>
+                      <FinanceTable.Td size="compact" className="align-top">
+                        <StatusBadge status={row.status} />
+                      </FinanceTable.Td>
+                    </FinanceTable.Row>
+                  ))}
+                </FinanceTable.Body>
+              </FinanceTable>
+            </div>
 
-          {/* Mobile cards */}
-          <ul className="sm:hidden space-y-2">
-            {visibleRows.map((row) => (
-              <li
-                key={`${row.requestId}__${row.itemIndex}`}
-                className="border border-finance-border-soft rounded p-3"
-              >
-                <Link to={`/request/${row.requestId}`} className="block">
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="text-xs text-finance-muted">
-                      {row.date} · {row.submitterName}
-                    </span>
-                    <StatusBadge status={row.status} />
-                  </div>
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="inline-flex items-center rounded border border-finance-border bg-finance-surface px-1.5 py-0.5 text-[11px] font-semibold">
-                      {row.budgetCode} · {t(`budgetCode.${row.budgetCode}`)}
-                    </span>
-                    {row.amountUsd > 0 && row.amountKrw === 0 ? (
-                      <span className="text-sm font-semibold">
-                        ${row.amountUsd.toLocaleString('en-US')} USD
+            <ul className="divide-y divide-finance-border-soft border-y border-finance-border-soft sm:hidden">
+              {visibleRows.map((row) => (
+                <li key={`${row.requestId}__${row.itemIndex}`}>
+                  <Link to={`/request/${row.requestId}`} className="block py-2.5">
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <span className="truncate text-xs text-finance-muted">
+                        {row.date} · {row.submitterName}
                       </span>
-                    ) : (
-                      <span className="text-sm font-semibold">
-                        ₩{row.amountKrw.toLocaleString('en-US')}
+                      <StatusBadge status={row.status} />
+                    </div>
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <CodeTag>
+                        {row.budgetCode} · {t(`budgetCode.${row.budgetCode}`)}
+                      </CodeTag>
+                      <span className="text-sm font-semibold whitespace-nowrap tabular-nums">
+                        {row.amountUsd > 0 && row.amountKrw === 0
+                          ? `${usd(row.amountUsd)} USD`
+                          : krw(row.amountKrw)}
                       </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-finance-muted truncate">{row.description}</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                    </div>
+                    <p className="truncate text-xs text-finance-muted">{row.description}</p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
 
-          {hasMore && (
-            <LoadMoreButton
-              remaining={filtered.length - visibleRows.length}
-              onClick={() => setVisible((v) => v + PAGE_SIZE)}
-            />
-          )}
-        </>
-      )}
+            {hasMore && (
+              <LoadMoreButton
+                remaining={filtered.length - visibleRows.length}
+                onClick={() => setVisible((v) => v + PAGE_SIZE)}
+              />
+            )}
+          </>
+        )}
+      </div>
     </section>
-  )
-}
-
-function FilterChip({
-  active,
-  label,
-  onClick
-}: {
-  active: boolean
-  label: string
-  onClick: () => void
-}) {
-  return (
-    <button
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={`px-2.5 py-1 rounded-full text-xs whitespace-nowrap transition-colors ${
-        active
-          ? 'bg-finance-primary text-white'
-          : 'text-finance-muted hover:bg-finance-border-soft border border-finance-border-soft'
-      }`}
-    >
-      {label}
-    </button>
-  )
-}
-
-function Th({
-  children,
-  onClick,
-  className = ''
-}: {
-  children: React.ReactNode
-  onClick?: () => void
-  className?: string
-}) {
-  const interactive = !!onClick
-  return (
-    <th
-      onClick={onClick}
-      className={`px-2 py-2 font-medium text-xs ${interactive ? 'cursor-pointer select-none hover:text-finance-primary' : ''} ${className}`}
-    >
-      {children}
-    </th>
-  )
-}
-
-function Td({
-  children,
-  className = '',
-  title
-}: {
-  children: React.ReactNode
-  className?: string
-  title?: string
-}) {
-  return (
-    <td className={`px-2 py-2 align-top ${className}`} title={title}>
-      {children}
-    </td>
   )
 }

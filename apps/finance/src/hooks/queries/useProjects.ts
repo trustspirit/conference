@@ -12,7 +12,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '@conference/firebase'
 import { queryKeys } from './queryKeys'
-import type { AppUser, Project } from '../../types'
+import type { AppUser, Project, ProjectRole } from '../../types'
 import type { DashboardStats } from './useCloudFunctions'
 import { effectiveSystemRole } from '../useProjectRole'
 
@@ -32,9 +32,23 @@ async function fetchProjects(appUser: AppUser): Promise<Project[]> {
 
 export function useProjects(appUser: AppUser | null) {
   return useQuery({
-    queryKey: appUser ? queryKeys.projects.all(appUser.uid) : ['projects', 'none'],
+    // assignedProjectCount and systemRole are in the key so the list refetches
+    // the moment an admin assigns or promotes this user (the user doc is
+    // live-subscribed in AuthContext). Without them a pending signup kept the
+    // cached empty list until a manual reload.
+    queryKey: appUser
+      ? [
+          ...queryKeys.projects.all(appUser.uid),
+          appUser.assignedProjectCount ?? 0,
+          appUser.systemRole ?? null
+        ]
+      : ['projects', 'none'],
     queryFn: () => fetchProjects(appUser!),
-    enabled: !!appUser
+    enabled: !!appUser,
+    // Keep the list on screen while it refetches for the same user, so a role or
+    // assignment change does not unmount the page (and its open dialogs).
+    placeholderData: (previous, previousQuery) =>
+      appUser && previousQuery?.queryKey[1] === appUser.uid ? previous : undefined
   })
 }
 
@@ -112,29 +126,16 @@ export function useRestoreProject() {
   })
 }
 
-export function useUpdateProjectMembers() {
+/** Add one account to a project with an explicit role. */
+export function useAddProjectMember() {
   const queryClient = useQueryClient()
-
   return useMutation({
-    mutationFn: async (params: {
-      projectId: string
-      addUids: string[]
-      removeUids: string[]
-      currentMemberUids: string[]
-    }) => {
-      const projectUpdate: Record<string, unknown> = {}
-      for (const uid of params.addUids) {
-        projectUpdate[`memberRoles.${uid}`] = 'user' // default role; admins can change later
-      }
-      for (const uid of params.removeUids) {
-        projectUpdate[`memberRoles.${uid}`] = deleteField()
-      }
-      if (Object.keys(projectUpdate).length > 0) {
-        await updateDoc(doc(db, 'projects', params.projectId), projectUpdate)
-      }
+    mutationFn: async (p: { projectId: string; uid: string; role: ProjectRole }) => {
+      await updateDoc(doc(db, 'projects', p.projectId), { [`memberRoles.${p.uid}`]: p.role })
     },
-    onSuccess: () => {
+    onSuccess: (_d, p) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.root() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.projects.members(p.projectId) })
       queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
     }
   })

@@ -1,9 +1,60 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Dialog, Button, Checkbox, TextField } from 'trust-ui-react'
+import { Dialog, Button, Checkbox, TextArea } from 'trust-ui-react'
 import SignaturePad from './SignaturePad'
 import BudgetWarningBanner from './BudgetWarningBanner'
 import BankBookPreview from './BankBookPreview'
+
+interface DecisionDialogProps {
+  open: boolean
+  onClose: () => void
+  isPending: boolean
+  title: string
+  confirmLabel: string
+  confirmVariant: 'primary' | 'danger'
+  confirmDisabled?: boolean
+  onConfirm: () => void
+  children: ReactNode
+}
+
+/** A dialog that cannot be dismissed while its action is in flight. */
+function DecisionDialog({
+  open,
+  onClose,
+  isPending,
+  title,
+  confirmLabel,
+  confirmVariant,
+  confirmDisabled = false,
+  onConfirm,
+  children
+}: DecisionDialogProps) {
+  const { t } = useTranslation()
+  const closeUnlessPending = () => {
+    if (!isPending) onClose()
+  }
+  return (
+    <Dialog open={open} onClose={closeUnlessPending} size="md">
+      <Dialog.Title onClose={closeUnlessPending} showClose>
+        {title}
+      </Dialog.Title>
+      <Dialog.Content>{children}</Dialog.Content>
+      <Dialog.Actions>
+        <Button variant="outline" onClick={onClose} disabled={isPending}>
+          {t('common.cancel')}
+        </Button>
+        <Button
+          variant={confirmVariant}
+          onClick={onConfirm}
+          disabled={confirmDisabled}
+          loading={isPending}
+        >
+          {confirmLabel}
+        </Button>
+      </Dialog.Actions>
+    </Dialog>
+  )
+}
 
 interface ApprovalModalProps {
   open: boolean
@@ -18,7 +69,6 @@ interface ApprovalModalProps {
   budgetUsage: React.ComponentProps<typeof BudgetWarningBanner>['budgetUsage']
   savedSignature: string | undefined
   onConfirm: (signature: string) => void
-  onSignatureSync?: (signature: string) => void
   isPending: boolean
 }
 
@@ -30,216 +80,157 @@ export function ApprovalModal({
   budgetUsage,
   savedSignature,
   onConfirm,
-  onSignatureSync,
   isPending
 }: ApprovalModalProps) {
   const { t } = useTranslation()
   const [signatureData, setSignatureData] = useState(savedSignature || '')
+  const usingSaved = !!savedSignature && signatureData === savedSignature
 
   return (
-    <Dialog
+    <DecisionDialog
       open={open}
-      onClose={() => {
-        if (!isPending) onClose()
-      }}
-      size="md"
+      onClose={onClose}
+      isPending={isPending}
+      title={t('approval.signTitle')}
+      confirmLabel={t('approval.signAndApprove')}
+      confirmVariant="primary"
+      confirmDisabled={!signatureData}
+      onConfirm={() => onConfirm(signatureData)}
     >
-      <Dialog.Title
-        onClose={() => {
-          if (!isPending) onClose()
-        }}
-        showClose
-      >
-        {t('approval.signTitle')}
-      </Dialog.Title>
-      <Dialog.Content>
-        {request && (
-          <div className="mb-4 p-3 bg-finance-surface border border-finance-border rounded-lg">
-            <p className="text-xs font-medium text-finance-muted mb-1">
-              {t('field.payee')}: {request.payee}
-            </p>
-            {!request.isCorporateCard && (
-              <p className="text-xs text-finance-muted mb-2">
+      {request && (
+        <div className="mb-4 rounded-lg border border-finance-border bg-finance-surface p-3">
+          <p className="mb-1 text-xs font-medium text-finance-muted">
+            {t('field.payee')}: {request.payee}
+          </p>
+          {!request.isCorporateCard && (
+            <>
+              <p className="mb-2 text-xs text-finance-muted">
                 {t('field.bankAndAccount')}: {request.bankName} {request.bankAccount}
               </p>
-            )}
-            {!request.isCorporateCard &&
-              (bankBookUrl ? (
-                <a href={bankBookUrl} target="_blank" rel="noopener noreferrer">
+              {bankBookUrl ? (
+                <a
+                  href={bankBookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block h-48 w-64 max-w-full"
+                >
                   <BankBookPreview
                     url={bankBookUrl}
                     alt={t('field.bankBook')}
                     maxHeight="max-h-48"
-                    className="object-contain rounded border border-finance-border bg-white"
+                    className="h-full w-full rounded border border-finance-border bg-white object-contain"
                   />
                 </a>
               ) : (
-                <p className="text-xs text-gray-400">{t('settings.bankBookRequiredHint')}</p>
-              ))}
-          </div>
-        )}
+                <p className="text-xs text-finance-muted">{t('settings.bankBookRequiredHint')}</p>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
-        <BudgetWarningBanner budgetUsage={budgetUsage} className="mb-4" />
+      <BudgetWarningBanner budgetUsage={budgetUsage} className="mb-4" />
 
-        <p className="text-sm text-finance-muted mb-4">{t('approval.signDescription')}</p>
+      <p className="mb-4 text-sm text-finance-muted">{t('approval.signDescription')}</p>
 
-        {savedSignature && (
-          <div className="mb-3">
-            <Checkbox
-              checked={signatureData === savedSignature}
-              onChange={(e) => setSignatureData(e.target.checked ? savedSignature : '')}
-              label={t('approval.useSavedSignature')}
-            />
-            {signatureData === savedSignature && (
-              <div className="mt-2 border border-finance-border rounded p-2 bg-finance-surface">
-                <img src={savedSignature} alt="Saved signature" className="max-h-24 mx-auto" />
-              </div>
-            )}
-          </div>
-        )}
-
-        {signatureData !== savedSignature && (
-          <SignaturePad
-            initialData={signatureData !== savedSignature ? signatureData : ''}
-            onChange={setSignatureData}
+      {savedSignature && (
+        <div className="mb-3">
+          <Checkbox
+            checked={usingSaved}
+            onChange={(e) => setSignatureData(e.target.checked ? savedSignature : '')}
+            label={t('approval.useSavedSignature')}
           />
-        )}
-      </Dialog.Content>
-      <Dialog.Actions>
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
-          {t('common.cancel')}
-        </Button>
-        <Button
-          variant="primary"
-          className="finance-primary-button"
-          onClick={() => {
-            if (signatureData && signatureData !== savedSignature && onSignatureSync) {
-              onSignatureSync(signatureData)
-            }
-            onConfirm(signatureData)
-          }}
-          disabled={!signatureData || isPending}
-          loading={isPending}
-        >
-          {isPending ? t('common.submitting') : t('approval.signAndApprove')}
-        </Button>
-      </Dialog.Actions>
-    </Dialog>
+          {usingSaved && (
+            <div className="mt-2 flex h-28 items-center justify-center rounded border border-finance-border bg-finance-surface p-2">
+              <img
+                src={savedSignature}
+                alt={t('approval.useSavedSignature')}
+                className="max-h-24"
+              />
+            </div>
+          )}
+        </div>
+      )}
+
+      {signatureData !== savedSignature && (
+        <SignaturePad initialData={signatureData} onChange={setSignatureData} />
+      )}
+    </DecisionDialog>
   )
 }
 
-interface RejectionModalProps {
+interface ReasonModalProps {
   open: boolean
   onClose: () => void
   onConfirm: (reason: string) => void
   isPending: boolean
 }
 
-export function RejectionModal({ open, onClose, onConfirm, isPending }: RejectionModalProps) {
-  const { t } = useTranslation()
-  const [reason, setReason] = useState('')
-
-  return (
-    <Dialog
-      open={open}
-      onClose={() => {
-        if (!isPending) onClose()
-      }}
-      size="md"
-    >
-      <Dialog.Title
-        onClose={() => {
-          if (!isPending) onClose()
-        }}
-        showClose
-      >
-        {t('approval.rejectTitle')}
-      </Dialog.Title>
-      <Dialog.Content>
-        <p className="text-sm text-gray-500 mb-4">{t('approval.rejectDescription')}</p>
-        <TextField
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          multiline
-          rows={4}
-          placeholder={t('approval.rejectPlaceholder')}
-          fullWidth
-        />
-      </Dialog.Content>
-      <Dialog.Actions>
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
-          {t('common.cancel')}
-        </Button>
-        <Button
-          variant="danger"
-          onClick={() => onConfirm(reason)}
-          disabled={!reason.trim() || isPending}
-          loading={isPending}
-        >
-          {isPending ? t('common.submitting') : t('approval.reject')}
-        </Button>
-      </Dialog.Actions>
-    </Dialog>
-  )
-}
-
-interface ForceRejectionModalProps {
-  open: boolean
-  onClose: () => void
-  onConfirm: (reason: string) => void
-  isPending: boolean
-}
-
-export function ForceRejectionModal({
+function ReasonModal({
   open,
   onClose,
   onConfirm,
-  isPending
-}: ForceRejectionModalProps) {
-  const { t } = useTranslation()
+  isPending,
+  title,
+  description,
+  placeholder,
+  confirmLabel
+}: ReasonModalProps & {
+  title: string
+  description: string
+  placeholder: string
+  confirmLabel: string
+}) {
   const [reason, setReason] = useState('')
-
   return (
-    <Dialog
+    <DecisionDialog
       open={open}
-      onClose={() => {
-        if (!isPending) onClose()
-      }}
-      size="md"
+      onClose={onClose}
+      isPending={isPending}
+      title={title}
+      confirmLabel={confirmLabel}
+      confirmVariant="danger"
+      confirmDisabled={!reason.trim()}
+      onConfirm={() => onConfirm(reason)}
     >
-      <Dialog.Title
-        onClose={() => {
-          if (!isPending) onClose()
-        }}
-        showClose
-      >
-        {t('approval.forceRejectTitle')}
-      </Dialog.Title>
-      <Dialog.Content>
-        <p className="text-sm text-gray-500 mb-4">{t('approval.forceRejectDescription')}</p>
-        <TextField
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          multiline
-          rows={4}
-          placeholder={t('approval.forceRejectPlaceholder')}
-          fullWidth
-        />
-      </Dialog.Content>
-      <Dialog.Actions>
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
-          {t('common.cancel')}
-        </Button>
-        <Button
-          variant="danger"
-          onClick={() => onConfirm(reason)}
-          disabled={!reason.trim() || isPending}
-          loading={isPending}
-        >
-          {isPending ? t('common.submitting') : t('approval.forceReject')}
-        </Button>
-      </Dialog.Actions>
-    </Dialog>
+      <p className="mb-4 text-sm text-finance-muted">{description}</p>
+      <TextArea
+        label={title}
+        hideLabel
+        value={reason}
+        onValueChange={setReason}
+        rows={4}
+        placeholder={placeholder}
+        fullWidth
+        autoFocus
+      />
+    </DecisionDialog>
+  )
+}
+
+export function RejectionModal(props: ReasonModalProps) {
+  const { t } = useTranslation()
+  return (
+    <ReasonModal
+      {...props}
+      title={t('approval.rejectTitle')}
+      description={t('approval.rejectDescription')}
+      placeholder={t('approval.rejectPlaceholder')}
+      confirmLabel={t('approval.reject')}
+    />
+  )
+}
+
+export function ForceRejectionModal(props: ReasonModalProps) {
+  const { t } = useTranslation()
+  return (
+    <ReasonModal
+      {...props}
+      title={t('approval.forceRejectTitle')}
+      description={t('approval.forceRejectDescription')}
+      placeholder={t('approval.forceRejectPlaceholder')}
+      confirmLabel={t('approval.forceReject')}
+    />
   )
 }
 
@@ -260,41 +251,20 @@ export function RollbackConfirmModal({
 }: RollbackConfirmModalProps) {
   const { t } = useTranslation()
   return (
-    <Dialog
+    <DecisionDialog
       open={open}
-      onClose={() => {
-        if (!isPending) onClose()
-      }}
-      size="md"
+      onClose={onClose}
+      isPending={isPending}
+      title={t('admin.rollbackTitle')}
+      confirmLabel={t('admin.rollbackConfirm')}
+      confirmVariant="danger"
+      onConfirm={onConfirm}
     >
-      <Dialog.Title
-        onClose={() => {
-          if (!isPending) onClose()
-        }}
-        showClose
-      >
-        {t('admin.rollbackTitle')}
-      </Dialog.Title>
-      <Dialog.Content>
-        <div className="flex items-start gap-3">
-          <span className="text-2xl leading-none" aria-hidden>
-            ⚠️
-          </span>
-          <div className="space-y-2">
-            <p className="text-sm text-finance-muted">{t('admin.rollbackWarning', { payee })}</p>
-            <p className="text-sm text-finance-muted">{t('admin.rollbackFieldsCleared')}</p>
-          </div>
-        </div>
-      </Dialog.Content>
-      <Dialog.Actions>
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
-          {t('common.cancel')}
-        </Button>
-        <Button variant="danger" onClick={onConfirm} disabled={isPending} loading={isPending}>
-          {isPending ? t('common.submitting') : t('admin.rollbackConfirm')}
-        </Button>
-      </Dialog.Actions>
-    </Dialog>
+      <div className="space-y-2 text-sm text-finance-muted">
+        <p>{t('admin.rollbackWarning', { payee })}</p>
+        <p>{t('admin.rollbackFieldsCleared')}</p>
+      </div>
+    </DecisionDialog>
   )
 }
 
@@ -321,45 +291,24 @@ export function DeleteConfirmModal({
 }: DeleteConfirmModalProps) {
   const { t } = useTranslation()
   return (
-    <Dialog
+    <DecisionDialog
       open={open}
-      onClose={() => {
-        if (!isPending) onClose()
-      }}
-      size="md"
+      onClose={onClose}
+      isPending={isPending}
+      title={t('admin.deleteTitle')}
+      confirmLabel={t('admin.deleteConfirm')}
+      confirmVariant="danger"
+      onConfirm={onConfirm}
     >
-      <Dialog.Title
-        onClose={() => {
-          if (!isPending) onClose()
-        }}
-        showClose
-      >
-        {t('admin.deleteTitle')}
-      </Dialog.Title>
-      <Dialog.Content>
-        <div className="flex items-start gap-3">
-          <span className="text-2xl leading-none" aria-hidden>
-            ⚠️
-          </span>
-          <div className="space-y-2">
-            <p className="text-sm text-finance-muted">{t('admin.deleteWarning', { payee })}</p>
-            <ul className="list-disc pl-5 text-sm text-finance-muted space-y-1">
-              <li>{t('admin.deleteReceiptCount', { count: receiptCount })}</li>
-              <li>{t('admin.deleteRouteMapCount', { count: routeMapCount })}</li>
-              <li>{t('admin.deleteResubmissionCount', { count: resubmissionCount })}</li>
-            </ul>
-            <p className="text-sm text-red-600 font-medium">{t('admin.deleteIrreversible')}</p>
-          </div>
-        </div>
-      </Dialog.Content>
-      <Dialog.Actions>
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
-          {t('common.cancel')}
-        </Button>
-        <Button variant="danger" onClick={onConfirm} disabled={isPending} loading={isPending}>
-          {isPending ? t('common.submitting') : t('admin.deleteConfirm')}
-        </Button>
-      </Dialog.Actions>
-    </Dialog>
+      <div className="space-y-2 text-sm text-finance-muted">
+        <p>{t('admin.deleteWarning', { payee })}</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>{t('admin.deleteReceiptCount', { count: receiptCount })}</li>
+          <li>{t('admin.deleteRouteMapCount', { count: routeMapCount })}</li>
+          <li>{t('admin.deleteResubmissionCount', { count: resubmissionCount })}</li>
+        </ul>
+        <p className="font-medium text-finance-danger">{t('admin.deleteIrreversible')}</p>
+      </div>
+    </DecisionDialog>
   )
 }

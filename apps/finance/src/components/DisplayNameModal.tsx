@@ -27,7 +27,15 @@ export default function DisplayNameModal() {
     return errs
   }
 
-  const handleSave = async () => {
+  const edit =
+    <T,>(setter: (value: T) => void) =>
+    (value: T) => {
+      setter(value)
+      if (errors.length > 0) setErrors([])
+    }
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault()
     const validationErrors = validate()
     if (validationErrors.length > 0) {
       setErrors(validationErrors)
@@ -55,17 +63,18 @@ export default function DisplayNameModal() {
     <Dialog open onClose={() => {}} size="md">
       <Dialog.Title showClose={false}>{t('setup.title')}</Dialog.Title>
       <Dialog.Content>
-        <p className="text-sm text-gray-500 mb-4">{t('setup.description')}</p>
+        <p className="mb-4 text-sm text-finance-muted">{t('setup.description')}</p>
 
         <ErrorAlert errors={errors} />
 
-        <div className="space-y-3">
+        <form id="profile-setup-form" noValidate onSubmit={handleSave} className="space-y-3">
           <TextField
             label={t('field.displayName')}
             required
             helperText={t('settings.displayNameHint')}
             value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
+            onChange={(e) => edit(setDisplayName)(e.target.value)}
+            autoComplete="name"
             fullWidth
           />
 
@@ -73,38 +82,42 @@ export default function DisplayNameModal() {
             label={t('field.phone')}
             required
             type="tel"
+            inputMode="tel"
+            autoComplete="tel"
             value={phone}
-            onChange={(e) => setPhone(formatPhone(e.target.value))}
+            onChange={(e) => edit(setPhone)(formatPhone(e.target.value))}
             placeholder="010-0000-0000"
             fullWidth
           />
 
           <CommitteeSelect
             value={committee}
-            onChange={setCommittee}
+            onChange={edit(setCommittee)}
             name="init-committee"
             label={t('field.defaultCommittee')}
           />
 
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-2">
-            <p className="text-sm text-gray-700 leading-relaxed">{t('consent.agreement')}</p>
+          <div className="space-y-2 rounded-lg border border-finance-border bg-finance-surface p-3">
+            <p className="max-h-40 overflow-y-auto text-sm leading-relaxed text-finance-body">
+              {t('consent.agreement')}
+            </p>
             <Checkbox
               checked={consentAgreed}
-              onChange={(e) => setConsentAgreed(e.target.checked)}
+              onChange={(e) => edit(setConsentAgreed)(e.target.checked)}
               label={t('consent.checkboxLabel')}
             />
           </div>
-        </div>
+        </form>
       </Dialog.Content>
       <Dialog.Actions>
         <Button
+          type="submit"
+          form="profile-setup-form"
           variant="primary"
-          className="finance-primary-button"
-          onClick={handleSave}
           loading={saving}
           fullWidth
         >
-          {saving ? t('setup.saving') : t('setup.start')}
+          {t('setup.start')}
         </Button>
       </Dialog.Actions>
     </Dialog>

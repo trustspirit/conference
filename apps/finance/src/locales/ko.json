@@ -10,11 +10,13 @@
     "settlements": "정산",
     "receipts": "영수증 관리",
     "dashboard": "대시보드",
-    "userManagement": "사용자 관리",
+    "userManagement": "프로젝트 멤버",
     "settings": "설정",
     "logout": "로그아웃",
     "management": "관리",
-    "requests": "신청서"
+    "requests": "신청서",
+    "menu": "메뉴",
+    "superAdminUsers": "가입 승인·사용자"
   },
   "auth": {
     "loginTitle": "지불 / 환불 신청서",
@@ -22,7 +24,8 @@
     "googleLogin": "Google 계정으로 로그인",
     "loginFailed": "로그인 실패",
     "signingIn": "로그인 중...",
-    "loading": "로딩 중..."
+    "loading": "로딩 중...",
+    "loginNote": "처음 로그인하면 관리자가 프로젝트를 배정한 뒤 사용할 수 있습니다."
   },
   "setup": {
     "title": "초기 정보 설정",
@@ -63,7 +66,10 @@
     "actions": "작업",
     "permissionDenied": "권한이 없습니다.",
     "saveError": "저장 중 오류가 발생했습니다.",
-    "apply": "적용"
+    "apply": "적용",
+    "logout": "로그아웃",
+    "close": "닫기",
+    "more": "더보기"
   },
   "role": {
     "label": "권한",
@@ -95,7 +101,10 @@
     "approval": "승인",
     "settlement": "정산",
     "rejected": "반려",
-    "cancelled": "취소"
+    "cancelled": "취소",
+    "completed": "완료",
+    "current": "현재 단계",
+    "progressLabel": "진행 상태"
   },
   "committee": {
     "operations": "운영 위원회",
@@ -155,7 +164,8 @@
     "calculatingDistance": "거리 계산 중...",
     "noRouteFound": "경로를 찾을 수 없습니다",
     "searchFailed": "검색에 실패했습니다. 직접 입력해주세요",
-    "routeMap": "경로맵"
+    "routeMap": "경로맵",
+    "bankCustomValue": "{{name}} (기존 입력)"
   },
   "currencySplit": {
     "title": "통화별 분리",
@@ -197,7 +207,9 @@
   },
   "filter": {
     "corporateCardOnly": "법인카드만",
-    "sortLockedByCorporateCard": "법인카드 필터가 켜져 있어 최신순으로 고정됩니다."
+    "sortLockedByCorporateCard": "법인카드 필터가 켜져 있어 최신순으로 고정됩니다.",
+    "selectAll": "전체 선택",
+    "sort": "정렬"
   },
   "form": {
     "title": "지불 / 환불 신청서",
@@ -236,7 +248,14 @@
     "bankBookUploadInline": "통장 사본 (프로필에 등록됩니다)",
     "bankBookUploadInlineHint": "통장 사본을 첨부하세요. 제출 시 프로필에 자동 저장됩니다. (PNG, JPG, PDF / 최대 800KB)",
     "signatureInline": "전자 서명 (프로필에 등록됩니다)",
-    "signatureInlineHint": "서명을 등록하세요. 제출 시 프로필에 자동 저장됩니다."
+    "signatureInlineHint": "서명을 등록하세요. 제출 시 프로필에 자동 저장됩니다.",
+    "chooseFiles": "파일 선택",
+    "filesSelected": "{{count}}개 선택됨",
+    "noFilesSelected": "선택된 파일 없음",
+    "draftClearConfirm": "작성 중인 내용을 모두 지우고 처음부터 작성할까요?",
+    "existingReceiptsKept": "기존 영수증 {{count}}개가 유지됩니다. 새 파일을 올리면 교체됩니다.",
+    "removeItem": "{{index}}번 항목 삭제",
+    "submitSuccess": "신청서가 제출되었습니다."
   },
   "validation": {
     "payeeRequired": "신청자를 입력해주세요.",
@@ -302,13 +321,19 @@
     "originalRejectionReason": "이전 반려 사유",
     "originalRequest": "← 원본 신청서",
     "rejectedOnly": "반려된 신청서만 재신청할 수 있습니다.",
-    "directorRequired": "60만원 초과 — 위원장/대회장 승인 필요",
+    "directorRequired": "{{amount}} 초과 또는 USD 신청 — 위원장/대회장 승인 필요",
     "cancelRequest": "신청 취소",
     "cancelConfirm": "이 신청서를 취소하시겠습니까?",
     "cancelSuccess": "신청서가 취소되었습니다.",
     "cancelFailed": "신청서 취소에 실패했습니다.",
     "remainingCount": "{{count}}건 남음",
-    "viewOriginal": "원본 보기"
+    "viewOriginal": "원본 보기",
+    "alreadyProcessed": "다른 담당자가 이미 처리한 신청서입니다. 최신 상태로 새로고침합니다.",
+    "actionFailed": "처리에 실패했습니다. 잠시 후 다시 시도해주세요.",
+    "alreadyResubmitted": "이미 재신청한 신청서입니다.",
+    "viewResubmission": "재신청서 보기",
+    "resubmitSuccess": "재신청이 완료되었습니다.",
+    "reviewedByLabel": "검토자"
   },
   "settlement": {
     "title": "정산 처리",
@@ -359,7 +384,11 @@
     "payeeSummary": "수령인별 요약",
     "payeeCount_one": "{{count}}명",
     "payeeCount_other": "{{count}}명",
-    "corporateCardReport": "신한카드 보고서"
+    "corporateCardReport": "신한카드 보고서",
+    "exportFailed": "내보내기에 실패했습니다.",
+    "pdfExportFailed": "PDF 내보내기에 실패했습니다.",
+    "popupBlocked": "팝업이 차단되었습니다. 이 사이트의 팝업을 허용해 주세요.",
+    "revertBlockedByOtherBatch": "같은 신청서를 함께 정산한 다른 정산 문서 {{count}}건이 있어 되돌릴 수 없습니다. 그 정산 배치를 먼저 되돌린 뒤 다시 시도해주세요."
   },
   "dashboard": {
     "title": "대시보드",
@@ -525,10 +554,14 @@
       "usdRateNotSet": "미설정 (USD는 예산에서 차감 안 됨)",
       "usdRateHint": "승인 예산 환율을 설정하면 USD 아이템이 KRW로 환산되어 카테고리 예산과 전체 대시보드 집계에 포함됩니다.",
       "usdConvertedHint": "≈ ₩{{amount}} (승인 환율 적용)"
+    },
+    "budgetView": {
+      "bar": "막대",
+      "trend": "추이"
     }
   },
   "users": {
-    "title": "사용자 관리",
+    "title": "프로젝트 멤버",
     "noUsers": "등록된 사용자가 없습니다.",
     "roleChanged": "권한이 변경되었습니다",
     "selfChangeError": "본인의 권한은 변경할 수 없습니다.",
@@ -537,7 +570,10 @@
     "me": "(나)",
     "deleteUser": "삭제",
     "deleteConfirm": "이 사용자를 삭제하시겠습니까?",
-    "deletingUser": "사용자를 삭제하는 중입니다..."
+    "deletingUser": "사용자를 삭제하는 중입니다...",
+    "removeFromProjectConfirm": "프로젝트에서 해당 멤버를 제거하시겠습니까?",
+    "removeFromProjectFailed": "멤버 제거에 실패했습니다.",
+    "removingMember": "멤버를 제거하는 중..."
   },
   "settings": {
     "title": "설정",
@@ -552,7 +588,17 @@
     "committeeHint": "신청서 작성 시 기본 선택됩니다.",
     "saveFailed": "저장에 실패했습니다.",
     "bankBookUploadFailed": "업로드에 실패했습니다.",
-    "bankBookUploadSuccess": "통장사본이 업로드되었습니다."
+    "bankBookUploadSuccess": "통장사본이 업로드되었습니다.",
+    "bankBookFileHint": "PNG, JPG, PDF (최대 750KB).",
+    "bankBookTooLarge": "{{name}} 파일이 너무 큽니다 ({{size}}). 750KB 이하로 올려주세요.",
+    "discardAndLeave": "저장하지 않고 나가기",
+    "keepEditing": "계속 편집",
+    "language": "언어",
+    "paymentSection": "지급 정보",
+    "profileSection": "프로필",
+    "unsavedBadge": "저장하지 않은 변경사항",
+    "unsavedMessage": "저장하지 않은 변경사항이 있습니다. 이 페이지를 나가면 변경 내용이 사라집니다.",
+    "unsavedTitle": "변경사항을 저장하지 않았습니다"
   },
   "myRequests": {
     "title": "내 신청 내역",
@@ -566,7 +612,8 @@
     "subtitle": "Payment / Reimbursement Request Form",
     "notFound": "신청서를 찾을 수 없습니다.",
     "settlementReport": "정산 리포트",
-    "viewReport": "리포트 보기"
+    "viewReport": "리포트 보기",
+    "nextRequest": "다음 건"
   },
   "project": {
     "title": "프로젝트 관리",
@@ -610,7 +657,18 @@
     "deleted": "\"{{name}}\" 프로젝트를 삭제했습니다. 버짓 리포트는 '지난 대회 리포트'에서 볼 수 있고, 10일 이내에 복원할 수 있습니다.",
     "deleteFailed": "프로젝트 삭제에 실패했습니다.",
     "deletedBannerTitle": "삭제 대기 중인 프로젝트",
-    "deletedBannerHint": "10일이 지나면 신청서·영수증 등 상세 데이터는 영구 삭제됩니다. 버짓 리포트(요약)는 '지난 대회 리포트'에 보존되어 있습니다."
+    "deletedBannerHint": "10일이 지나면 신청서·영수증 등 상세 데이터는 영구 삭제됩니다. 버짓 리포트(요약)는 '지난 대회 리포트'에 보존되어 있습니다.",
+    "lifecycleTitle": "프로젝트 상태",
+    "closeHint": "닫으면 새 신청서를 받지 않습니다. 기존 신청 처리와 정산은 계속할 수 있습니다.",
+    "reopenHint": "이 프로젝트는 닫혀 있습니다. 다시 열면 새 신청서를 받습니다.",
+    "deleteHint": "삭제하면 예산 리포트만 보관되고 10일 뒤 데이터가 완전히 지워집니다.",
+    "defaultSet": "{{name}}을(를) 기본 프로젝트로 설정했습니다.",
+    "deleteProject": "프로젝트 삭제",
+    "deleteTitle": "프로젝트를 삭제할까요?",
+    "nameRequired": "프로젝트 이름을 입력하세요.",
+    "percentRange": "0에서 100 사이로 입력하세요.",
+    "switchTitle": "프로젝트 전환",
+    "valueRequired": "값을 입력하세요."
   },
   "budget": {
     "warning": "예산의 {{percent}}%를 사용했습니다. (경고 기준: {{threshold}}%)",
@@ -662,8 +720,10 @@
     "placeholder": "질문을 입력하세요...",
     "send": "전송",
     "error": "오류가 발생했습니다. 다시 시도해주세요.",
-    "limitReached": "대화가 최대 길이에 도달했습니다. 페이지를 새로고침하여 새 대화를 시작해주세요.",
-    "unavailable": "AI 도우미를 사용할 수 없습니다."
+    "limitReached": "대화가 최대 길이에 도달했습니다. 새 대화를 눌러 다시 시작해주세요.",
+    "unavailable": "AI 도우미를 사용할 수 없습니다.",
+    "thinking": "답변 작성 중…",
+    "newChat": "새 대화"
   },
   "checklist": {
     "title": "확인사항 가이드",
@@ -741,5 +801,67 @@
       "status": "상태",
       "truncated": "항목이 많아 일부만 보존되었습니다."
     }
+  },
+  "awaiting": {
+    "title": "관리자 승인 대기 중",
+    "description": "관리자가 프로젝트를 배정하면 이 화면이 자동으로 바뀝니다.",
+    "status": "계정이 만들어졌습니다. 관리자가 프로젝트를 배정하면 바로 시작할 수 있습니다.",
+    "profileHint": "기다리는 동안 이름, 연락처, 계좌 정보를 미리 입력해 두면 신청이 빨라집니다.",
+    "profileAction": "내 설정 입력하기"
+  },
+  "members": {
+    "addTitle": "멤버 추가",
+    "addHint": "이 프로젝트에 아직 없는 계정입니다. 역할을 고른 뒤 추가하세요. 승인 대기 중인 신규 가입자가 먼저 표시됩니다.",
+    "searchPlaceholder": "이름 또는 이메일 검색",
+    "noMatch": "검색 결과가 없습니다.",
+    "everyoneAdded": "모든 계정이 이미 이 프로젝트의 멤버입니다.",
+    "pendingBadge": "승인 대기",
+    "add": "추가",
+    "added": "{{name}} 님을 추가했습니다.",
+    "addFailed": "멤버 추가에 실패했습니다.",
+    "manageLink": "멤버와 권한은 프로젝트 멤버 화면에서 관리합니다.",
+    "manageLinkAction": "프로젝트 멤버로 이동",
+    "adminsHiddenHint": "관리자는 목록에 표시하지 않습니다.",
+    "listTitle": "멤버",
+    "noOtherMembers": "관리자 외 멤버가 없습니다",
+    "noOtherMembersHint": "위의 멤버 추가에서 계정을 추가하세요.",
+    "pendingCount": "승인 대기 {{count}}명",
+    "remove": "제거",
+    "removeConfirm": "{{name}} 님을 이 프로젝트에서 제거할까요? 작성한 신청서는 그대로 남습니다.",
+    "removeTitle": "멤버 제거",
+    "removed": "{{name}} 님을 제거했습니다.",
+    "roleChangeAction": "변경",
+    "roleChangeConfirm": "{{name}} 님의 역할을 {{role}}(으)로 변경할까요?",
+    "roleChangeTitle": "역할 변경",
+    "roleChanged": "{{name}} 님의 역할을 변경했습니다."
+  },
+  "noProjects": {
+    "title": "아직 프로젝트가 없습니다",
+    "description": "첫 프로젝트를 만들면 신청서를 받고 예산을 관리할 수 있습니다.",
+    "preparingTitle": "프로젝트를 준비하는 중",
+    "preparing": "잠시 후 프로젝트 설정으로 이동합니다."
+  },
+  "superAdmin": {
+    "title": "가입 승인·사용자",
+    "description": "새로 가입한 계정을 프로젝트에 배정하고, 전체 계정을 관리합니다.",
+    "tabPending": "가입 승인",
+    "tabAll": "전체 사용자",
+    "pendingHint": "프로젝트가 없는 계정 {{count}}개입니다. 프로젝트와 역할을 고른 뒤 배정하세요.",
+    "allHint": "계정 {{count}}개 · 시스템 관리자는 표시하지 않습니다.",
+    "assign": "배정",
+    "assigned": "{{name}} 님을 {{project}}에 배정했습니다.",
+    "noPending": "승인 대기 중인 계정이 없습니다",
+    "noPendingHint": "새로 가입한 계정이 여기에 표시됩니다.",
+    "noProjects": "프로젝트 없음",
+    "noUsers": "표시할 계정이 없습니다.",
+    "projectsColumn": "프로젝트",
+    "promote": "시스템 관리자로 지정",
+    "promoteTitle": "시스템 관리자 지정",
+    "promoteConfirm": "{{name}} 님을 시스템 관리자로 지정할까요?",
+    "promoted": "{{name}} 님을 시스템 관리자로 지정했습니다.",
+    "deleteTitle": "계정 삭제",
+    "deleteConfirm": "{{name}} ({{email}}) 계정을 삭제할까요? 되돌릴 수 없습니다.",
+    "deleted": "{{name}} 계정을 삭제했습니다.",
+    "deleteFailed": "계정 삭제에 실패했습니다."
   }
 }

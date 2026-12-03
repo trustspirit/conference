@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import Tabs from '../Tabs'
 import MonthlyTrendChart from './MonthlyTrendChart'
 import CommitteeBarChart from './CommitteeBarChart'
 import BudgetCodeBarChart from './BudgetCodeBarChart'
@@ -28,30 +29,18 @@ export default function TabbedCharts({
   const { t } = useTranslation()
   const [tab, setTab] = useState<ChartTab>('monthly')
 
-  const tabs: { key: ChartTab; label: string }[] = [
-    { key: 'monthly', label: t('dashboard.requestTrend') },
-    { key: 'committee', label: t('dashboard.byCommittee') },
-    { key: 'budgetCode', label: t('dashboard.byBudgetCode') }
-  ]
-
   return (
-    <div className="finance-panel rounded-lg mb-6">
-      <div className="border-b border-finance-border px-4 flex gap-1 overflow-x-auto">
-        {tabs.map((item) => (
-          <button
-            key={item.key}
-            onClick={() => setTab(item.key)}
-            className={`px-3 py-2.5 text-sm whitespace-nowrap border-b-2 transition-colors ${
-              tab === item.key
-                ? 'border-finance-primary text-finance-primary font-semibold'
-                : 'border-transparent text-finance-muted hover:text-finance-primary'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-      <div className="p-4">
+    <section className="finance-panel mb-6 rounded-lg">
+      <Tabs<ChartTab>
+        tabs={[
+          { key: 'monthly', label: t('dashboard.requestTrend') },
+          { key: 'committee', label: t('dashboard.byCommittee') },
+          { key: 'budgetCode', label: t('dashboard.byBudgetCode') }
+        ]}
+        active={tab}
+        onChange={setTab}
+      />
+      <div className="min-h-[340px] p-3 sm:p-4">
         {tab === 'monthly' && (
           <MonthlyTrendChart
             monthlyTrend={monthlyTrend}
@@ -69,6 +58,6 @@ export default function TabbedCharts({
           />
         )}
       </div>
-    </div>
+    </section>
   )
 }

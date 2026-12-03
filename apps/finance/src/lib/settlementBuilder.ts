@@ -1,4 +1,4 @@
-import type { PaymentRequest, AppUser, Currency, Settlement } from '../types'
+import type { PaymentRequest, AppUser, Currency, RequestItem, Settlement } from '../types'
 import { getItemCurrency, sumByCurrency, CURRENCY_OPTIONS } from './currency'
 
 export type NewSettlement = Omit<Settlement, 'id' | 'createdAt'>
@@ -84,4 +84,23 @@ export function buildSettlementDocs(input: BuildSettlementDocsInput): NewSettlem
 
     return CURRENCY_OPTIONS.map(buildForCurrency).filter((d): d is NewSettlement => d !== null)
   })
+}
+
+/** The single currency shared by every doc of a batch, or undefined for legacy/mixed batches. */
+export function batchCurrency(settlements: Pick<Settlement, 'currency'>[]): Currency | undefined {
+  const currencies = new Set(settlements.map((s) => s.currency))
+  if (currencies.size !== 1) return undefined
+  return settlements[0]?.currency
+}
+
+/**
+ * A mixed-currency request is settled once per currency, so its form inside a
+ * per-currency report must only list (and total) that report's items.
+ */
+export function itemsForCurrency<T extends Pick<RequestItem, 'currency'>>(
+  items: T[],
+  currency: Currency | undefined
+): T[] {
+  if (!currency) return items
+  return items.filter((i) => getItemCurrency(i) === currency)
 }

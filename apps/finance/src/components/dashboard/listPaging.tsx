@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { Button } from 'trust-ui-react'
 
 /** Page size for the overall-budget item list (overview tab). */
 export const DASHBOARD_PAGE_SIZE = 15
@@ -18,12 +19,9 @@ export function LoadMoreButton({ remaining, onClick }: LoadMoreButtonProps) {
   const { t } = useTranslation()
   return (
     <div className="pt-3 flex justify-center">
-      <button
-        onClick={onClick}
-        className="text-sm px-3 py-1.5 rounded border border-finance-border-soft hover:bg-finance-surface"
-      >
+      <Button variant="outline" size="sm" onClick={onClick}>
         {t('common.loadMore')} ({remaining})
-      </button>
+      </Button>
     </div>
   )
 }

@@ -1,10 +1,11 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Currency, RequestItem, TransportDetail, TransportType, TripType } from '../types'
 import { BUDGET_CODES } from '../constants/budgetCodes'
-import { Select, Button, TextField } from 'trust-ui-react'
+import { Select, TextField, IconButton, Tooltip } from 'trust-ui-react'
 import PlaceSearchInput from './PlaceSearchInput'
 import MiniMap from './MiniMap'
+import { CloseIcon } from './Icons'
 import { loadKakaoSDK } from '../lib/kakaoLoader'
 import { CURRENCY_SYMBOL, formatAmount, getItemCurrency } from '../lib/currency'
 import { httpsCallable } from 'firebase/functions'
@@ -13,11 +14,16 @@ import { functions } from '@conference/firebase'
 interface Props {
   index: number
   item: RequestItem
-  onChange: (index: number, item: RequestItem) => void
+  /**
+   * Accepts a full item or an updater. Async callers (the distance lookup) must
+   * use the updater form so they patch the latest item instead of a snapshot
+   * captured before the user kept typing.
+   */
+  onChange: (index: number, item: RequestItem | ((prev: RequestItem) => RequestItem)) => void
   onRemove: (index: number) => void
   canRemove: boolean
   perKmRate?: number
-  miniMapRef?: (el: HTMLDivElement | null) => void
+  error?: string
   onRoutePathChange?: (path: number[] | undefined) => void
 }
 
@@ -44,16 +50,14 @@ export default function ItemRow({
   onRemove,
   canRemove,
   perKmRate = DEFAULT_PER_KM_RATE,
-  miniMapRef,
+  error,
   onRoutePathChange
 }: Props) {
   const { t } = useTranslation()
-  const [showDistanceHint, setShowDistanceHint] = useState(false)
+  const distanceInputId = useId()
   const [isCalculating, setIsCalculating] = useState(false)
-  const [calcFailed, setCalcFailed] = useState(false)
   const [calcError, setCalcError] = useState<string | null>(null)
   const [sdkLoaded, setSdkLoaded] = useState(false)
-  const abortRef = useRef(false)
   const [routePath, setRoutePath] = useState<number[]>()
 
   const budgetOptions = [
@@ -75,13 +79,14 @@ export default function ItemRow({
   const isTransport =
     item.budgetCode === TRANSPORT_BUDGET_CODE && matchedBudget?.category === 'Transportation'
   const detail = item.transportDetail || emptyTransportDetail()
+  const isCar = detail.transportType === 'car'
 
-  const isAmountDisabled = isTransport && detail.transportType === 'car'
+  const isAmountDisabled = isTransport && isCar
   // Car transport amount is computed from a KRW per-km rate, so we force KRW for those items.
   const itemCurrency: Currency = isAmountDisabled ? 'KRW' : getItemCurrency(item)
 
-  const updateTransportDetail = (patch: Partial<TransportDetail>) => {
-    const updated = { ...detail, ...patch }
+  const applyTransportPatch = (prev: RequestItem, patch: Partial<TransportDetail>): RequestItem => {
+    const updated = { ...(prev.transportDetail || emptyTransportDetail()), ...patch }
     if (patch.transportType === 'public') {
       delete updated.distanceKm
       delete updated.departureCoord
@@ -89,40 +94,71 @@ export default function ItemRow({
       updated.departure = ''
       updated.destination = ''
     }
-    // Strip undefined values — Firestore rejects them
+    // Firestore rejects undefined values.
     for (const key of Object.keys(updated)) {
       if ((updated as Record<string, unknown>)[key] === undefined) {
         delete (updated as Record<string, unknown>)[key]
       }
     }
-    const newItem: RequestItem = { ...item, transportDetail: updated }
+    const newItem: RequestItem = { ...prev, transportDetail: updated }
     if (updated.transportType === 'car') {
       newItem.amount = calcCarTransportAmount(updated, perKmRate)
     }
     if (patch.transportType === 'public') {
       newItem.amount = 0
     }
-    onChange(index, newItem)
+    return newItem
   }
 
-  // Load Kakao SDK when car transport is selected
-  useEffect(() => {
-    if (isTransport && detail.transportType === 'car') {
-      loadKakaoSDK()
-        .then(() => setSdkLoaded(true))
-        .catch(() => {})
-    }
-  }, [isTransport, detail.transportType])
+  const updateTransportDetail = (patch: Partial<TransportDetail>) => {
+    onChange(index, (prev) => applyTransportPatch(prev, patch))
+  }
 
-  // Auto-calculate distance when both coords exist
+  const handleBudgetChange = (value: string) => {
+    const idx = parseInt(value)
+    const bc = isNaN(idx) ? undefined : BUDGET_CODES[idx]
+    const code = bc?.code ?? 0
+    const updated: RequestItem = { ...item, budgetCode: code, budgetDescKey: bc?.descKey }
+    const isTransportItem = code === TRANSPORT_BUDGET_CODE && bc?.category === 'Transportation'
+    if (isTransportItem && !item.transportDetail) {
+      updated.transportDetail = emptyTransportDetail()
+      updated.amount = 0
+    }
+    if (!isTransportItem) delete updated.transportDetail
+    // Car transport uses a KRW per-km rate; normalize currency to KRW for transport items.
+    if (isTransportItem) updated.currency = 'KRW'
+    onChange(index, updated)
+  }
+
+  const toggleCurrency = () => {
+    if (isAmountDisabled) return
+    const next: Currency = itemCurrency === 'KRW' ? 'USD' : 'KRW'
+    // Reset amount so a KRW value like 50000 isn't silently re-read as $50,000
+    onChange(index, { ...item, currency: next, amount: 0 })
+  }
+
+  useEffect(() => {
+    if (!isTransport || !isCar) return
+    let cancelled = false
+    loadKakaoSDK()
+      .then(() => {
+        if (!cancelled) setSdkLoaded(true)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [isTransport, isCar])
+
   useEffect(() => {
     const depCoord = detail.departureCoord
     const destCoord = detail.destinationCoord
-    if (!depCoord || !destCoord || detail.transportType !== 'car') return
+    if (!depCoord || !destCoord || !isCar) return
 
-    abortRef.current = false
+    // Per-run flag: a shared ref was reset by the next run before the previous
+    // request resolved, so a late response could overwrite a newer distance.
+    let cancelled = false
     setIsCalculating(true)
-    setCalcFailed(false)
     setCalcError(null)
     setRoutePath(undefined)
     onRoutePathChange?.(undefined)
@@ -137,26 +173,26 @@ export default function ItemRow({
       destination: { lat: destCoord.lat, lng: destCoord.lng }
     })
       .then((result) => {
-        if (abortRef.current) return
+        if (cancelled) return
         const km = Math.round(result.data.distanceMeters / 1000)
         updateTransportDetail({ distanceKm: km })
         setRoutePath(result.data.routePath)
         onRoutePathChange?.(result.data.routePath)
       })
       .catch((err) => {
-        if (abortRef.current) return
-        const msg = err instanceof Error ? err.message : String(err)
+        if (cancelled) return
         console.error('Distance calculation failed:', err)
-        setCalcFailed(true)
-        setCalcError(msg)
+        setCalcError(err instanceof Error ? err.message : String(err))
       })
       .finally(() => {
-        if (!abortRef.current) setIsCalculating(false)
+        if (!cancelled) setIsCalculating(false)
       })
 
     return () => {
-      abortRef.current = true
+      cancelled = true
     }
+    // Only a coordinate or mode change warrants a new (billed) route lookup.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     detail.departureCoord?.lat,
     detail.departureCoord?.lng,
@@ -165,47 +201,33 @@ export default function ItemRow({
     detail.transportType
   ])
 
+  const amountPlaceholder = isAmountDisabled
+    ? t('field.carAmountAutoCalc')
+    : t(itemCurrency === 'USD' ? 'field.amountPlaceholderUsd' : 'field.amountPlaceholderKrw')
+
   return (
     <div className="space-y-2">
-      <div className="flex gap-2 items-start">
-        <span className="text-sm text-gray-400 pt-2 w-6 shrink-0">{index + 1}</span>
-        <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:flex-wrap gap-2">
-          <div className="flex-1 min-w-[120px]">
+      <div className="flex items-start gap-2">
+        <span className="w-5 shrink-0 pt-2 text-sm tabular-nums text-finance-muted">
+          {index + 1}
+        </span>
+        <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_8.5rem] gap-2 sm:flex sm:flex-wrap">
+          <div className="col-span-2 sm:min-w-[120px] sm:flex-1">
             <TextField
+              aria-label={t('field.itemDescriptionPlaceholder')}
               placeholder={t('field.itemDescriptionPlaceholder')}
               value={item.description}
               onChange={(e) => onChange(index, { ...item, description: e.target.value })}
+              error={!!error}
               fullWidth
             />
           </div>
-          <div className="sm:w-64 sm:shrink-0">
+          <div className="min-w-0 sm:w-64 sm:shrink-0">
             <Select
+              aria-label={t('field.budgetCode')}
               options={budgetOptions}
               value={currentValue}
-              onChange={(v) => {
-                const idx = parseInt(v as string)
-                const bc = isNaN(idx) ? undefined : BUDGET_CODES[idx]
-                const code = bc?.code ?? 0
-                const updated: RequestItem = {
-                  ...item,
-                  budgetCode: code,
-                  budgetDescKey: bc?.descKey
-                }
-                const isTransportItem =
-                  code === TRANSPORT_BUDGET_CODE && bc?.category === 'Transportation'
-                if (isTransportItem && !item.transportDetail) {
-                  updated.transportDetail = emptyTransportDetail()
-                  updated.amount = 0
-                }
-                if (!isTransportItem) {
-                  delete updated.transportDetail
-                }
-                // Car transport uses a KRW per-km rate; normalize currency to KRW for transport items.
-                if (isTransportItem) {
-                  updated.currency = 'KRW'
-                }
-                onChange(index, updated)
-              }}
+              onChange={(v) => handleBudgetChange(v as string)}
               placeholder={t('budgetCode.select')}
               fullWidth
               searchable
@@ -214,15 +236,9 @@ export default function ItemRow({
           <div className="sm:w-40 sm:shrink-0">
             <TextField
               type="number"
-              placeholder={
-                isAmountDisabled
-                  ? t('field.carAmountAutoCalc')
-                  : t(
-                      itemCurrency === 'USD'
-                        ? 'field.amountPlaceholderUsd'
-                        : 'field.amountPlaceholderKrw'
-                    )
-              }
+              inputMode={itemCurrency === 'USD' ? 'decimal' : 'numeric'}
+              aria-label={amountPlaceholder}
+              placeholder={amountPlaceholder}
               value={item.amount || ''}
               onChange={(e) =>
                 onChange(index, {
@@ -238,12 +254,7 @@ export default function ItemRow({
               prefix={
                 <button
                   type="button"
-                  onClick={() => {
-                    if (isAmountDisabled) return
-                    const next: Currency = itemCurrency === 'KRW' ? 'USD' : 'KRW'
-                    // Reset amount so a KRW value like 50000 isn't silently re-read as $50,000
-                    onChange(index, { ...item, currency: next, amount: 0 })
-                  }}
+                  onClick={toggleCurrency}
                   disabled={isAmountDisabled}
                   title={
                     isAmountDisabled
@@ -253,7 +264,7 @@ export default function ItemRow({
                         : t('field.currencyToggleToKrw')
                   }
                   aria-label={t('field.currency')}
-                  className="-mx-1.5 -my-2 px-2 py-2 rounded text-sm font-semibold text-finance-primary hover:bg-finance-primary-surface disabled:text-finance-muted disabled:cursor-not-allowed transition-colors"
+                  className="-mx-1.5 -my-2 rounded px-2 py-2 text-sm font-semibold text-finance-primary transition-colors hover:bg-finance-primary-surface disabled:cursor-not-allowed disabled:text-finance-muted"
                 >
                   {CURRENCY_SYMBOL[itemCurrency]}
                 </button>
@@ -262,49 +273,55 @@ export default function ItemRow({
           </div>
         </div>
         {canRemove && (
-          <Button type="button" variant="ghost" size="sm" onClick={() => onRemove(index)}>
-            <span className="text-red-400 hover:text-red-600">&#10005;</span>
-          </Button>
+          <IconButton
+            shape="pill"
+            type="button"
+            variant="ghost"
+            size="sm"
+            label={t('form.removeItem', { index: index + 1 })}
+            icon={<CloseIcon className="h-4 w-4" />}
+            onClick={() => onRemove(index)}
+          />
         )}
       </div>
+      {error && (
+        <p className="pl-7 text-xs text-finance-danger" role="alert">
+          {error}
+        </p>
+      )}
 
       {isTransport && (
-        <div className="ml-0 sm:ml-8 p-3 bg-finance-surface border border-finance-border rounded-lg space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-finance-muted mb-1">
-                {t('field.transportType')} <span className="text-red-500">*</span>
-              </label>
-              <Select
-                options={[
-                  { value: 'car', label: t('field.transportCar') },
-                  { value: 'public', label: t('field.transportPublic') }
-                ]}
-                value={detail.transportType}
-                onChange={(v) => updateTransportDetail({ transportType: v as TransportType })}
-                fullWidth
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-finance-muted mb-1">
-                {t('field.tripType')} <span className="text-red-500">*</span>
-              </label>
-              <Select
-                options={[
-                  { value: 'round', label: t('field.tripRound') },
-                  { value: 'one_way', label: t('field.tripOneWay') }
-                ]}
-                value={detail.tripType}
-                onChange={(v) => updateTransportDetail({ tripType: v as TripType })}
-                fullWidth
-              />
-            </div>
+        <div className="space-y-3 rounded-lg border border-finance-border bg-finance-surface p-3 sm:ml-7">
+          <div className="grid grid-cols-2 gap-3">
+            <Select
+              label={t('field.transportType')}
+              required
+              options={[
+                { value: 'car', label: t('field.transportCar') },
+                { value: 'public', label: t('field.transportPublic') }
+              ]}
+              value={detail.transportType}
+              onChange={(v) => updateTransportDetail({ transportType: v as TransportType })}
+              fullWidth
+            />
+            <Select
+              label={t('field.tripType')}
+              required
+              options={[
+                { value: 'round', label: t('field.tripRound') },
+                { value: 'one_way', label: t('field.tripOneWay') }
+              ]}
+              value={detail.tripType}
+              onChange={(v) => updateTransportDetail({ tripType: v as TripType })}
+              fullWidth
+            />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {detail.transportType === 'car' && sdkLoaded ? (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {isCar && sdkLoaded ? (
               <>
                 <PlaceSearchInput
-                  label={`${t('field.departure')} *`}
+                  label={t('field.departure')}
+                  required
                   value={detail.departure}
                   coord={detail.departureCoord}
                   onChange={(text, coord) =>
@@ -317,7 +334,8 @@ export default function ItemRow({
                   placeholder={t('field.placeSearchPlaceholder')}
                 />
                 <PlaceSearchInput
-                  label={`${t('field.destination')} *`}
+                  label={t('field.destination')}
+                  required
                   value={detail.destination}
                   coord={detail.destinationCoord}
                   onChange={(text, coord) =>
@@ -351,75 +369,57 @@ export default function ItemRow({
               </>
             )}
           </div>
-          {detail.transportType === 'car' &&
-            sdkLoaded &&
-            (detail.departureCoord || detail.destinationCoord) && (
-              <MiniMap
-                departure={detail.departureCoord}
-                destination={detail.destinationCoord}
-                routePath={routePath}
-                ref={miniMapRef}
-              />
-            )}
-          {detail.transportType === 'car' && (
-            <>
-              <div className="space-y-2">
-                <div className="relative">
-                  <div className="flex items-center gap-1 mb-1">
-                    <label className="text-xs font-medium text-finance-muted">
-                      {t('field.distanceKm')} <span className="text-red-500">*</span>
-                    </label>
-                    <span className="relative">
-                      <button
-                        type="button"
-                        aria-label={t('field.distanceKmHint')}
-                        // p-2/-m-1.5 enlarges the tap area without shifting layout;
-                        // hover handlers are skipped on touch, where the tap's
-                        // synthetic mouseenter+click would show then instantly hide.
-                        className="inline-flex items-center justify-center p-2 -m-1.5 cursor-help"
-                        onClick={() => setShowDistanceHint((v) => !v)}
-                        onMouseEnter={() => {
-                          if (window.matchMedia('(hover: hover)').matches) setShowDistanceHint(true)
-                        }}
-                        onMouseLeave={() => {
-                          if (window.matchMedia('(hover: hover)').matches)
-                            setShowDistanceHint(false)
-                        }}
-                      >
-                        <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-gray-200 text-gray-500 text-[10px] font-bold">
-                          ?
-                        </span>
-                      </button>
-                      {showDistanceHint && (
-                        <span className="absolute z-10 left-0 top-5 w-64 p-2 bg-gray-800 text-white text-xs rounded shadow-lg">
-                          {t('field.distanceKmHint')}
-                        </span>
-                      )}
+          {isCar && sdkLoaded && (detail.departureCoord || detail.destinationCoord) && (
+            <MiniMap
+              departure={detail.departureCoord}
+              destination={detail.destinationCoord}
+              routePath={routePath}
+            />
+          )}
+          {isCar && (
+            <div className="space-y-1">
+              <div className="flex items-center gap-1">
+                <label
+                  htmlFor={distanceInputId}
+                  className="text-xs font-medium text-finance-text-secondary"
+                >
+                  {t('field.distanceKm')} <span className="text-finance-danger">*</span>
+                </label>
+                <Tooltip content={t('field.distanceKmHint')} mobileVariant="tap" maxWidth={256}>
+                  <button
+                    type="button"
+                    aria-label={t('field.distanceKmHint')}
+                    className="-m-1.5 inline-flex cursor-help items-center justify-center p-2"
+                  >
+                    <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-finance-border text-[10px] font-semibold text-finance-muted">
+                      ?
                     </span>
-                  </div>
-                  <TextField
-                    type="number"
-                    placeholder={isCalculating ? t('field.calculatingDistance') : 'km'}
-                    value={detail.distanceKm || ''}
-                    onChange={(e) =>
-                      updateTransportDetail({ distanceKm: parseInt(e.target.value) || undefined })
-                    }
-                    disabled={isCalculating || !!(detail.departureCoord && detail.destinationCoord)}
-                    fullWidth
-                  />
-                </div>
-                {calcFailed && <p className="text-xs text-red-500">{calcError}</p>}
-                {detail.distanceKm && (
-                  <p className="text-xs text-gray-500">
-                    = {detail.distanceKm}km × {formatAmount(perKmRate, 'KRW')} ×{' '}
-                    {detail.tripType === 'round' ? '2' : '1'} ={' '}
-                    <span className="font-medium">
-                      {formatAmount(calcCarTransportAmount(detail, perKmRate), 'KRW')}
-                    </span>
-                  </p>
-                )}
+                  </button>
+                </Tooltip>
               </div>
-            </>
+              <TextField
+                id={distanceInputId}
+                type="number"
+                inputMode="numeric"
+                placeholder={isCalculating ? t('field.calculatingDistance') : 'km'}
+                value={detail.distanceKm || ''}
+                onChange={(e) =>
+                  updateTransportDetail({ distanceKm: parseInt(e.target.value) || undefined })
+                }
+                disabled={isCalculating || !!(detail.departureCoord && detail.destinationCoord)}
+                fullWidth
+              />
+              {calcError && <p className="text-xs text-finance-danger">{calcError}</p>}
+              {detail.distanceKm && (
+                <p className="text-xs tabular-nums text-finance-muted">
+                  = {detail.distanceKm}km × {formatAmount(perKmRate, 'KRW')} ×{' '}
+                  {detail.tripType === 'round' ? '2' : '1'} ={' '}
+                  <span className="font-medium text-finance-text">
+                    {formatAmount(calcCarTransportAmount(detail, perKmRate), 'KRW')}
+                  </span>
+                </p>
+              )}
+            </div>
           )}
         </div>
       )}

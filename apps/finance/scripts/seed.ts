@@ -39,6 +39,9 @@ const users = [
     bankBookPath: '',
     bankBookUrl: 'https://drive.google.com/mock',
     role: 'admin',
+    systemRole: 'super_admin',
+    assignedProjectCount: 1,
+    consentAgreedAt: ago(30),
     projectIds: ['finance-default']
   },
   {
@@ -55,6 +58,9 @@ const users = [
     bankBookPath: '',
     bankBookUrl: 'https://drive.google.com/mock',
     role: 'approver_ops',
+    systemRole: 'member',
+    assignedProjectCount: 1,
+    consentAgreedAt: ago(30),
     projectIds: ['finance-default']
   },
   {
@@ -71,6 +77,9 @@ const users = [
     bankBookPath: '',
     bankBookUrl: 'https://drive.google.com/mock',
     role: 'user',
+    systemRole: 'member',
+    assignedProjectCount: 1,
+    consentAgreedAt: ago(30),
     projectIds: ['finance-default']
   },
   {
@@ -87,6 +96,9 @@ const users = [
     bankBookPath: '',
     bankBookUrl: 'https://drive.google.com/mock',
     role: 'user',
+    systemRole: 'member',
+    assignedProjectCount: 1,
+    consentAgreedAt: ago(30),
     projectIds: ['finance-default']
   }
 ]
@@ -132,6 +144,7 @@ const projects = [
     documentNo: 'DOC-001',
     directorApprovalThreshold: 500000,
     memberUids: users.map((u) => u.uid),
+    memberRoles: Object.fromEntries(users.map((u) => [u.uid, u.role])),
     isActive: true
   }
 ]

@@ -1,0 +1,97 @@
+import { useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { useAuth } from '../../contexts/AuthContext'
+import { useProjectRole, effectiveSystemRole } from '../../hooks/useProjectRole'
+import { canOpenRoute, type GuardedRoute } from '../../lib/roles'
+import { usePendingSignupCount } from '../../hooks/queries/useUsers'
+
+export interface NavItem {
+  to: string
+  label: string
+  /** Count of things waiting on the viewer at that page. */
+  badge?: number
+}
+
+type NavSection = 'requests' | 'admin' | 'management'
+
+interface NavItemDef {
+  to: string
+  labelKey: string
+  section: NavSection
+  route?: GuardedRoute
+  /** Guarded on the system role rather than the project role; the page itself redirects others. */
+  superAdminOnly?: boolean
+}
+
+const NAV_ITEMS: NavItemDef[] = [
+  { to: '/request/new', labelKey: 'nav.newRequest', section: 'requests' },
+  { to: '/my-requests', labelKey: 'nav.myRequests', section: 'requests' },
+  {
+    to: '/admin/requests',
+    labelKey: 'nav.adminRequests',
+    section: 'admin',
+    route: 'adminRequests'
+  },
+  {
+    to: '/admin/settlements',
+    labelKey: 'nav.settlements',
+    section: 'admin',
+    route: 'settlements'
+  },
+  { to: '/admin/dashboard', labelKey: 'nav.dashboard', section: 'admin', route: 'dashboard' },
+  { to: '/admin/receipts', labelKey: 'nav.receipts', section: 'management', route: 'receipts' },
+  { to: '/admin/users', labelKey: 'nav.userManagement', section: 'management', route: 'users' },
+  {
+    to: '/super-admin/users',
+    labelKey: 'nav.superAdminUsers',
+    section: 'management',
+    superAdminOnly: true
+  }
+]
+
+export interface Navigation {
+  requests: NavItem[]
+  admin: NavItem[]
+  management: NavItem[]
+  canAccessSettings: boolean
+  userName: string | undefined
+  /** super_admin is promoted to the 'admin' project role; the badge should still say super admin. */
+  displayRole: string
+  isActive: (path: string) => boolean
+}
+
+export function useNavigation(): Navigation {
+  const { t } = useTranslation()
+  const { appUser } = useAuth()
+  const { pathname } = useLocation()
+  const projectRole = useProjectRole()
+  const sys = effectiveSystemRole(appUser)
+
+  // Super admins approve signups on their own page; project admins do it under members.
+  const signupApprovalPath =
+    sys === 'super_admin' ? '/super-admin/users' : projectRole === 'admin' ? '/admin/users' : null
+  const { data: pendingSignups = 0 } = usePendingSignupCount(signupApprovalPath !== null)
+
+  const visible = NAV_ITEMS.filter((item) => {
+    if (item.superAdminOnly) return sys === 'super_admin'
+    return !item.route || canOpenRoute(projectRole, item.route)
+  })
+  const section = (name: NavSection) =>
+    visible
+      .filter((item) => item.section === name)
+      .map((item) => ({
+        to: item.to,
+        label: t(item.labelKey),
+        badge: item.to === signupApprovalPath && pendingSignups > 0 ? pendingSignups : undefined
+      }))
+
+  return {
+    requests: section('requests'),
+    admin: section('admin'),
+    management: section('management'),
+    canAccessSettings: sys === 'admin' || sys === 'super_admin',
+    userName: appUser?.displayName || appUser?.name || appUser?.email,
+    displayRole: sys === 'super_admin' ? 'super_admin' : (projectRole ?? 'user'),
+    isActive: (path: string) => pathname === path
+  }
+}

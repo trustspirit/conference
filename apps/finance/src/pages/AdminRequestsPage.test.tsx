@@ -45,26 +45,32 @@ vi.mock('../contexts/ProjectContext', () => ({
   useProject: () => ({ currentProject: { id: 'p1', directorApprovalThreshold: 600000 } })
 }))
 vi.mock('../hooks/useProjectRole', () => ({ useProjectRole: () => 'admin' }))
-vi.mock('trust-ui-react', () => ({
+vi.mock('trust-ui-react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('trust-ui-react')>()),
+  // The page renders several selects (status filter, mobile sort); each is
+  // addressable by its accessible name.
   Select: ({
     value,
     onChange,
-    options
+    options,
+    'aria-label': ariaLabel
   }: {
     value: string
     onChange: (v: string) => void
     options: Array<{ value: string; label: string }>
+    'aria-label'?: string
   }) => (
-    <select data-testid="sort-select" value={value} onChange={(e) => onChange(e.target.value)}>
+    <select
+      data-testid={ariaLabel === 'filter.sort' ? 'sort-select' : `select-${ariaLabel}`}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
         </option>
       ))}
     </select>
-  ),
-  Checkbox: (props: React.InputHTMLAttributes<HTMLInputElement>) => (
-    <input type="checkbox" {...props} />
   ),
   useToast: () => ({ toast: vi.fn() })
 }))
@@ -100,6 +106,8 @@ describe('AdminRequestsPage sorting', () => {
   })
 
   it('switching to a different sort column updates the sort field, not just the direction', () => {
+    // The table (and its sortable headers) only renders when there is a row.
+    mockItems.current = [makeRequest()]
     render(
       <MemoryRouter initialEntries={['/admin/requests']}>
         <AdminRequestsPage />
@@ -220,6 +228,7 @@ describe('AdminRequestsPage corporate card filter', () => {
   })
 
   it('ignores header clicks for sorting while the filter is on', () => {
+    mockItems.current = [makeRequest({ isCorporateCard: true })]
     render(
       <MemoryRouter initialEntries={['/admin/requests?type=corporate_card']}>
         <AdminRequestsPage />

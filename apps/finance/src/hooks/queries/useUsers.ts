@@ -1,4 +1,4 @@
-import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   collection,
   getDocs,
@@ -6,20 +6,14 @@ import {
   doc,
   updateDoc,
   deleteField,
+  getCountFromServer,
   query,
-  orderBy,
-  limit,
-  startAfter,
-  QueryDocumentSnapshot,
-  DocumentData,
-  QueryConstraint
+  where
 } from 'firebase/firestore'
 import { db } from '@conference/firebase'
 import { queryKeys } from './queryKeys'
 import type { AppUser, ProjectRole, SystemRole } from '../../types'
 import type { ProjectMember } from './useProjectMembers'
-
-const PAGE_SIZE = 20
 
 export function useUsers() {
   return useQuery({
@@ -31,22 +25,22 @@ export function useUsers() {
   })
 }
 
-export function useInfiniteUsers() {
-  return useInfiniteQuery({
-    queryKey: queryKeys.users.infinite(),
-    queryFn: async ({ pageParam }) => {
-      const constraints: QueryConstraint[] = [orderBy('email')]
-      if (pageParam) constraints.push(startAfter(pageParam))
-      constraints.push(limit(PAGE_SIZE))
-
-      const q = query(collection(db, 'users'), ...constraints)
-      const snap = await getDocs(q)
-      const items = snap.docs.map((d) => d.data() as AppUser)
-      return { items, lastDoc: snap.docs[snap.docs.length - 1] ?? null }
+/** Signups that belong to no project yet, counted server-side so the list is never downloaded. */
+export function usePendingSignupCount(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.users.pendingSignupCount(),
+    queryFn: async () => {
+      const snap = await getCountFromServer(
+        query(
+          collection(db, 'users'),
+          where('assignedProjectCount', '==', 0),
+          where('systemRole', '==', 'member')
+        )
+      )
+      return snap.data().count
     },
-    initialPageParam: null as QueryDocumentSnapshot<DocumentData> | null,
-    getNextPageParam: (lastPage) =>
-      lastPage.items.length < PAGE_SIZE ? undefined : lastPage.lastDoc
+    enabled,
+    staleTime: 60_000
   })
 }
 

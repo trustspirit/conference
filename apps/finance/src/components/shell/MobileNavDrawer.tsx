@@ -1,0 +1,101 @@
+import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { Button, Drawer } from 'trust-ui-react'
+import ProjectSelector from '../ProjectSelector'
+import { RoleBadge } from './UserMenu'
+import type { Navigation, NavItem } from './navigation'
+
+function DrawerLink({
+  item,
+  active,
+  onNavigate
+}: {
+  item: NavItem
+  active: boolean
+  onNavigate: () => void
+}) {
+  return (
+    <Link
+      to={item.to}
+      onClick={onNavigate}
+      aria-current={active ? 'page' : undefined}
+      className={`flex items-center justify-between rounded-md px-3 py-2 text-sm ${
+        active
+          ? 'finance-nav-active font-semibold'
+          : 'text-finance-body hover:bg-finance-primary-subtle'
+      }`}
+    >
+      {item.label}
+      {item.badge ? <span className="finance-count-badge">{item.badge}</span> : null}
+    </Link>
+  )
+}
+
+function DrawerSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="mt-4 first:mt-0">
+      <p className="px-3 pb-1 text-xs font-medium text-finance-muted">{title}</p>
+      {children}
+    </div>
+  )
+}
+
+export default function MobileNavDrawer({
+  open,
+  onClose,
+  nav,
+  onLogout
+}: {
+  open: boolean
+  onClose: () => void
+  nav: Navigation
+  onLogout: () => void
+}) {
+  const { t } = useTranslation()
+  const staffItems = [...nav.admin, ...nav.management]
+  const settingsItems: NavItem[] = [
+    ...(nav.canAccessSettings ? [{ to: '/settings', label: t('project.projectSettings') }] : []),
+    { to: '/profile', label: t('project.personalSettings') }
+  ]
+
+  const renderLinks = (items: NavItem[]) =>
+    items.map((item) => (
+      <DrawerLink key={item.to} item={item} active={nav.isActive(item.to)} onNavigate={onClose} />
+    ))
+
+  return (
+    <Drawer
+      open={open}
+      onClose={onClose}
+      side="end"
+      width={300}
+      title={t('app.title')}
+      closeLabel={t('common.close')}
+      footer={
+        <div className="flex w-full items-center justify-between gap-3">
+          <span className="flex min-w-0 items-center gap-1.5 text-sm text-finance-muted">
+            <span className="truncate">{nav.userName}</span>
+            <RoleBadge role={nav.displayRole} />
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="shrink-0 text-finance-danger"
+            onClick={onLogout}
+          >
+            {t('nav.logout')}
+          </Button>
+        </div>
+      }
+    >
+      <div className="mb-4">
+        <ProjectSelector />
+      </div>
+      <DrawerSection title={t('nav.requests')}>{renderLinks(nav.requests)}</DrawerSection>
+      {staffItems.length > 0 && (
+        <DrawerSection title={t('nav.management')}>{renderLinks(staffItems)}</DrawerSection>
+      )}
+      <DrawerSection title={t('nav.settings')}>{renderLinks(settingsItems)}</DrawerSection>
+    </Drawer>
+  )
+}

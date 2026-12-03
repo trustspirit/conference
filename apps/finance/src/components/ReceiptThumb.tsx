@@ -1,12 +1,16 @@
 import { useState } from 'react'
 
-/** 영수증 썸네일. PDF 와 로드 실패는 라벨로 대체한다. */
+const BOX = 'h-11 w-11 shrink-0 rounded border border-finance-border-soft bg-finance-surface'
+
+/** Fixed 44px receipt thumbnail; PDFs and images that fail to load fall back to a file-type label. */
 export default function ReceiptThumb({ url, fileName }: { url: string; fileName: string }) {
   const [failed, setFailed] = useState(false)
   const isPdf = /\.pdf$/i.test(fileName)
   if (isPdf || failed) {
     return (
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded bg-finance-surface text-[10px] font-semibold text-finance-muted">
+      <span
+        className={`${BOX} flex items-center justify-center text-[10px] font-semibold text-finance-muted`}
+      >
         {isPdf ? 'PDF' : 'FILE'}
       </span>
     )
@@ -15,8 +19,12 @@ export default function ReceiptThumb({ url, fileName }: { url: string; fileName:
     <img
       src={url}
       alt={fileName}
+      width={44}
+      height={44}
+      loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
-      className="h-11 w-11 shrink-0 rounded object-cover bg-finance-surface"
+      className={`${BOX} object-cover`}
     />
   )
 }

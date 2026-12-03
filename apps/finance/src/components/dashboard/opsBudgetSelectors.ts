@@ -35,21 +35,35 @@ export interface OpsBudgetTotals {
 const INCLUDABLE_STATUSES: ReadonlySet<RequestStatus> = new Set(['approved', 'settled'])
 
 const PALETTE = [
-  '#4f46e5',
-  '#0ea5e9',
-  '#10b981',
-  '#f59e0b',
-  '#ef4444',
-  '#8b5cf6',
-  '#14b8a6',
-  '#ec4899',
-  '#84cc16',
-  '#f97316'
+  '#002c5f',
+  '#007fa8',
+  '#9a6b00',
+  '#a43f3f',
+  '#4d7c5a',
+  '#5b7083',
+  '#b07d4f',
+  '#2f6f73',
+  '#7a4e6e',
+  '#7d8235'
 ]
 
 export function paletteColor(index: number): string {
   const i = ((index % PALETTE.length) + PALETTE.length) % PALETTE.length
   return PALETTE[i]
+}
+
+export function categoryColor(category: Pick<OpsBudgetCategory, 'color' | 'sortIndex'>): string {
+  return category.color ?? paletteColor(category.sortIndex)
+}
+
+export function sortCategories(categories: OpsBudgetCategory[] | undefined): OpsBudgetCategory[] {
+  return [...(categories ?? [])].sort((a, b) => a.sortIndex - b.sortIndex)
+}
+
+export function newCategoryId(): string {
+  return (
+    globalThis.crypto?.randomUUID?.() ?? `cat_${Date.now()}_${Math.random().toString(36).slice(2)}`
+  )
 }
 
 export function inclusionId(requestId: string, itemIndex: number): string {
@@ -118,8 +132,6 @@ export function computeCategoryTotals(
   }
 }
 
-// ---------- Redistribution helpers ----------
-
 export interface RedistributeContext {
   deficit: number
   newSum: number
@@ -150,6 +162,36 @@ export function computeRedistributeContext(
     totalKrw,
     availablePool: others.map((c) => ({ id: c.id, name: c.name, allocatedKrw: c.allocatedKrw }))
   }
+}
+
+/**
+ * The cap a new/edited allocation is checked against. Without an explicit total,
+ * the current allocation sum acts as the cap, so growing any category requires
+ * taking budget from the others.
+ */
+export function effectiveTotalKrw(totalKrw: number, categories: OpsBudgetCategory[]): number {
+  return totalKrw > 0 ? totalKrw : categories.reduce((s, c) => s + c.allocatedKrw, 0)
+}
+
+export type RedistributionCheck =
+  | { kind: 'ok' }
+  | { kind: 'noOthers' }
+  | { kind: 'insufficient'; deficit: number; available: number }
+  | { kind: 'needed'; context: RedistributeContext }
+
+export function checkRedistribution(
+  currentCategories: OpsBudgetCategory[],
+  draftCategory: { id: string; allocatedKrw: number },
+  totalKrw: number
+): RedistributionCheck {
+  const context = computeRedistributeContext(currentCategories, draftCategory, totalKrw)
+  if (context.deficit <= 0) return { kind: 'ok' }
+  if (context.availablePool.length === 0) return { kind: 'noOthers' }
+  const available = context.availablePool.reduce((s, p) => s + p.allocatedKrw, 0)
+  if (available < context.deficit) {
+    return { kind: 'insufficient', deficit: context.deficit, available }
+  }
+  return { kind: 'needed', context }
 }
 
 /**

@@ -5,9 +5,12 @@ import { useAuth } from '../contexts/AuthContext'
 import { effectiveSystemRole } from '../hooks/useProjectRole'
 import { useProjectSummaries, type ProjectSummary } from '../hooks/queries/useProjects'
 import Layout from '../components/Layout'
-import Spinner from '../components/Spinner'
+import PageHeader from '../components/PageHeader'
 import StatCard from '../components/StatCard'
-import BudgetRingGauge from '../components/dashboard/BudgetRingGauge'
+import EmptyState from '../components/EmptyState'
+import { StatGridSkeleton, TableSkeleton } from '../components/skeletons'
+import FilterChips from '../components/dashboard/FilterChips'
+import BudgetGauge from '../components/dashboard/BudgetGauge'
 import TabbedCharts from '../components/dashboard/TabbedCharts'
 import ArchivedItemList from '../components/dashboard/ArchivedItemList'
 import BudgetCodeSummaryTable from '../components/dashboard/BudgetCodeSummaryTable'
@@ -27,7 +30,7 @@ function SummaryView({ summary }: { summary: ProjectSummary }) {
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
+      <div className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         <StatCard
           label={t('dashboard.totalRequests')}
           value={t('form.itemCount', { count: stats.total })}
@@ -35,6 +38,7 @@ function SummaryView({ summary }: { summary: ProjectSummary }) {
         <StatCard
           label={t('dashboard.approvedRequests')}
           value={`${t('form.itemCount', { count: approved })} (${formatAmount(stats.approvedAmount, 'KRW')})`}
+          color="green"
         />
         <StatCard
           label={t('dashboard.pendingRequests')}
@@ -48,10 +52,10 @@ function SummaryView({ summary }: { summary: ProjectSummary }) {
         />
       </div>
       <div className="mb-6">
-        <BudgetRingGauge
+        <BudgetGauge
           totalBudget={budget.totalBudget}
           approvedAmount={stats.approvedAmount}
-          pendingAmount={stats.pendingAmount}
+          pendingAmount={stats.pendingAmount + (stats.reviewedAmount ?? 0)}
         />
       </div>
       <BudgetCodeSummaryTable byBudgetCode={stats.byBudgetCode} budgetByCode={budget.byCode} />
@@ -93,40 +97,29 @@ export default function ArchivedReportsPage() {
 
   return (
     <Layout>
-      <h2 className="text-xl font-bold text-finance-primary mb-1">{t('archive.title')}</h2>
-      <p className="text-xs text-finance-muted mb-6">{t('archive.description')}</p>
+      <PageHeader title={t('archive.title')} description={t('archive.description')} />
 
       {isLoading ? (
-        <Spinner />
-      ) : sorted.length === 0 ? (
-        <div className="text-center py-16 text-gray-500">{t('archive.empty')}</div>
+        <div aria-busy="true">
+          <StatGridSkeleton />
+          <TableSkeleton rows={5} columns={7} />
+        </div>
+      ) : sorted.length === 0 || !selected ? (
+        <EmptyState title={t('archive.empty')} />
       ) : (
         <>
-          <div className="flex flex-wrap gap-2 mb-6">
-            {sorted.map((s) => (
-              <button
-                key={s.projectId}
-                onClick={() => setSelectedId(s.projectId)}
-                className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
-                  selected?.projectId === s.projectId
-                    ? 'bg-finance-primary-surface text-finance-primary font-semibold'
-                    : 'text-finance-text-secondary hover:bg-finance-primary-subtle'
-                }`}
-              >
-                {s.name}
-              </button>
-            ))}
-          </div>
-          {selected && (
-            <>
-              <p className="text-xs text-finance-muted mb-4">
-                {t('archive.archivedAt', {
-                  date: toDate(selected.archivedAt)?.toLocaleDateString() ?? '-'
-                })}
-              </p>
-              <SummaryView summary={selected} />
-            </>
-          )}
+          <FilterChips
+            ariaLabel={t('archive.title')}
+            value={selected.projectId}
+            onChange={setSelectedId}
+            options={sorted.map((s) => ({ value: s.projectId, label: s.name }))}
+          />
+          <p className="mb-4 text-xs text-finance-muted">
+            {t('archive.archivedAt', {
+              date: toDate(selected.archivedAt)?.toLocaleDateString() ?? '-'
+            })}
+          </p>
+          <SummaryView summary={selected} />
         </>
       )}
     </Layout>

@@ -8,107 +8,64 @@ interface Props {
   excludeKeys?: string[]
 }
 
+const stageTone: Record<Props['stage'], { title: string; box: string }> = {
+  submission: {
+    title: 'text-finance-primary',
+    box: 'border-finance-border bg-finance-primary-surface'
+  },
+  approval: {
+    title: 'text-finance-accent',
+    box: 'border-finance-success-border bg-finance-success-bg'
+  },
+  review: {
+    title: 'text-finance-warning',
+    box: 'border-finance-warning-border bg-finance-warning-bg'
+  },
+  settlement: {
+    title: 'text-finance-warning',
+    box: 'border-finance-warning-border bg-finance-warning-bg'
+  }
+}
+
+function ChecklistItems({ items, className }: { items: ChecklistItem[]; className: string }) {
+  const { t } = useTranslation()
+  return (
+    <ul className={`list-disc text-xs leading-relaxed text-finance-body ${className}`}>
+      {items.map((item) => (
+        <li key={item.key}>{t(`checklist.${item.key}`)}</li>
+      ))}
+    </ul>
+  )
+}
+
 export default function ReviewChecklist({ items, stage, excludeKeys }: Props) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-
-  const titleColor =
-    stage === 'submission'
-      ? 'text-finance-primary'
-      : stage === 'approval'
-        ? 'text-finance-accent'
-        : 'text-finance-warning'
-
-  const bgColor =
-    stage === 'submission'
-      ? 'bg-finance-primary-surface/80 border-finance-border'
-      : stage === 'approval'
-        ? 'bg-finance-success-bg/80 border-finance-success-border'
-        : 'bg-finance-warning-bg/80 border-finance-warning-border'
-
-  const bulletColor =
-    stage === 'submission'
-      ? 'text-finance-selected-ring'
-      : stage === 'approval'
-        ? 'text-finance-accent'
-        : 'text-finance-warning'
-
-  const filteredItems = excludeKeys?.length
+  const tone = stageTone[stage]
+  const visibleItems = excludeKeys?.length
     ? items.filter((item) => !excludeKeys.includes(item.key))
     : items
 
   return (
     <>
-      {/* Desktop: sticky sidebar card */}
-      <div className={`hidden sm:block sticky top-20 w-56 rounded-lg border p-4 ${bgColor}`}>
-        <h4 className={`text-xs font-semibold mb-3 flex items-center gap-1.5 ${titleColor}`}>
-          <svg
-            className="w-3.5 h-3.5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
-          {t('checklist.title')}
-        </h4>
-        <ul className="space-y-2">
-          {filteredItems.map((item) => (
-            <li
-              key={item.key}
-              className="flex items-start gap-1.5 text-xs text-finance-muted leading-relaxed"
-            >
-              <span className={`mt-0.5 ${bulletColor}`}>&#8226;</span>
-              {t(`checklist.${item.key}`)}
-            </li>
-          ))}
-        </ul>
+      <div className={`sticky top-20 hidden w-56 rounded-lg border p-4 sm:block ${tone.box}`}>
+        <h4 className={`mb-3 text-xs font-semibold ${tone.title}`}>{t('checklist.title')}</h4>
+        <ChecklistItems items={visibleItems} className="space-y-2 pl-4" />
       </div>
 
-      {/* Mobile: collapsible banner */}
-      <div className={`sm:hidden rounded-lg border ${bgColor}`}>
+      <div className={`rounded-lg border sm:hidden ${tone.box}`}>
         <button
-          onClick={() => setOpen(!open)}
-          className={`w-full flex items-center justify-between px-3 py-2 text-xs font-medium ${titleColor}`}
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          className={`flex min-h-9 w-full items-center justify-between px-3 py-2 text-xs font-semibold ${tone.title}`}
         >
-          <span className="flex items-center gap-1.5">
-            <svg
-              className="w-3.5 h-3.5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-            {t('checklist.title')}
-          </span>
-          <span className="text-[10px]">
+          {t('checklist.title')}
+          <span className="text-[11px] font-medium">
             {open ? t('checklist.collapse') : t('checklist.expand')}
           </span>
         </button>
-        {open && (
-          <ul className="px-3 pb-3 space-y-1.5">
-            {filteredItems.map((item) => (
-              <li
-                key={item.key}
-                className="flex items-start gap-1.5 text-xs text-finance-muted leading-relaxed"
-              >
-                <span className={`mt-0.5 ${bulletColor}`}>&#8226;</span>
-                {t(`checklist.${item.key}`)}
-              </li>
-            ))}
-          </ul>
-        )}
+        {open && <ChecklistItems items={visibleItems} className="space-y-1.5 pb-3 pl-7 pr-3" />}
       </div>
     </>
   )

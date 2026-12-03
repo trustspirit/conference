@@ -24,12 +24,8 @@ import type { OpsBudgetCategory, OpsBudgetInclusion } from '../../types'
 import { useRequestsByStatus } from './useRequests'
 import { diffIncludableItems, inclusionId } from '../../components/dashboard/opsBudgetSelectors'
 
-// Only approved/settled operations requests can be included in the ops budget, so
-// that is all these hooks load.
 const INCLUDABLE_REQUEST_STATUSES = ['approved', 'settled'] as const
 const OPERATIONS_ONLY = { committee: 'operations' } as const
-
-// ---------- Mappers (exported for unit tests) ----------
 
 export function mapInclusionDoc(id: string, data: DocumentData): OpsBudgetInclusion {
   const addedAt = data.addedAt
@@ -55,22 +51,52 @@ export function mapInclusionDocs(
   return docs.map((d) => mapInclusionDoc(d.id, d.data()))
 }
 
-// ---------- Shared-subscription ref-counting ----------
-//
-// Multiple calls to useOpsBudgetInclusions() with the same (queryClient, projectId)
-// previously each opened their own onSnapshot listener — up to 3× fan-out for a single
-// render tree (OpsBudgetTab + useOpsBudgetIncludableItems ×2). This module-level WeakMap
-// ensures exactly one live listener per (queryClient, projectId) pair regardless of how
-// many hook instances mount simultaneously.
+// One live onSnapshot listener per (queryClient, projectId), shared by every hook
+// instance (OpsBudgetTab and the picker hooks mount it several times at once).
+
+type SnapshotResult = { data: OpsBudgetInclusion[] } | { error: unknown }
 
 interface SubEntry {
   count: number
   unsub: () => void
+  latest: SnapshotResult | undefined
+  surfaceErrorOnce: boolean
+  waiters: Array<(result: SnapshotResult) => void>
 }
 
 const subscriptions = new WeakMap<QueryClient, Map<string, SubEntry>>()
 
-function getOrCreateSub(queryClient: QueryClient, projectId: string): SubEntry {
+function listen(queryClient: QueryClient, projectId: string, entry: SubEntry): void {
+  const key = queryKeys.opsBudget.inclusions(projectId)
+  const settle = (result: SnapshotResult) => {
+    const hadResult = entry.latest !== undefined
+    entry.latest = result
+    const waiters = entry.waiters
+    entry.waiters = []
+    waiters.forEach((resolve) => resolve(result))
+    return hadResult
+  }
+
+  entry.unsub = onSnapshot(
+    collection(db, 'projects', projectId, 'opsBudgetInclusions'),
+    (snap) => {
+      const data = mapInclusionDocs(snap.docs)
+      settle({ data })
+      queryClient.setQueryData(key, data)
+    },
+    (error) => {
+      const hadResult = settle({ error })
+      // A listener that already delivered data has no pending queryFn to reject, so
+      // refetch to move the query into its error state (cached data is kept).
+      if (hadResult) {
+        entry.surfaceErrorOnce = true
+        void queryClient.refetchQueries({ queryKey: key, exact: true })
+      }
+    }
+  )
+}
+
+function acquireSub(queryClient: QueryClient, projectId: string): SubEntry {
   let perClient = subscriptions.get(queryClient)
   if (!perClient) {
     perClient = new Map()
@@ -83,29 +109,22 @@ function getOrCreateSub(queryClient: QueryClient, projectId: string): SubEntry {
     return existing
   }
 
-  const colRef = collection(db, 'projects', projectId, 'opsBudgetInclusions')
-  const unsub = onSnapshot(
-    colRef,
-    (snap) => {
-      const data = mapInclusionDocs(snap.docs)
-      queryClient.setQueryData(queryKeys.opsBudget.inclusions(projectId), data)
-    },
-    (_err) => {
-      // Errors surface via the useQuery stub below returning stale/empty data;
-      // we intentionally don't propagate into the cache to avoid overwriting good data.
-    }
-  )
-
-  const entry: SubEntry = { count: 1, unsub }
+  const entry: SubEntry = {
+    count: 1,
+    unsub: () => {},
+    latest: undefined,
+    surfaceErrorOnce: false,
+    waiters: []
+  }
   perClient.set(projectId, entry)
+  listen(queryClient, projectId, entry)
   return entry
 }
 
 function releaseSub(queryClient: QueryClient, projectId: string): void {
   const perClient = subscriptions.get(queryClient)
-  if (!perClient) return
-  const entry = perClient.get(projectId)
-  if (!entry) return
+  const entry = perClient?.get(projectId)
+  if (!perClient || !entry) return
   entry.count--
   if (entry.count <= 0) {
     entry.unsub()
@@ -113,39 +132,57 @@ function releaseSub(queryClient: QueryClient, projectId: string): void {
   }
 }
 
-// ---------- Realtime read ----------
+function unwrap(result: SnapshotResult): OpsBudgetInclusion[] {
+  if ('error' in result) throw result.error
+  return result.data
+}
+
+async function fetchInclusionsFromListener(
+  queryClient: QueryClient,
+  projectId: string
+): Promise<OpsBudgetInclusion[]> {
+  const entry = acquireSub(queryClient, projectId)
+  try {
+    // Firestore closes a listener after an error, so a retry has to open a new one.
+    if (entry.latest && 'error' in entry.latest && entry.surfaceErrorOnce) {
+      entry.surfaceErrorOnce = false
+      return unwrap(entry.latest)
+    }
+    if (entry.latest && 'error' in entry.latest) {
+      entry.unsub()
+      entry.latest = undefined
+      listen(queryClient, projectId, entry)
+    }
+    if (entry.latest) return unwrap(entry.latest)
+    const result = await new Promise<SnapshotResult>((resolve) => entry.waiters.push(resolve))
+    return unwrap(result)
+  } finally {
+    releaseSub(queryClient, projectId)
+  }
+}
 
 /**
- * Subscribes to `projects/{pid}/opsBudgetInclusions` with `onSnapshot`.
- * Returns a stable react-query-shaped result so component code stays consistent.
- *
- * Multiple simultaneous callers (e.g. OpsBudgetTab + useOpsBudgetIncludableItems) share
- * a single Firestore listener via module-level ref-counting — no fan-out.
+ * Realtime `projects/{pid}/opsBudgetInclusions`. The query stays pending until the
+ * first snapshot arrives and surfaces listener errors; later snapshots are written
+ * straight into the cache (the same key the optimistic mutations update).
  */
 export function useOpsBudgetInclusions(projectId: string | undefined) {
   const queryClient = useQueryClient()
 
   useEffect(() => {
     if (!projectId) return
-    getOrCreateSub(queryClient, projectId)
+    acquireSub(queryClient, projectId)
     return () => releaseSub(queryClient, projectId)
   }, [projectId, queryClient])
 
-  const query = useQuery<OpsBudgetInclusion[]>({
+  return useQuery<OpsBudgetInclusion[]>({
     queryKey: projectId
       ? queryKeys.opsBudget.inclusions(projectId)
       : ['opsBudget', 'none', 'inclusions'],
-    queryFn: () => {
-      const key = projectId
-        ? queryKeys.opsBudget.inclusions(projectId)
-        : (['opsBudget', 'none', 'inclusions'] as const)
-      return Promise.resolve(queryClient.getQueryData<OpsBudgetInclusion[]>(key) ?? [])
-    },
+    queryFn: () => fetchInclusionsFromListener(queryClient, projectId!),
     enabled: !!projectId,
     staleTime: Infinity
   })
-
-  return query
 }
 
 /**
@@ -169,8 +206,6 @@ export function useOpsBudgetIncludableItems(projectId: string | undefined) {
   }
 }
 
-// --------- Annotated "all operations items" (includable + already-included) ----------
-
 export interface AnnotatedOperationsItem {
   requestId: string
   itemIndex: number
@@ -191,9 +226,9 @@ export function annotateAllOperationsItems(
   requests: import('../../types').PaymentRequest[],
   inclusions: OpsBudgetInclusion[]
 ): AnnotatedOperationsItem[] {
-  const inclusionMap = new Map<string, string>() // id → categoryId
+  const categoryByInclusionId = new Map<string, string>()
   for (const inc of inclusions) {
-    inclusionMap.set(inc.id, inc.categoryId)
+    categoryByInclusionId.set(inc.id, inc.categoryId)
   }
 
   const INCLUDABLE = new Set<import('../../types').RequestStatus>(['approved', 'settled'])
@@ -225,7 +260,7 @@ export function annotateAllOperationsItems(
           requestCreatedAt: req.createdAt,
           requestStatus: req.status
         },
-        assignedCategoryId: inclusionMap.get(id) ?? null
+        assignedCategoryId: categoryByInclusionId.get(id) ?? null
       })
     })
   }
@@ -260,8 +295,6 @@ export function useOpsBudgetAllOperationsItems(projectId: string | undefined) {
     error: requests.error ?? inclusions.error
   }
 }
-
-// ---------- Mutations ----------
 
 interface AddInclusionParams {
   projectId: string
@@ -308,8 +341,7 @@ export function useAddInclusion() {
         queryClient.setQueryData(queryKeys.opsBudget.inclusions(p.projectId), ctx.previous)
       }
     }
-    // onSettled is intentionally omitted: the realtime onSnapshot listener will reconcile
-    // the cache with the server state automatically, so no manual invalidation is needed.
+    // No onSettled invalidation: the shared onSnapshot listener reconciles the cache.
   })
 }
 
@@ -340,16 +372,14 @@ export function useRemoveInclusion() {
         queryClient.setQueryData(queryKeys.opsBudget.inclusions(p.projectId), ctx.previous)
       }
     }
-    // onSettled is intentionally omitted: realtime listener reconciles automatically.
+    // No onSettled invalidation: the shared onSnapshot listener reconciles the cache.
   })
 }
-
-// ---------- Delete category with cascading inclusion removal ----------
 
 interface DeleteCategoryWithInclusionsParams {
   projectId: string
   categoryId: string
-  nextCategories: OpsBudgetCategory[] // project.opsBudget.categories AFTER removing this id
+  nextCategories: OpsBudgetCategory[]
   updatedBy: { uid: string; name: string; email: string }
   totalKrw?: number
 }
@@ -358,12 +388,10 @@ export function useDeleteCategoryWithInclusions() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (p: DeleteCategoryWithInclusionsParams) => {
-      // Step 1: fetch all inclusions in this category
       const colRef = collection(db, 'projects', p.projectId, 'opsBudgetInclusions')
       const q = query(colRef, where('categoryId', '==', p.categoryId))
       const snap = await getDocs(q)
 
-      // Step 2: build batch — update project doc + delete each inclusion
       const batch = writeBatch(db)
       const projectRef = doc(db, 'projects', p.projectId)
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -382,7 +410,6 @@ export function useDeleteCategoryWithInclusions() {
       await batch.commit()
     },
     onMutate: async (p) => {
-      // Optimistically remove inclusions matching this category
       const incKey = queryKeys.opsBudget.inclusions(p.projectId)
       await queryClient.cancelQueries({ queryKey: incKey })
       const previous = queryClient.getQueryData<OpsBudgetInclusion[]>(incKey) ?? []
@@ -411,7 +438,8 @@ export function useDeleteCategoryWithInclusions() {
 interface UpdateCategoriesParams {
   projectId: string
   categories: OpsBudgetCategory[]
-  totalKrw?: number // if provided, written; if omitted, field is preserved via merge
+  /** Omitted → the stored total is preserved by the merge write. */
+  totalKrw?: number
   updatedBy: { uid: string; name: string; email: string }
 }
 

@@ -1,0 +1,134 @@
+import { Skeleton } from 'trust-ui-react'
+import { useTranslation } from 'react-i18next'
+
+// Each skeleton must occupy the same box as the UI it replaces, or the page shifts on load.
+
+function Busy({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  const { t } = useTranslation()
+  return (
+    <div aria-busy="true" aria-live="polite" className={className}>
+      <span className="sr-only">{t('common.loading')}</span>
+      {children}
+    </div>
+  )
+}
+
+export function PageHeaderSkeleton({ withAction = true }: { withAction?: boolean }) {
+  return (
+    <div className="mb-6 flex items-center justify-between gap-3">
+      <Skeleton width={160} height={28} shape="rect" />
+      {withAction && <Skeleton width={112} height={36} shape="rect" />}
+    </div>
+  )
+}
+
+export function TableSkeleton({ rows = 6, columns = 5 }: { rows?: number; columns?: number }) {
+  return (
+    <Busy>
+      <div className="finance-panel hidden overflow-hidden rounded-lg sm:block">
+        <div className="flex gap-4 border-b border-finance-border bg-finance-surface px-4 py-3">
+          {Array.from({ length: columns }, (_, i) => (
+            <Skeleton key={i} height={14} width={i === 0 ? '18%' : '12%'} />
+          ))}
+        </div>
+        {Array.from({ length: rows }, (_, r) => (
+          <div
+            key={r}
+            className="flex h-[49px] items-center gap-4 border-b border-finance-border-soft px-4 last:border-b-0"
+          >
+            {Array.from({ length: columns }, (_, i) => (
+              <Skeleton key={i} height={14} width={i === 0 ? '18%' : '12%'} />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="sm:hidden">
+        <CardListSkeleton count={Math.min(rows, 4)} />
+      </div>
+    </Busy>
+  )
+}
+
+export function CardListSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div className="space-y-3">
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="finance-panel rounded-lg p-4">
+          <div className="flex items-center justify-between">
+            <Skeleton width={80} height={16} />
+            <Skeleton width={48} height={20} shape="rect" />
+          </div>
+          <div className="mt-3 flex items-center justify-between">
+            <Skeleton width={110} height={14} />
+            <Skeleton width={90} height={16} />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function StatGridSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="finance-panel rounded-lg p-4">
+          <Skeleton width={72} height={12} />
+          <Skeleton className="mt-2" width="70%" height={22} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function FormSkeleton({ fields = 6, columns = 1 }: { fields?: number; columns?: 1 | 2 }) {
+  return (
+    <Busy className="finance-panel rounded-lg p-4 sm:p-6">
+      <Skeleton width={200} height={24} shape="rect" />
+      <div className={`mt-6 grid gap-5 ${columns === 2 ? 'sm:grid-cols-2' : ''}`}>
+        {Array.from({ length: fields }, (_, i) => (
+          <div key={i}>
+            <Skeleton width={80} height={12} />
+            <Skeleton className="mt-2" width="100%" height="var(--tui-control-md)" shape="rect" />
+          </div>
+        ))}
+      </div>
+    </Busy>
+  )
+}
+
+export function DetailSkeleton() {
+  return (
+    <Busy className="finance-panel rounded-lg p-4 sm:p-6">
+      <Skeleton width={72} height={14} />
+      <Skeleton className="mt-4" width={220} height={26} shape="rect" />
+      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} width="60%" height={16} />
+        ))}
+      </div>
+      <div className="mt-6 space-y-2">
+        {Array.from({ length: 3 }, (_, i) => (
+          <Skeleton key={i} width="100%" height={36} shape="rect" />
+        ))}
+      </div>
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {Array.from({ length: 2 }, (_, i) => (
+          <Skeleton key={i} width="100%" height={160} shape="rect" />
+        ))}
+      </div>
+    </Busy>
+  )
+}
+
+export function PageSkeleton() {
+  return (
+    <div className="min-h-screen finance-app-bg">
+      <div className="finance-masthead h-14 print:hidden" />
+      <div className="mx-auto max-w-6xl px-3 py-4 sm:px-4 sm:py-6">
+        <PageHeaderSkeleton />
+        <TableSkeleton />
+      </div>
+    </div>
+  )
+}

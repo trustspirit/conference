@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { Badge, Button, useToast } from 'trust-ui-react'
 import { useProject } from '../contexts/ProjectContext'
 import { useAuth } from '../contexts/AuthContext'
 import Layout from '../components/Layout'
-import { CheckIcon, StarIcon, TrashIcon } from '../components/Icons'
-import { Dialog, Button, useToast } from 'trust-ui-react'
+import PageHeader from '../components/PageHeader'
+import TextLink from '../components/TextLink'
+import { FormSkeleton } from '../components/skeletons'
+import { StarIcon } from '../components/Icons'
 import ProjectGeneralSettings from '../components/settings/ProjectGeneralSettings'
-import MemberManagement from '../components/settings/MemberManagement'
+import ConfirmActionDialog, { ConfirmAction } from '../components/settings/ConfirmActionDialog'
 import { useGlobalSettings, useUpdateGlobalSettings } from '../hooks/queries/useSettings'
 import {
   useSoftDeleteProject,
@@ -16,189 +19,164 @@ import {
 } from '../hooks/queries/useProjects'
 import { isProjectClosed } from '../lib/projectClosed'
 import { effectiveSystemRole, useProjectRole } from '../hooks/useProjectRole'
+import type { Project } from '../types'
 
-function ProjectManagement() {
+function SettingsRow({ hint, children }: { hint: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <p className="text-sm text-finance-muted">{hint}</p>
+      <div className="shrink-0">{children}</div>
+    </div>
+  )
+}
+
+function ProjectManagement({ project }: { project: Project }) {
   const { t } = useTranslation()
-  const { currentProject, projects, setCurrentProject } = useProject()
-  const activeProjects = projects.filter((p) => p.isActive)
+  const { toast } = useToast()
+  const { appUser } = useAuth()
+  const { projects, setCurrentProject } = useProject()
   const { data: globalSettings, isLoading: settingsLoading } = useGlobalSettings()
   const updateSettings = useUpdateGlobalSettings()
   const softDelete = useSoftDeleteProject()
   const closeProject = useCloseProject()
   const reopenProject = useReopenProject()
-  const { toast } = useToast()
-  const { appUser } = useAuth()
-  const defaultProjectId = globalSettings?.defaultProjectId || ''
+  const [pendingAction, setPendingAction] = useState<ConfirmAction | null>(null)
 
-  const [subTab, setSubTab] = useState<'general' | 'members'>('general')
-  const [confirmDialog, setConfirmDialog] = useState<{
-    open: boolean
-    onConfirm: () => void
-    message: string
-  }>({ open: false, onConfirm: () => {}, message: '' })
-  const closeConfirm = () => setConfirmDialog((prev) => ({ ...prev, open: false }))
+  const projectId = project.id
+  const isDefault = projectId === (globalSettings?.defaultProjectId || '')
+  const closed = isProjectClosed(project)
 
-  const selectedProject = currentProject || activeProjects[0]
-  const effectiveId = selectedProject?.id || ''
-  const isDefault = effectiveId === defaultProjectId
-
-  const closed = isProjectClosed(selectedProject)
+  const handleSetDefault = async () => {
+    try {
+      await updateSettings.mutateAsync({ defaultProjectId: projectId })
+      toast({ variant: 'success', message: t('project.defaultSet', { name: project.name }) })
+    } catch {
+      toast({ variant: 'danger', message: t('common.saveError') })
+    }
+  }
 
   const handleClose = () => {
-    if (!selectedProject || !appUser) return
-    setConfirmDialog({
-      open: true,
-      message: t('project.closeConfirm', { name: selectedProject.name }),
-      onConfirm: async () => {
-        closeConfirm()
+    if (!appUser) return
+    setPendingAction({
+      title: t('project.closeProject'),
+      message: t('project.closeConfirm', { name: project.name }),
+      confirmLabel: t('project.closeProject'),
+      run: async () => {
         try {
           await closeProject.mutateAsync({
-            projectId: effectiveId,
+            projectId,
             closedBy: { uid: appUser.uid, name: appUser.name, email: appUser.email }
           })
-        } catch {
+        } catch (err) {
           toast({ variant: 'danger', message: t('project.closeFailed') })
+          throw err
         }
       }
     })
   }
 
   const handleReopen = () => {
-    if (!selectedProject) return
-    setConfirmDialog({
-      open: true,
-      message: t('project.reopenConfirm', { name: selectedProject.name }),
-      onConfirm: async () => {
-        closeConfirm()
+    setPendingAction({
+      title: t('project.reopenProject'),
+      message: t('project.reopenConfirm', { name: project.name }),
+      confirmLabel: t('project.reopenProject'),
+      run: async () => {
         try {
-          await reopenProject.mutateAsync(effectiveId)
-        } catch {
+          await reopenProject.mutateAsync(projectId)
+        } catch (err) {
           toast({ variant: 'danger', message: t('project.reopenFailed') })
+          throw err
         }
       }
     })
   }
 
   const handleDelete = () => {
-    if (!selectedProject) return
-    setConfirmDialog({
-      open: true,
-      message: t('project.deleteConfirm', { name: selectedProject.name }),
-      onConfirm: async () => {
-        closeConfirm()
-        const name = selectedProject.name
+    const name = project.name
+    setPendingAction({
+      title: t('project.deleteTitle'),
+      message: t('project.deleteConfirm', { name }),
+      confirmLabel: t('common.delete'),
+      tone: 'danger',
+      run: async () => {
         try {
-          await softDelete.mutateAsync(effectiveId)
+          await softDelete.mutateAsync(projectId)
           // A deleted project must not stay the default; leave the default unset.
           if (isDefault) await updateSettings.mutateAsync({ defaultProjectId: '' })
-        } catch {
+        } catch (err) {
           toast({ variant: 'danger', message: t('project.deleteFailed') })
-          return
+          throw err
         }
-        const remaining = activeProjects.filter((p) => p.id !== effectiveId)
-        if (remaining.length > 0) setCurrentProject(remaining[0])
         toast({ variant: 'success', message: t('project.deleted', { name }) })
+        const remaining = projects.filter((p) => p.isActive && p.id !== projectId)
+        if (remaining.length > 0) setCurrentProject(remaining[0])
       }
     })
   }
 
   return (
     <div className="space-y-4">
-      {/* Project Header */}
-      {selectedProject && (
-        <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-900">
-          <span className="min-w-0 break-words">{selectedProject.name}</span>
-          {closed && (
-            <span className="inline-flex items-center text-xs bg-gray-100 text-finance-muted px-2 py-0.5 rounded-full">
-              {t('project.closedBadge')}
-            </span>
-          )}
-          {isDefault && (
-            <span className="inline-flex items-center gap-1 text-xs bg-finance-success-bg text-finance-accent px-2 py-0.5 rounded-full">
-              <CheckIcon className="w-3 h-3" />
-              {t('project.isDefault')}
-            </span>
+      <section className="finance-panel rounded-lg p-4 sm:p-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h3 className="min-w-0 break-words text-base font-semibold text-finance-text">
+              {project.name}
+            </h3>
+            {closed && (
+              <Badge variant="outline" color="secondary" size="sm">
+                {t('project.closedBadge')}
+              </Badge>
+            )}
+            {isDefault && (
+              <Badge variant="subtle" color="success" size="sm">
+                {t('project.isDefault')}
+              </Badge>
+            )}
+          </div>
+          {!settingsLoading && !isDefault && (
+            <Button
+              variant="outline"
+              size="sm"
+              startIcon={<StarIcon className="h-3.5 w-3.5" />}
+              onClick={handleSetDefault}
+              loading={updateSettings.isPending}
+            >
+              {t('project.setDefault')}
+            </Button>
           )}
         </div>
-      )}
+        <ProjectGeneralSettings key={projectId} project={project} />
+      </section>
 
-      {selectedProject ? (
-        <>
-          {/* Project actions */}
-          {!settingsLoading && (
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                {!isDefault && (
-                  <button
-                    onClick={() => updateSettings.mutateAsync({ defaultProjectId: effectiveId })}
-                    className="inline-flex items-center gap-1 text-xs border border-finance-border text-finance-muted px-2.5 py-1 rounded hover:bg-finance-primary-subtle hover:text-finance-primary transition-colors"
-                  >
-                    <StarIcon className="w-3 h-3" />
-                    {t('project.setDefault')}
-                  </button>
-                )}
-              </div>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={closed ? handleReopen : handleClose}
-                  disabled={closeProject.isPending || reopenProject.isPending}
-                  className="inline-flex items-center gap-1 text-xs border border-finance-border text-finance-muted px-2.5 py-1 rounded hover:bg-finance-primary-subtle hover:text-finance-primary transition-colors disabled:opacity-50"
-                >
-                  {closed ? t('project.reopenProject') : t('project.closeProject')}
-                </button>
-                <button
-                  onClick={handleDelete}
-                  className="inline-flex items-center gap-1 text-xs text-red-500 hover:text-red-700 transition-colors"
-                >
-                  <TrashIcon className="w-3.5 h-3.5" />
-                  {t('common.delete')}
-                </button>
-              </div>
-            </div>
-          )}
+      <section className="finance-panel rounded-lg p-4 sm:p-6">
+        <h3 className="mb-3 text-sm font-semibold text-finance-text">{t('project.members')}</h3>
+        <SettingsRow hint={t('members.manageLink')}>
+          <TextLink to="/admin/users">{t('members.manageLinkAction')}</TextLink>
+        </SettingsRow>
+      </section>
 
-          {/* Sub-tabs */}
-          <div className="flex gap-1 overflow-x-auto pb-1">
-            {[
-              { key: 'general' as const, label: t('project.general') },
-              { key: 'members' as const, label: t('project.members') }
-            ].map((item) => (
-              <button
-                key={item.key}
-                onClick={() => setSubTab(item.key)}
-                className={`px-3 py-1.5 rounded-md text-sm transition-colors ${
-                  subTab === item.key
-                    ? 'finance-nav-active font-medium'
-                    : 'text-finance-muted hover:bg-finance-primary-subtle hover:text-finance-primary'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+      {/* Lifecycle actions live apart from everyday settings so a misclick on
+          "닫기/삭제" is not one row away from "기본 프로젝트 설정". */}
+      <section className="finance-panel rounded-lg p-4 sm:p-6">
+        <h3 className="mb-3 text-sm font-semibold text-finance-text">
+          {t('project.lifecycleTitle')}
+        </h3>
+        <div className="space-y-4">
+          <SettingsRow hint={closed ? t('project.reopenHint') : t('project.closeHint')}>
+            <Button variant="outline" size="sm" onClick={closed ? handleReopen : handleClose}>
+              {closed ? t('project.reopenProject') : t('project.closeProject')}
+            </Button>
+          </SettingsRow>
+          <div className="border-t border-finance-border-soft" />
+          <SettingsRow hint={t('project.deleteHint')}>
+            <Button variant="danger" size="sm" onClick={handleDelete}>
+              {t('project.deleteProject')}
+            </Button>
+          </SettingsRow>
+        </div>
+      </section>
 
-          {subTab === 'general' ? (
-            <ProjectGeneralSettings key={effectiveId} project={selectedProject} />
-          ) : (
-            <MemberManagement project={selectedProject} />
-          )}
-        </>
-      ) : null}
-
-      <Dialog open={confirmDialog.open} onClose={closeConfirm} size="sm">
-        <Dialog.Title onClose={closeConfirm}>확인</Dialog.Title>
-        <Dialog.Content>
-          <p>{confirmDialog.message}</p>
-        </Dialog.Content>
-        <Dialog.Actions>
-          <Button variant="outline" onClick={closeConfirm}>
-            취소
-          </Button>
-          <Button variant="danger" onClick={confirmDialog.onConfirm}>
-            확인
-          </Button>
-        </Dialog.Actions>
-      </Dialog>
+      <ConfirmActionDialog action={pendingAction} onClose={() => setPendingAction(null)} />
     </div>
   )
 }
@@ -206,25 +184,36 @@ function ProjectManagement() {
 export default function SettingsPage() {
   const { t } = useTranslation()
   const { appUser } = useAuth()
+  const { currentProject, loading: projectsLoading } = useProject()
   const sys = effectiveSystemRole(appUser)
   const projectRole = useProjectRole()
-  const canEditCurrentProject = projectRole === 'admin'
 
   if (sys !== 'admin' && sys !== 'super_admin') {
     return <Navigate to="/" replace />
   }
 
-  if (!canEditCurrentProject) {
+  // On a hard refresh the role is unknown until the project list arrives;
+  // judging it earlier bounced admins off this page.
+  if (projectsLoading) {
+    return (
+      <Layout>
+        <div className="mx-auto max-w-2xl">
+          <PageHeader title={t('project.projectSettings')} />
+          <FormSkeleton fields={7} />
+        </div>
+      </Layout>
+    )
+  }
+
+  if (projectRole !== 'admin' || !currentProject) {
     return <Navigate to="/" replace />
   }
 
   return (
     <Layout>
-      <div className="finance-panel rounded-lg p-4 max-w-lg mx-auto sm:p-6">
-        <h2 className="text-xl font-bold text-finance-primary mb-6">
-          {t('project.projectSettings')}
-        </h2>
-        <ProjectManagement />
+      <div className="mx-auto max-w-2xl">
+        <PageHeader title={t('project.projectSettings')} />
+        <ProjectManagement project={currentProject} />
       </div>
     </Layout>
   )

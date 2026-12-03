@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TextField } from 'trust-ui-react'
+import { Button, TextField } from 'trust-ui-react'
 import { PlaceCoord } from '../types'
 import { loadKakaoSDK } from '../lib/kakaoLoader'
 
@@ -10,6 +10,7 @@ interface Props {
   coord?: PlaceCoord
   onChange: (text: string, coord?: PlaceCoord) => void
   placeholder?: string
+  required?: boolean
 }
 
 interface SearchResult {
@@ -19,9 +20,17 @@ interface SearchResult {
   lng: number
 }
 
-export default function PlaceSearchInput({ label, value, coord, onChange, placeholder }: Props) {
+export default function PlaceSearchInput({
+  label,
+  value,
+  coord,
+  onChange,
+  placeholder,
+  required
+}: Props) {
   const { t } = useTranslation()
   const [query, setQuery] = useState(value)
+  const [syncedValue, setSyncedValue] = useState(value)
   const [results, setResults] = useState<SearchResult[]>([])
   const [showDropdown, setShowDropdown] = useState(false)
   const [isManual, setIsManual] = useState(false)
@@ -30,24 +39,27 @@ export default function PlaceSearchInput({ label, value, coord, onChange, placeh
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
-  // Load SDK
+  if (value !== syncedValue) {
+    setSyncedValue(value)
+    setQuery(value)
+  }
+
   useEffect(() => {
+    let cancelled = false
     loadKakaoSDK()
       .then(() => {
+        if (cancelled) return
         placesRef.current = new kakao.maps.services.Places()
         setSdkReady(true)
       })
       .catch(() => {
-        setIsManual(true) // fallback to manual
+        if (!cancelled) setIsManual(true)
       })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
-  // Sync external value changes
-  useEffect(() => {
-    setQuery(value)
-  }, [value])
-
-  // Close dropdown on outside click
   useEffect(() => {
     const handler = (e: Event) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -62,7 +74,6 @@ export default function PlaceSearchInput({ label, value, coord, onChange, placeh
     }
   }, [])
 
-  // Cleanup timer on unmount
   useEffect(() => {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current)
@@ -95,34 +106,25 @@ export default function PlaceSearchInput({ label, value, coord, onChange, placeh
     )
   }, [])
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value
-    setQuery(val)
-
-    if (isManual || !sdkReady) {
-      onChange(val, undefined)
-      return
-    }
-
-    // Always propagate text to parent; clear coord when typing new text
-    onChange(val, undefined)
-
-    // Debounced search
+  const handleTextChange = (text: string) => {
+    setQuery(text)
+    // Typing invalidates any previously picked place, so its coordinate is dropped.
+    onChange(text, undefined)
+    if (isManual || !sdkReady) return
     if (timerRef.current) clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(() => search(val), 300)
+    timerRef.current = setTimeout(() => search(text), 300)
   }
 
   const handleSelect = (result: SearchResult) => {
-    const newCoord: PlaceCoord = {
+    setQuery(result.placeName)
+    setShowDropdown(false)
+    setResults([])
+    onChange(result.placeName, {
       lat: result.lat,
       lng: result.lng,
       placeName: result.placeName,
       addressName: result.addressName
-    }
-    setQuery(result.placeName)
-    setShowDropdown(false)
-    setResults([])
-    onChange(result.placeName, newCoord)
+    })
   }
 
   const handleManualInput = () => {
@@ -132,28 +134,27 @@ export default function PlaceSearchInput({ label, value, coord, onChange, placeh
     onChange(query, undefined)
   }
 
-  // If SDK not ready, render plain input
   if (isManual || !sdkReady) {
     return (
       <div>
         <TextField
           label={label}
+          required={required}
           placeholder={placeholder || t('field.departure')}
           value={query}
-          onChange={(e) => {
-            setQuery(e.target.value)
-            onChange(e.target.value, undefined)
-          }}
+          onChange={(e) => handleTextChange(e.target.value)}
           fullWidth
         />
         {sdkReady && isManual && (
-          <button
+          <Button
             type="button"
-            className="text-xs text-finance-accent hover:underline mt-1"
+            variant="ghost"
+            size="sm"
+            className="mt-1"
             onClick={() => setIsManual(false)}
           >
             {t('field.placeSearchPlaceholder')}
-          </button>
+          </Button>
         )}
       </div>
     )
@@ -163,31 +164,36 @@ export default function PlaceSearchInput({ label, value, coord, onChange, placeh
     <div ref={containerRef} className="relative">
       <TextField
         label={label}
+        required={required}
         placeholder={placeholder || t('field.placeSearchPlaceholder')}
         value={query}
-        onChange={handleInputChange}
+        onChange={(e) => handleTextChange(e.target.value)}
         onFocus={() => {
           if (results.length > 0) setShowDropdown(true)
         }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') setShowDropdown(false)
+        }}
+        autoComplete="off"
         fullWidth
       />
-      {coord && <p className="text-xs text-gray-400 mt-0.5 truncate">{coord.addressName}</p>}
+      {coord && <p className="mt-0.5 truncate text-xs text-finance-muted">{coord.addressName}</p>}
       {showDropdown && (
-        <div className="absolute z-20 top-full left-0 right-0 mt-1 bg-white border border-finance-border rounded-lg shadow-lg max-h-64 overflow-y-auto">
+        <div className="absolute left-0 right-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-lg border border-finance-border bg-finance-panel shadow-md">
           {results.map((r, i) => (
             <button
               key={i}
               type="button"
-              className="w-full text-left px-3 py-2 hover:bg-finance-primary-surface border-b border-finance-border-soft last:border-b-0"
+              className="w-full border-b border-finance-border-soft px-3 py-2 text-left last:border-b-0 hover:bg-finance-primary-surface focus-visible:bg-finance-primary-surface focus-visible:outline-none"
               onClick={() => handleSelect(r)}
             >
-              <span className="text-sm font-medium text-finance-primary-hover">{r.placeName}</span>
-              <span className="block text-xs text-gray-400 truncate">{r.addressName}</span>
+              <span className="text-sm font-medium text-finance-text">{r.placeName}</span>
+              <span className="block truncate text-xs text-finance-muted">{r.addressName}</span>
             </button>
           ))}
           <button
             type="button"
-            className="w-full text-left px-3 py-2 text-sm text-finance-muted hover:bg-finance-primary-subtle border-t border-finance-border"
+            className="w-full border-t border-finance-border px-3 py-2 text-left text-sm text-finance-muted hover:bg-finance-primary-subtle focus-visible:bg-finance-primary-subtle focus-visible:outline-none"
             onClick={handleManualInput}
           >
             {t('field.manualInput')}

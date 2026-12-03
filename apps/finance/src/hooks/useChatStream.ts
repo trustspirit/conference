@@ -1,7 +1,6 @@
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback } from 'react'
 import type { ChatMessage } from '../types/chat'
 import { sendChatMessage } from '../services/chatApi'
-import { useProject } from '../contexts/ProjectContext'
 
 const MAX_MESSAGES = 20
 
@@ -19,59 +18,66 @@ export interface UseChatReturn {
   clearMessages: () => void
 }
 
-export function useChat(): UseChatReturn {
-  const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const messagesRef = useRef<ChatMessage[]>([])
-  messagesRef.current = messages
-  const { currentProject } = useProject()
-  const projectId = currentProject?.id
+interface ChatSession {
+  id: number
+  owner: string | null
+  messages: ChatMessage[]
+  isLoading: boolean
+  error: string | null
+}
 
+const NO_MESSAGES: ChatMessage[] = []
+
+let sessionCounter = 0
+function newSession(owner: string | null): ChatSession {
+  return { id: ++sessionCounter, owner, messages: [], isLoading: false, error: null }
+}
+
+/**
+ * A conversation belongs to the signed-in user: when `owner` changes the history
+ * is dropped, and a reply that arrives after the conversation was cleared or
+ * handed to someone else is discarded instead of landing in the new one.
+ */
+export function useChat(owner: string | null, projectId: string | undefined): UseChatReturn {
+  const [stored, setStored] = useState<ChatSession>(() => newSession(owner))
+  const current = stored.owner === owner ? stored : null
+  const messages = current?.messages ?? NO_MESSAGES
+  const isLoading = current?.isLoading ?? false
+  const error = current?.error ?? null
   const isLimitReached = messages.length >= MAX_MESSAGES
 
   const sendMessage = useCallback(
     async (content: string) => {
-      if (isLoading || !content.trim() || isLimitReached) return
+      const trimmed = content.trim()
+      if (isLoading || !trimmed || isLimitReached) return
 
-      const userMessage: ChatMessage = {
-        id: nextId(),
-        role: 'user',
-        content: content.trim()
-      }
+      const session = current ?? newSession(owner)
+      const userMessage: ChatMessage = { id: nextId(), role: 'user', content: trimmed }
+      const history = [...session.messages, userMessage]
+      setStored({ ...session, messages: history, isLoading: true, error: null })
 
-      setMessages((prev) => [...prev, userMessage])
-      setIsLoading(true)
-      setError(null)
-
-      const apiMessages = [...messagesRef.current, userMessage].map((m) => ({
-        role: m.role,
-        content: m.content
-      }))
+      const updateIfCurrent = (update: (s: ChatSession) => ChatSession) =>
+        setStored((prev) => (prev.id === session.id ? update(prev) : prev))
 
       try {
-        const reply = await sendChatMessage(apiMessages, projectId)
-        const assistantMessage: ChatMessage = {
-          id: nextId(),
-          role: 'assistant',
-          content: reply
-        }
-        setMessages((prev) => [...prev, assistantMessage])
+        const reply = await sendChatMessage(
+          history.map((m) => ({ role: m.role, content: m.content })),
+          projectId
+        )
+        updateIfCurrent((s) => ({
+          ...s,
+          isLoading: false,
+          messages: [...s.messages, { id: nextId(), role: 'assistant', content: reply }]
+        }))
       } catch (err) {
         const errorMsg = err instanceof Error ? err.message : 'An error occurred'
-        setError(errorMsg)
-      } finally {
-        setIsLoading(false)
+        updateIfCurrent((s) => ({ ...s, isLoading: false, error: errorMsg }))
       }
     },
-    [isLoading, isLimitReached, projectId]
+    [current, owner, isLoading, isLimitReached, projectId]
   )
 
-  const clearMessages = useCallback(() => {
-    setMessages([])
-    setIsLoading(false)
-    setError(null)
-  }, [])
+  const clearMessages = useCallback(() => setStored(newSession(owner)), [owner])
 
   return { messages, sendMessage, isLoading, error, isLimitReached, clearMessages }
 }

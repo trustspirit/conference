@@ -11,6 +11,14 @@ import {
 } from 'recharts'
 import { useTranslation } from 'react-i18next'
 import { UNIQUE_BUDGET_CODES } from '../../constants/budgetCodes'
+import {
+  CHART_GRID_STROKE,
+  CHART_LEGEND_STYLE,
+  CHART_TICK,
+  CHART_TOOLTIP_STYLE,
+  formatCompactAmount
+} from './chartTheme'
+import { krw } from './moneyFormat'
 
 interface Props {
   byBudgetCode: Record<number, { count: number; amount: number; approvedAmount: number }>
@@ -24,50 +32,59 @@ export default function BudgetCodeBarChart({ byBudgetCode, budgetByCode, hasBudg
   const data = UNIQUE_BUDGET_CODES.map((code) => {
     const d = byBudgetCode[code] || { count: 0, amount: 0, approvedAmount: 0 }
     const allocated = budgetByCode[code] || 0
-    const over = hasBudget && allocated > 0 && d.approvedAmount > allocated
     return {
       name: t(`budgetCode.${code}`),
       code,
       allocated,
       approved: d.approvedAmount,
-      over
+      over: hasBudget && allocated > 0 && d.approvedAmount > allocated
     }
   }).filter((d) => d.approved > 0 || d.allocated > 0)
 
   if (data.length === 0) {
     return (
-      <div className="flex items-center justify-center h-[250px] text-finance-muted text-sm">
+      <div className="flex h-[250px] items-center justify-center text-sm text-finance-muted">
         {t('common.noData')}
       </div>
     )
   }
 
-  const formatAxis = (v: number) => {
-    const isKo = i18n.language === 'ko'
-    if (v >= 100000000)
-      return `${(v / 100000000).toFixed(v % 100000000 === 0 ? 0 : 1)}${isKo ? '억' : 'B'}`
-    if (v >= 10000) return `${(v / 10000).toFixed(0)}${isKo ? '만' : 'k'}`
-    return v.toLocaleString('en-US')
-  }
-
   return (
-    <div className="h-[250px]">
+    <div className="h-[290px]">
       <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-        <BarChart data={data} layout="vertical">
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--finance-neutral-subtle)" />
-          <XAxis type="number" tick={{ fontSize: 12 }} tickFormatter={formatAxis} />
-          <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={100} />
-          <Tooltip formatter={(v) => `\u20A9${(Number(v) || 0).toLocaleString('en-US')}`} />
-          <Legend wrapperStyle={{ fontSize: 12 }} />
+        <BarChart data={data} layout="vertical" margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+          <CartesianGrid horizontal={false} stroke={CHART_GRID_STROKE} />
+          <XAxis
+            type="number"
+            tick={CHART_TICK}
+            axisLine={false}
+            tickLine={false}
+            tickFormatter={(v: number) => formatCompactAmount(v, i18n.language)}
+          />
+          <YAxis
+            type="category"
+            dataKey="name"
+            tick={CHART_TICK}
+            axisLine={false}
+            tickLine={false}
+            width={88}
+          />
+          <Tooltip formatter={(v) => krw(v)} {...CHART_TOOLTIP_STYLE} />
+          <Legend wrapperStyle={CHART_LEGEND_STYLE} iconType="square" iconSize={10} />
           {hasBudget && (
             <Bar
               dataKey="allocated"
               name={t('dashboard.allocatedBudget')}
               fill="var(--finance-chart-muted)"
-              radius={[0, 4, 4, 0]}
+              maxBarSize={18}
             />
           )}
-          <Bar dataKey="approved" name={t('dashboard.approvedAmount')} radius={[0, 4, 4, 0]}>
+          <Bar
+            dataKey="approved"
+            name={t('dashboard.approvedAmount')}
+            fill="var(--finance-primary)"
+            maxBarSize={18}
+          >
             {data.map((entry) => (
               <Cell
                 key={entry.code}

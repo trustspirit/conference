@@ -1,15 +1,17 @@
 import { useTranslation } from 'react-i18next'
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { Banner, Skeleton } from 'trust-ui-react'
 import { useProject } from '../contexts/ProjectContext'
 import { useProjectRole } from '../hooks/useProjectRole'
 import Layout from '../components/Layout'
-import Spinner from '../components/Spinner'
+import PageHeader from '../components/PageHeader'
 import StatCard from '../components/StatCard'
+import EmptyState from '../components/EmptyState'
+import { StatGridSkeleton, TableSkeleton } from '../components/skeletons'
 import BudgetWarningBanner from '../components/BudgetWarningBanner'
 import Tabs, { type TabDef } from '../components/Tabs'
-import { DocumentIcon, ClockIcon, CheckCircleIcon, XCircleIcon } from '../components/Icons'
-import BudgetRingGauge from '../components/dashboard/BudgetRingGauge'
+import BudgetGauge from '../components/dashboard/BudgetGauge'
 import TabbedCharts from '../components/dashboard/TabbedCharts'
 import BudgetSettingsSection from '../components/dashboard/BudgetSettingsSection'
 import OpsBudgetTab from '../components/dashboard/OpsBudgetTab'
@@ -24,73 +26,82 @@ import { resolveUsdToKrwRate } from '../components/dashboard/opsBudgetSelectors'
 
 type DashboardTab = 'overview' | 'opsBudget'
 
+function OverviewSkeleton() {
+  return (
+    <div aria-busy="true">
+      <StatGridSkeleton />
+      <Skeleton width="100%" height={168} shape="rect" className="mb-6 rounded-lg" />
+      <Skeleton width="100%" height={386} shape="rect" className="mb-6 rounded-lg" />
+      <TableSkeleton rows={5} columns={6} />
+    </div>
+  )
+}
+
 function OverviewTab() {
   const { t } = useTranslation()
   const { currentProject } = useProject()
   const budget = currentProject?.budgetConfig ?? { totalBudget: 0, byCode: {} }
   const projectRole = useProjectRole()
 
-  const { data: stats, isLoading: loading, error } = useDashboardStats(currentProject?.id)
+  const { data: stats, isLoading, error } = useDashboardStats(currentProject?.id)
   const budgetUsage = useBudgetUsage()
   const { data: requests = [] } = useRequestsByStatus(currentProject?.id, BUDGET_COUNTED_STATUSES)
   const usdToKrwRate = resolveUsdToKrwRate(currentProject)
-  const canEditBudget = projectRole === 'admin' || projectRole === 'finance_prep'
+  // Only the project admin may write budgetConfig/documentNo (firestore.rules
+  // `projects` update); other roles would hit a silent permission-denied on save.
+  const canEditBudget = projectRole === 'admin'
+  // The time chart needs per-request KRW; USD items are converted at the
+  // project rate, matching the server summary's rounding.
+  const gaugeRequests = useMemo(
+    () =>
+      requests.map((r) => ({
+        date: r.date,
+        status: r.status,
+        totalAmount: r.items.reduce(
+          (sum, i) => sum + (i.currency === 'USD' ? Math.round(i.amount * usdToKrwRate) : i.amount),
+          0
+        )
+      })),
+    [requests, usdToKrwRate]
+  )
 
-  if (loading) return <Spinner />
-  if (error) return <div className="text-center py-16 text-red-500">{t('common.loadError')}</div>
-  if (!stats) return <div className="text-center py-16 text-gray-500">{t('common.noData')}</div>
-
-  const approved = stats.approvedOnly + stats.settled
+  if (isLoading) return <OverviewSkeleton />
+  if (error) return <Banner status="danger" role="alert" title={t('common.loadError')} />
+  if (!stats) return <EmptyState title={t('common.noData')} />
 
   return (
     <>
       <BudgetWarningBanner budgetUsage={budgetUsage} className="mb-6" />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
+      <div className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         <StatCard
           label={t('dashboard.totalRequests')}
           value={t('form.itemCount', { count: stats.total })}
-          icon={<DocumentIcon className="w-4 h-4 text-gray-400" />}
         />
         <StatCard
           label={t('dashboard.pendingRequests')}
           value={`${t('form.itemCount', { count: stats.pending })} (${formatAmount(stats.pendingAmount, 'KRW')})`}
           color="yellow"
-          icon={<ClockIcon className="w-4 h-4 text-yellow-500" />}
         />
-        <div className="finance-panel rounded-lg p-4 overflow-hidden">
-          <div className="flex items-center gap-2 mb-1">
-            <CheckCircleIcon className="w-4 h-4 text-finance-accent" />
-            <p className="text-xs text-finance-muted">{t('dashboard.approvedRequests')}</p>
-          </div>
-          <p className="text-lg font-bold text-finance-text">
-            {t('form.itemCount', { count: approved })} ({formatAmount(stats.approvedAmount, 'KRW')})
-          </p>
-          <div className="mt-2 pt-2 border-t border-finance-border-soft space-y-0.5">
-            <p className="text-xs text-finance-muted">
-              {t('dashboard.settledCount', { count: stats.settled })}{' '}
-              {formatAmount(stats.settledAmount, 'KRW')}
-            </p>
-            <p className="text-xs text-finance-muted">
-              {t('dashboard.unsettledCount', { count: stats.approvedOnly })}{' '}
-              {formatAmount(stats.approvedOnlyAmount, 'KRW')}
-            </p>
-          </div>
-          <div className="mt-3 h-0.5 w-full bg-finance-accent" />
-        </div>
+        <StatCard
+          label={t('dashboard.approvedRequests')}
+          value={`${t('form.itemCount', { count: stats.approvedOnly + stats.settled })} (${formatAmount(stats.approvedAmount, 'KRW')})`}
+          sub={`${t('dashboard.settledCount', { count: stats.settled })} ${formatAmount(stats.settledAmount, 'KRW')} · ${t('dashboard.unsettledCount', { count: stats.approvedOnly })} ${formatAmount(stats.approvedOnlyAmount, 'KRW')}`}
+          color="green"
+        />
         <StatCard
           label={t('dashboard.rejectedRequests')}
           value={t('form.itemCount', { count: stats.rejected })}
           color="red"
-          icon={<XCircleIcon className="w-4 h-4 text-red-500" />}
         />
       </div>
 
       <div className="mb-6">
-        <BudgetRingGauge
+        <BudgetGauge
           totalBudget={budget.totalBudget}
           approvedAmount={stats.approvedAmount}
-          pendingAmount={stats.pendingAmount}
+          pendingAmount={stats.pendingAmount + (stats.reviewedAmount ?? 0)}
+          requests={gaugeRequests}
         />
       </div>
 
@@ -130,24 +141,11 @@ export default function DashboardPage() {
     return defs
   }, [role, t])
 
-  const queryTab = searchParams.get('tab') as DashboardTab | null
-  const initial: DashboardTab | null =
-    queryTab && tabs.some((tt) => tt.key === queryTab) ? queryTab : (tabs[0]?.key ?? null)
-  const [active, setActive] = useState<DashboardTab | null>(initial)
-
-  useEffect(() => {
-    if (active && tabs.some((tt) => tt.key === active)) return
-    const next = tabs[0]?.key ?? null
-    setActive(next)
-    if (next) {
-      const params = new URLSearchParams(searchParams)
-      params.set('tab', next)
-      setSearchParams(params, { replace: true })
-    }
-  }, [tabs, active, searchParams, setSearchParams])
+  const queryTab = searchParams.get('tab')
+  const active: DashboardTab | null =
+    tabs.find((tab) => tab.key === queryTab)?.key ?? tabs[0]?.key ?? null
 
   const handleChange = (key: DashboardTab) => {
-    setActive(key)
     const next = new URLSearchParams(searchParams)
     next.set('tab', key)
     setSearchParams(next, { replace: true })
@@ -156,22 +154,21 @@ export default function DashboardPage() {
   if (!active) {
     return (
       <Layout>
-        <div className="text-center py-16 text-gray-500">{t('common.permissionDenied')}</div>
+        <EmptyState title={t('common.permissionDenied')} />
       </Layout>
     )
   }
 
   return (
     <Layout>
-      <h2 className="text-xl font-bold text-finance-primary mb-4">{t('dashboard.title')}</h2>
-      {usdToKrwRate > 0 && (
-        <p className="text-xs text-finance-muted mb-4 -mt-2 flex items-center gap-1.5">
-          <span className="inline-flex items-center px-2 py-0.5 rounded bg-finance-primary/10 text-finance-primary text-[11px] font-medium">
-            {t('dashboard.opsBudget.usdRateLabel')}
-          </span>
-          <span className="font-mono">1 USD = ₩{usdToKrwRate.toLocaleString('en-US')}</span>
-        </p>
-      )}
+      <PageHeader
+        title={t('dashboard.title')}
+        description={
+          usdToKrwRate > 0
+            ? `${t('dashboard.opsBudget.usdRateLabel')} · 1 USD = ${formatAmount(usdToKrwRate, 'KRW')}`
+            : undefined
+        }
+      />
       <Tabs<DashboardTab> tabs={tabs} active={active} onChange={handleChange} />
       <div className="pt-6">
         {active === 'overview' && <OverviewTab />}

@@ -1,8 +1,27 @@
-import { useMemo } from 'react'
+import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dialog, Button } from 'trust-ui-react'
 import { RequestItem } from '../types'
 import { formatAmount, formatTotals, getItemCurrency } from '../lib/currency'
+
+/**
+ * Object URLs pin the file in memory until revoked, so each preview owns its URL
+ * for exactly as long as its <img> is mounted.
+ */
+function FilePreviewImage({ file }: { file: File }) {
+  const attachObjectUrl = useCallback(
+    (img: HTMLImageElement | null) => {
+      if (!img) return
+      const url = URL.createObjectURL(file)
+      img.src = url
+      return () => URL.revokeObjectURL(url)
+    },
+    [file]
+  )
+  return (
+    <img ref={attachObjectUrl} alt={file.name} className="h-48 w-full bg-white object-contain" />
+  )
+}
 
 interface SummaryItem {
   label: string
@@ -50,28 +69,23 @@ export default function ConfirmModal({
   const resolvedConfirm = confirmLabel ?? t('form.confirmSubmit')
   const resolvedCancel = cancelLabel ?? t('common.cancel')
 
-  const previews = useMemo(
-    () =>
-      (receiptFiles || []).map((f) => ({
-        url: URL.createObjectURL(f),
-        isImage: f.type.startsWith('image/')
-      })),
-    [receiptFiles]
-  )
-
-  const hasReceiptPreview = receiptFiles && receiptFiles.length > 0
+  const files = receiptFiles ?? []
+  const hasReceiptPreview = files.length > 0
+  const closeUnlessPending = () => {
+    if (!isPending) onClose()
+  }
 
   return (
-    <Dialog open={open} onClose={onClose} size={hasReceiptPreview ? 'lg' : 'md'}>
-      <Dialog.Title onClose={onClose} showClose>
+    <Dialog open={open} onClose={closeUnlessPending} size={hasReceiptPreview ? 'lg' : 'md'}>
+      <Dialog.Title onClose={closeUnlessPending} showClose>
         {resolvedTitle}
       </Dialog.Title>
       <Dialog.Content>
         <div className="text-sm space-y-2 mb-4">
           {items.map((item, i) => (
-            <div key={i} className="flex justify-between">
-              <span className="text-gray-500">{item.label}</span>
-              <span>{item.value}</span>
+            <div key={i} className="flex justify-between gap-3">
+              <span className="shrink-0 text-finance-muted">{item.label}</span>
+              <span className="min-w-0 break-words text-right text-finance-text">{item.value}</span>
             </div>
           ))}
         </div>
@@ -80,7 +94,9 @@ export default function ConfirmModal({
           <div className="bg-finance-primary-surface border border-finance-border rounded p-3 mb-4">
             <div className="flex justify-between text-sm font-medium gap-2">
               <span>{resolvedTotalLabel}</span>
-              <span className="text-right">{formatTotals(totalAmount, totalAmountUsd || 0)}</span>
+              <span className="text-right tabular-nums">
+                {formatTotals(totalAmount, totalAmountUsd || 0)}
+              </span>
             </div>
             <p className="text-xs text-finance-primary mt-2">
               {t('form.totalAmountCheck', {
@@ -90,12 +106,12 @@ export default function ConfirmModal({
           </div>
         )}
 
-        {/* Receipt preview with items cross-check */}
         {hasReceiptPreview && (
           <div className="mb-4">
-            <p className="text-xs font-medium text-gray-500 mb-2">{t('form.receiptPreview')}</p>
+            <p className="mb-2 text-xs font-medium text-finance-muted">
+              {t('form.receiptPreview')}
+            </p>
 
-            {/* Items summary */}
             {requestItems && requestItems.length > 0 && (
               <div className="mb-3 p-2 bg-finance-surface border border-finance-border rounded text-xs">
                 <table className="w-full">
@@ -105,7 +121,7 @@ export default function ConfirmModal({
                         <td className="py-0.5 text-finance-muted">
                           {item.description}
                           {item.transportDetail && (
-                            <div className="text-[10px] text-gray-400 mt-0.5">
+                            <div className="mt-0.5 text-[10px] text-finance-muted">
                               {item.transportDetail.transportType === 'car'
                                 ? t('field.transportCar')
                                 : t('field.transportPublic')}
@@ -121,7 +137,7 @@ export default function ConfirmModal({
                             </div>
                           )}
                         </td>
-                        <td className="py-0.5 text-right text-gray-900 font-medium">
+                        <td className="py-0.5 text-right font-medium tabular-nums text-finance-text">
                           {formatAmount(item.amount, getItemCurrency(item))}
                         </td>
                       </tr>
@@ -131,24 +147,20 @@ export default function ConfirmModal({
               </div>
             )}
 
-            {/* Receipt images */}
             <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto sm:grid-cols-2">
-              {receiptFiles!.map((f, i) => (
+              {files.map((f, i) => (
                 <div
                   key={i}
                   className="border border-finance-border rounded overflow-hidden bg-finance-surface"
                 >
-                  {previews[i].isImage ? (
-                    <img
-                      src={previews[i].url}
-                      alt={f.name}
-                      className="w-full h-48 object-contain bg-white"
-                    />
+                  {f.type.startsWith('image/') ? (
+                    <FilePreviewImage file={f} />
                   ) : (
                     <div className="w-full h-48 bg-white flex items-center justify-center p-4">
                       <div className="flex flex-col items-center gap-2">
                         <svg
-                          className="w-12 h-12 text-red-500"
+                          aria-hidden="true"
+                          className="h-12 w-12 text-finance-danger"
                           fill="currentColor"
                           viewBox="0 0 24 24"
                         >
@@ -160,7 +172,7 @@ export default function ConfirmModal({
                       </div>
                     </div>
                   )}
-                  <p className="text-[10px] text-gray-500 px-1.5 py-1 truncate border-t">
+                  <p className="truncate border-t border-finance-border px-1.5 py-1 text-[10px] text-finance-muted">
                     {f.name}
                   </p>
                 </div>
@@ -173,13 +185,8 @@ export default function ConfirmModal({
         <Button variant="outline" onClick={onClose} disabled={isPending}>
           {resolvedCancel}
         </Button>
-        <Button
-          variant="primary"
-          className="finance-primary-button"
-          onClick={onConfirm}
-          disabled={isPending}
-        >
-          {isPending ? t('common.submitting') : resolvedConfirm}
+        <Button variant="primary" onClick={onConfirm} loading={isPending}>
+          {resolvedConfirm}
         </Button>
       </Dialog.Actions>
     </Dialog>

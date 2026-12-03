@@ -27,8 +27,8 @@ export default function ConsentDialog() {
     <Dialog open onClose={() => {}} size="md">
       <Dialog.Title>{t('consent.title', '개인정보 처리 동의')}</Dialog.Title>
       <Dialog.Content>
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 mb-4">
-          <p className="text-sm text-gray-700 leading-relaxed">{t('consent.agreement')}</p>
+        <div className="mb-4 max-h-[40dvh] overflow-y-auto rounded-lg border border-finance-border bg-finance-surface p-4">
+          <p className="text-sm leading-relaxed text-finance-body">{t('consent.agreement')}</p>
         </div>
 
         <Checkbox
@@ -41,13 +41,8 @@ export default function ConsentDialog() {
         <Button variant="outline" onClick={logout}>
           {t('nav.logout', '로그아웃')}
         </Button>
-        <Button
-          variant="primary"
-          className="finance-primary-button"
-          disabled={!agreed || saving}
-          onClick={handleAgree}
-        >
-          {saving ? t('common.saving', '저장 중...') : t('consent.confirm', '동의하고 계속하기')}
+        <Button variant="primary" disabled={!agreed} loading={saving} onClick={handleAgree}>
+          {t('consent.confirm', '동의하고 계속하기')}
         </Button>
       </Dialog.Actions>
     </Dialog>

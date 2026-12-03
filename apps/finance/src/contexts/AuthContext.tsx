@@ -64,9 +64,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let unsubscribeUserDoc: (() => void) | null = null
+    // Guards against a sign-out landing while a previous callback is still awaiting Firestore.
+    let generation = 0
+
+    const subscribeUserDoc = (uid: string) => {
+      unsubscribeUserDoc = onSnapshot(
+        doc(db, 'users', uid),
+        (snap) => {
+          if (!snap.exists()) return
+          const next = snap.data() as AppUser
+          setAppUser(next)
+          setNeedsDisplayName(!next.displayName)
+          setNeedsConsent(!!next.displayName && !next.consentAgreedAt)
+        },
+        (err) => console.error('User doc subscription error:', err)
+      )
+    }
 
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      // Tear down any prior user-doc subscription when the auth user changes.
+      const myGeneration = ++generation
       if (unsubscribeUserDoc) {
         unsubscribeUserDoc()
         unsubscribeUserDoc = null
@@ -75,23 +91,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(firebaseUser)
         if (firebaseUser) {
           const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid))
+          if (myGeneration !== generation) return
           if (userDoc.exists()) {
             const data = userDoc.data() as AppUser
             setAppUser(data)
             setNeedsDisplayName(!data.displayName)
             setNeedsConsent(!!data.displayName && !data.consentAgreedAt)
-
-            // Live-subscribe to role / profile changes so admin updates land
-            // without requiring a refresh. Keep needs-* flags in sync too, otherwise
-            // the displayName / consent modals can stay open after the underlying
-            // field is populated by an admin or via a parallel tab.
-            unsubscribeUserDoc = onSnapshot(doc(db, 'users', firebaseUser.uid), (snap) => {
-              if (!snap.exists()) return
-              const next = snap.data() as AppUser
-              setAppUser(next)
-              setNeedsDisplayName(!next.displayName)
-              setNeedsConsent(!!next.displayName && !next.consentAgreedAt)
-            })
+            subscribeUserDoc(firebaseUser.uid)
           } else {
             const newUser: AppUser = {
               uid: firebaseUser.uid,
@@ -110,10 +116,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               assignedProjectCount: 0
             }
             await setDoc(doc(db, 'users', firebaseUser.uid), newUser)
-            // No auto-add to default project — super_admin will assign explicitly.
+            if (myGeneration !== generation) return
             setAppUser(newUser)
             setNeedsDisplayName(true)
             setNeedsConsent(false)
+            subscribeUserDoc(firebaseUser.uid)
           }
         } else {
           setAppUser(null)
@@ -121,15 +128,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setNeedsConsent(false)
         }
       } catch (error) {
+        if (myGeneration !== generation) return
         console.error('Auth state error:', error)
         setAppUser(null)
         setNeedsDisplayName(false)
         setNeedsConsent(false)
       } finally {
-        setLoading(false)
+        if (myGeneration === generation) setLoading(false)
       }
     })
     return () => {
+      generation++
       unsubscribe()
       if (unsubscribeUserDoc) unsubscribeUserDoc()
     }

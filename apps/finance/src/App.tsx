@@ -15,13 +15,14 @@ import { ProjectProvider } from './contexts/ProjectContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import DisplayNameModal from './components/DisplayNameModal'
 import ConsentDialog from './components/ConsentDialog'
-import Spinner from './components/Spinner'
+import { PageSkeleton } from './components/skeletons'
 import ErrorBoundary from './components/ErrorBoundary'
 import AwaitingAssignmentPage from './pages/AwaitingAssignmentPage'
 import NoProjectsPage from './pages/NoProjectsPage'
 import { effectiveSystemRole } from './hooks/useProjectRole'
+import { ChatProvider } from './contexts/ChatContext'
+import { ROUTE_ROLES } from './lib/roles'
 
-// Lazy-loaded pages
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const RequestFormPage = lazy(() => import('./pages/RequestFormPage'))
 const MyRequestsPage = lazy(() => import('./pages/MyRequestsPage'))
@@ -43,11 +44,9 @@ function AssignmentGuard({ children }: { children: React.ReactNode }) {
   const { appUser, needsDisplayName, needsConsent } = useAuth()
   const location = useLocation()
 
-  // Skip guard for these paths
   const SKIP_PATHS = ['/login', '/awaiting-assignment', '/no-projects', '/profile']
   if (SKIP_PATHS.includes(location.pathname)) return <>{children}</>
 
-  // Not yet logged in or still in first-time setup → let existing flow handle
   if (!appUser || needsDisplayName || needsConsent) return <>{children}</>
 
   const sys = effectiveSystemRole(appUser)
@@ -65,21 +64,17 @@ function AppLayout() {
   const { needsDisplayName, needsConsent, user } = useAuth()
   return (
     <ProjectProvider>
-      <ErrorBoundary>
-        <Suspense
-          fallback={
-            <div className="flex items-center justify-center min-h-screen">
-              <Spinner />
-            </div>
-          }
-        >
-          {user && needsDisplayName && <DisplayNameModal />}
-          {user && !needsDisplayName && needsConsent && <ConsentDialog />}
-          <AssignmentGuard>
-            <Outlet />
-          </AssignmentGuard>
-        </Suspense>
-      </ErrorBoundary>
+      <ChatProvider>
+        <ErrorBoundary>
+          <Suspense fallback={<PageSkeleton />}>
+            {user && needsDisplayName && <DisplayNameModal />}
+            {user && !needsDisplayName && needsConsent && <ConsentDialog />}
+            <AssignmentGuard>
+              <Outlet />
+            </AssignmentGuard>
+          </Suspense>
+        </ErrorBoundary>
+      </ChatProvider>
     </ProjectProvider>
   )
 }
@@ -142,18 +137,7 @@ const router = createBrowserRouter([
       {
         path: '/admin/requests',
         element: (
-          <ProtectedRoute
-            requiredRoles={[
-              'admin',
-              'executive',
-              'session_director',
-              'logistic_admin',
-              'finance_prep',
-              'finance_ops',
-              'approver_ops',
-              'approver_prep'
-            ]}
-          >
+          <ProtectedRoute requiredRoles={ROUTE_ROLES.adminRequests}>
             <AdminRequestsPage />
           </ProtectedRoute>
         )
@@ -161,17 +145,7 @@ const router = createBrowserRouter([
       {
         path: '/admin/dashboard',
         element: (
-          <ProtectedRoute
-            requiredRoles={[
-              'admin',
-              'executive',
-              'session_director',
-              'logistic_admin',
-              'finance_prep',
-              'finance_ops',
-              'approver_ops'
-            ]}
-          >
+          <ProtectedRoute requiredRoles={ROUTE_ROLES.dashboard}>
             <DashboardPage />
           </ProtectedRoute>
         )
@@ -179,7 +153,7 @@ const router = createBrowserRouter([
       {
         path: '/admin/users',
         element: (
-          <ProtectedRoute requiredRoles={['admin']}>
+          <ProtectedRoute requiredRoles={ROUTE_ROLES.users}>
             <AdminUsersPage />
           </ProtectedRoute>
         )
@@ -187,7 +161,7 @@ const router = createBrowserRouter([
       {
         path: '/admin/receipts',
         element: (
-          <ProtectedRoute requiredRoles={['admin', 'finance_prep']}>
+          <ProtectedRoute requiredRoles={ROUTE_ROLES.receipts}>
             <ReceiptsPage />
           </ProtectedRoute>
         )
@@ -195,7 +169,7 @@ const router = createBrowserRouter([
       {
         path: '/admin/settlement/new',
         element: (
-          <ProtectedRoute requiredRoles={['admin', 'finance_prep']}>
+          <ProtectedRoute requiredRoles={ROUTE_ROLES.settlementCreate}>
             <SettlementPage />
           </ProtectedRoute>
         )
@@ -203,17 +177,7 @@ const router = createBrowserRouter([
       {
         path: '/admin/settlements',
         element: (
-          <ProtectedRoute
-            requiredRoles={[
-              'admin',
-              'finance_prep',
-              'executive',
-              'session_director',
-              'logistic_admin',
-              'approver_ops',
-              'approver_prep'
-            ]}
-          >
+          <ProtectedRoute requiredRoles={ROUTE_ROLES.settlements}>
             <SettlementListPage />
           </ProtectedRoute>
         )
@@ -221,17 +185,7 @@ const router = createBrowserRouter([
       {
         path: '/admin/settlement/:id',
         element: (
-          <ProtectedRoute
-            requiredRoles={[
-              'admin',
-              'finance_prep',
-              'executive',
-              'session_director',
-              'logistic_admin',
-              'approver_ops',
-              'approver_prep'
-            ]}
-          >
+          <ProtectedRoute requiredRoles={ROUTE_ROLES.settlements}>
             <SettlementReportPage />
           </ProtectedRoute>
         )

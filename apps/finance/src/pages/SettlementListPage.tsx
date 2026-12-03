@@ -1,10 +1,14 @@
-import { Checkbox } from 'trust-ui-react'
-import { useState, useMemo, useEffect, useRef } from 'react'
+import { Checkbox, useToast } from 'trust-ui-react'
+import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useProject } from '../contexts/ProjectContext'
 import { useProjectRole } from '../hooks/useProjectRole'
-import { useInfiniteSettlements, fetchRequestDatesByIds } from '../hooks/queries/useSettlements'
+import {
+  useInfiniteSettlements,
+  fetchRequestDatesByIds,
+  fetchSettlementsByBatchIds
+} from '../hooks/queries/useSettlements'
 import {
   exportSettlementsByBudgetCodeCsv,
   getSettlementCsvColumnLabel,
@@ -13,87 +17,47 @@ import {
   type SettlementCsvColumnKey
 } from '../lib/csvExport'
 import CsvExportDialog from '../components/CsvExportDialog'
-import { formatFirestoreDate } from '../lib/utils'
-import { Settlement, Committee } from '../types'
+import type { Settlement } from '../types'
 import { canAccessSettlement } from '../lib/roles'
 import Layout from '../components/Layout'
-import Spinner from '../components/Spinner'
 import EmptyState from '../components/EmptyState'
 import PageHeader from '../components/PageHeader'
 import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
 import FinanceTable from '../components/table/FinanceTable'
+import { TableSkeleton } from '../components/skeletons'
 import { formatTotals } from '../lib/currency'
+import CorporateCardBadge from '../components/settlement/CorporateCardBadge'
+import CommitteeFilter, {
+  type CommitteeFilterValue
+} from '../components/settlement/CommitteeFilter'
+import { groupByBatch, type BatchGroup } from '../components/settlement/groupByBatch'
 
-type CommitteeFilter = 'all' | Committee
+type Selection = { all: true } | { all: false; ids: Set<string> }
+const NONE: Selection = { all: false, ids: new Set() }
 
-interface BatchGroup {
-  batchId: string
-  /** First settlement ID — used for linking to report page */
-  firstId: string
-  payees: string[]
-  committees: string[]
-  totalAmount: number
-  totalAmountUsd: number
-  totalRequests: number
-  date: string
-  settlementCount: number
-  isCorporateCard?: boolean
-}
-
-function groupByBatch(settlements: Settlement[]): BatchGroup[] {
-  // Track unique requestIds per batch — a mixed-currency request may appear in
-  // both the KRW and USD settlement docs of the same batch and must be counted once.
-  const requestIdsByBatch = new Map<string, Set<string>>()
-  const map = new Map<string, BatchGroup>()
-  for (const s of settlements) {
-    const key = s.batchId || s.id // fallback for legacy settlements without batchId
-    let requestIds = requestIdsByBatch.get(key)
-    if (!requestIds) {
-      requestIds = new Set<string>()
-      requestIdsByBatch.set(key, requestIds)
-    }
-    for (const id of s.requestIds) requestIds.add(id)
-
-    const existing = map.get(key)
-    if (existing) {
-      if (!existing.payees.includes(s.payee)) existing.payees.push(s.payee)
-      if (!existing.committees.includes(s.committee)) existing.committees.push(s.committee)
-      existing.totalAmount += s.totalAmount
-      existing.totalAmountUsd += s.totalAmountUsd || 0
-      existing.totalRequests = requestIds.size
-      existing.settlementCount += 1
-      existing.isCorporateCard = existing.isCorporateCard || !!s.isCorporateCard
-    } else {
-      map.set(key, {
-        batchId: key,
-        firstId: s.id,
-        payees: [s.payee],
-        committees: [s.committee],
-        totalAmount: s.totalAmount,
-        totalAmountUsd: s.totalAmountUsd || 0,
-        totalRequests: requestIds.size,
-        date: formatFirestoreDate(s.createdAt),
-        settlementCount: 1,
-        isCorporateCard: s.isCorporateCard || false
-      })
-    }
-  }
-  return [...map.values()]
+async function loadBatchesForExport(
+  projectId: string,
+  batchIds: Set<string>,
+  loaded: Settlement[],
+  committee: CommitteeFilterValue
+): Promise<Settlement[]> {
+  const fetched = await fetchSettlementsByBatchIds(
+    projectId,
+    loaded.filter((s) => s.batchId && batchIds.has(s.batchId)).map((s) => s.batchId)
+  )
+  const legacy = loaded.filter((s) => !s.batchId && batchIds.has(s.id))
+  const byId = new Map([...fetched, ...legacy].map((s) => [s.id, s]))
+  return [...byId.values()].filter((s) => committee === 'all' || s.committee === committee)
 }
 
 export default function SettlementListPage() {
   const { t } = useTranslation()
+  const { toast } = useToast()
   const { currentProject } = useProject()
   const projectRole = useProjectRole() ?? 'user'
   const canProcess = canAccessSettlement(projectRole)
   const [searchParams, setSearchParams] = useSearchParams()
-  const committeeFilter = (searchParams.get('committee') as CommitteeFilter | null) ?? 'all'
-  const setCommitteeFilter = (next: CommitteeFilter) => {
-    const params = new URLSearchParams(searchParams)
-    if (next === 'all') params.delete('committee')
-    else params.set('committee', next)
-    setSearchParams(params, { replace: true })
-  }
+  const committeeFilter = (searchParams.get('committee') as CommitteeFilterValue | null) ?? 'all'
   const {
     data,
     isLoading: loading,
@@ -105,52 +69,50 @@ export default function SettlementListPage() {
     committeeFilter === 'all' ? undefined : committeeFilter
   )
 
-  const settlements = data?.pages.flatMap((p) => p.items) ?? []
+  const settlements = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data])
   const batches = useMemo(() => groupByBatch(settlements), [settlements])
 
-  const [selectedBatchIds, setSelectedBatchIds] = useState<Set<string>>(new Set())
-  const [exportDialogOpen, setExportDialogOpen] = useState(false)
-
-  // 무한스크롤로 새 배치가 로드될 때, 이전에 전체선택 상태였다면 새 배치도 선택에 포함
-  const prevBatchLengthRef = useRef(0)
-  useEffect(() => {
-    const prev = prevBatchLengthRef.current
-    prevBatchLengthRef.current = batches.length
-    if (prev > 0 && batches.length > prev) {
-      setSelectedBatchIds((current) => {
-        if (current.size !== prev) return current
-        return new Set(batches.map((b) => b.batchId))
-      })
-    }
-  }, [batches])
-
+  // "All" stays a mode rather than a snapshot so batches loaded later by
+  // infinite scroll are selected too.
+  const [selection, setSelection] = useState<Selection>(NONE)
+  const selectedBatchIds = useMemo(
+    () => (selection.all ? new Set(batches.map((b) => b.batchId)) : selection.ids),
+    [selection, batches]
+  )
   const allBatchesSelected =
     batches.length > 0 && batches.every((b) => selectedBatchIds.has(b.batchId))
+  const someBatchesSelected = selectedBatchIds.size > 0 && !allBatchesSelected
 
-  const toggleAllBatches = () => {
-    if (allBatchesSelected) {
-      setSelectedBatchIds(new Set())
-    } else {
-      setSelectedBatchIds(new Set(batches.map((b) => b.batchId)))
-    }
-  }
-
-  const toggleBatch = (batchId: string) => {
-    setSelectedBatchIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(batchId)) next.delete(batchId)
-      else next.add(batchId)
-      return next
-    })
-  }
-
+  const [exportDialogOpen, setExportDialogOpen] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
 
+  const changeCommitteeFilter = (next: CommitteeFilterValue) => {
+    const params = new URLSearchParams(searchParams)
+    if (next === 'all') params.delete('committee')
+    else params.set('committee', next)
+    setSearchParams(params, { replace: true })
+    setSelection(NONE)
+  }
+
+  const toggleAllBatches = () => setSelection(allBatchesSelected ? NONE : { all: true })
+
+  const toggleBatch = (batchId: string) => {
+    const ids = new Set(selectedBatchIds)
+    if (ids.has(batchId)) ids.delete(batchId)
+    else ids.add(batchId)
+    setSelection({ all: false, ids })
+  }
+
   const handleExportSettlements = async (selectedOptionals: Set<string>) => {
-    if (isExporting) return
+    if (isExporting || !currentProject) return
     setIsExporting(true)
     try {
-      const toExport = settlements.filter((s) => selectedBatchIds.has(s.batchId || s.id))
+      const toExport = await loadBatchesForExport(
+        currentProject.id,
+        selectedBatchIds,
+        settlements,
+        committeeFilter
+      )
       const allRequestIds = [...new Set(toExport.flatMap((s) => s.requestIds))]
       const requestDateMap = await fetchRequestDatesByIds(allRequestIds)
       const columns = [
@@ -158,28 +120,21 @@ export default function SettlementListPage() {
         ...(selectedOptionals as Set<SettlementCsvColumnKey>)
       ]
       exportSettlementsByBudgetCodeCsv(toExport, requestDateMap, columns)
-      setSelectedBatchIds(new Set())
+      setSelection(NONE)
       setExportDialogOpen(false)
+    } catch (err) {
+      console.error('Settlement CSV export failed:', err)
+      toast({ variant: 'danger', message: t('settlement.exportFailed') })
     } finally {
       setIsExporting(false)
     }
   }
 
-  const FILTER_TABS: { value: CommitteeFilter; label: string }[] = [
-    { value: 'all', label: t('status.all') },
-    { value: 'operations', label: t('committee.operationsShort') },
-    { value: 'preparation', label: t('committee.preparationShort') }
-  ]
-
   const payeeLabel = (b: BatchGroup) =>
     b.payees.length === 1 ? b.payees[0] : `${t('settlement.multiPayee')} (${b.payees.length})`
 
   const committeeLabel = (b: BatchGroup) =>
-    b.committees.length === 1
-      ? b.committees[0] === 'operations'
-        ? t('committee.operationsShort')
-        : t('committee.preparationShort')
-      : '-'
+    b.committees.length === 1 ? t(`committee.${b.committees[0]}Short`) : '-'
 
   return (
     <Layout>
@@ -206,72 +161,56 @@ export default function SettlementListPage() {
         ]}
       />
 
-      <div className="-mx-3 mb-4 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-        {FILTER_TABS.map((tab) => (
-          <button
-            key={tab.value}
-            onClick={() => {
-              setCommitteeFilter(tab.value)
-              setSelectedBatchIds(new Set())
-            }}
-            className={`shrink-0 px-4 py-1.5 rounded text-sm font-semibold border transition-colors ${
-              committeeFilter === tab.value
-                ? 'finance-tab-active'
-                : 'bg-white text-finance-muted border-finance-border hover:text-finance-primary hover:bg-finance-primary-subtle'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <CommitteeFilter value={committeeFilter} onChange={changeCommitteeFilter} className="mb-4" />
 
       {loading ? (
-        <Spinner />
+        <TableSkeleton rows={6} columns={6} />
       ) : batches.length === 0 ? (
         <EmptyState
           title={t('settlement.noSettlements')}
           description={t('settlement.description')}
-          actionLabel={canProcess ? t('settlement.newSettlement') : undefined}
-          actionTo={canProcess ? '/admin/settlement/new' : undefined}
         />
       ) : (
         <>
-          {/* Desktop */}
           <div className="hidden sm:block">
             <FinanceTable>
               <FinanceTable.Head>
                 <tr>
                   <FinanceTable.Th className="w-10">
-                    <Checkbox checked={allBatchesSelected} onChange={toggleAllBatches} />
+                    <Checkbox
+                      checked={allBatchesSelected}
+                      indeterminate={someBatchesSelected}
+                      onChange={toggleAllBatches}
+                      aria-label={t('settlement.selectAll')}
+                    />
                   </FinanceTable.Th>
                   <FinanceTable.Th>{t('settlement.settlementDate')}</FinanceTable.Th>
                   <FinanceTable.Th>{t('field.payee')}</FinanceTable.Th>
                   <FinanceTable.Th>{t('field.committee')}</FinanceTable.Th>
                   <FinanceTable.Th align="right">{t('field.totalAmount')}</FinanceTable.Th>
                   <FinanceTable.Th align="center">{t('settlement.requestCount')}</FinanceTable.Th>
-                  <FinanceTable.Th align="center"></FinanceTable.Th>
+                  <FinanceTable.Th align="center">
+                    <span className="sr-only">{t('settlement.report')}</span>
+                  </FinanceTable.Th>
                 </tr>
               </FinanceTable.Head>
               <FinanceTable.Body>
                 {batches.map((b) => (
-                  <FinanceTable.Row key={b.batchId}>
+                  <FinanceTable.Row key={b.batchId} selected={selectedBatchIds.has(b.batchId)}>
                     <FinanceTable.Td>
                       <Checkbox
                         checked={selectedBatchIds.has(b.batchId)}
                         onChange={() => toggleBatch(b.batchId)}
+                        aria-label={payeeLabel(b)}
                       />
                     </FinanceTable.Td>
-                    <FinanceTable.Td>{b.date}</FinanceTable.Td>
+                    <FinanceTable.Td className="tabular-nums">{b.date}</FinanceTable.Td>
                     <FinanceTable.Td>
                       {payeeLabel(b)}
-                      {b.isCorporateCard && (
-                        <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-finance-primary-surface text-finance-primary">
-                          {t('form.requestTypeCorporateCard')}
-                        </span>
-                      )}
+                      {b.isCorporateCard && <CorporateCardBadge />}
                     </FinanceTable.Td>
                     <FinanceTable.Td>{committeeLabel(b)}</FinanceTable.Td>
-                    <FinanceTable.Td align="right" className="font-medium">
+                    <FinanceTable.Td align="right" className="font-medium tabular-nums">
                       {formatTotals(b.totalAmount, b.totalAmountUsd)}
                     </FinanceTable.Td>
                     <FinanceTable.Td align="center">
@@ -280,7 +219,7 @@ export default function SettlementListPage() {
                     <FinanceTable.Td align="center">
                       <Link
                         to={`/admin/settlement/${b.firstId}`}
-                        className="text-finance-primary hover:underline text-sm"
+                        className="text-sm text-finance-primary hover:underline"
                       >
                         {t('settlement.report')}
                       </Link>
@@ -291,32 +230,43 @@ export default function SettlementListPage() {
             </FinanceTable>
           </div>
 
-          {/* Mobile */}
-          <div className="sm:hidden space-y-3">
+          <div className="space-y-2 sm:hidden">
+            <label className="finance-panel flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-finance-body">
+              <Checkbox
+                checked={allBatchesSelected}
+                indeterminate={someBatchesSelected}
+                onChange={toggleAllBatches}
+              />
+              {t('settlement.selectAll')}
+            </label>
             {batches.map((b) => (
-              <div key={b.batchId} className="finance-panel flex items-start gap-3 rounded-lg p-4">
+              <div
+                key={b.batchId}
+                className={`finance-panel flex items-start gap-3 rounded-lg p-3 ${
+                  selectedBatchIds.has(b.batchId) ? 'bg-finance-primary-surface' : ''
+                }`}
+              >
                 <Checkbox
                   checked={selectedBatchIds.has(b.batchId)}
                   onChange={() => toggleBatch(b.batchId)}
+                  aria-label={payeeLabel(b)}
                   className="mt-0.5"
                 />
-                <Link to={`/admin/settlement/${b.firstId}`} className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <div className="min-w-0">
-                      <span className="break-words text-sm font-medium">{payeeLabel(b)}</span>
-                      {b.isCorporateCard && (
-                        <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-finance-primary-surface text-finance-primary">
-                          {t('form.requestTypeCorporateCard')}
-                        </span>
-                      )}
-                    </div>
-                    <span className="shrink-0 text-xs text-gray-400">{b.date}</span>
+                <Link to={`/admin/settlement/${b.firstId}`} className="min-w-0 flex-1">
+                  <div className="mb-1 flex items-start justify-between gap-2">
+                    <span className="min-w-0 break-words text-sm font-medium text-finance-text">
+                      {payeeLabel(b)}
+                      {b.isCorporateCard && <CorporateCardBadge />}
+                    </span>
+                    <span className="shrink-0 text-xs tabular-nums text-finance-muted">
+                      {b.date}
+                    </span>
                   </div>
                   <div className="flex items-start justify-between gap-3 text-sm">
                     <span className="text-finance-muted">
-                      {committeeLabel(b)} | {t('form.itemCount', { count: b.totalRequests })}
+                      {committeeLabel(b)} · {t('form.itemCount', { count: b.totalRequests })}
                     </span>
-                    <span className="shrink-0 font-medium text-finance-primary">
+                    <span className="shrink-0 font-medium tabular-nums text-finance-primary">
                       {formatTotals(b.totalAmount, b.totalAmountUsd)}
                     </span>
                   </div>

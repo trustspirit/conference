@@ -1,5 +1,5 @@
-import { Button, TextField } from 'trust-ui-react'
-import { useState } from 'react'
+import { Banner, Button, TextField } from 'trust-ui-react'
+import { FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { collection, doc, serverTimestamp } from 'firebase/firestore'
 import { db } from '@conference/firebase'
@@ -11,8 +11,8 @@ export default function ProjectCreateForm({
   onCreated,
   onCancel
 }: {
-  onCreated: (id: string) => void
-  onCancel: () => void
+  onCreated: (id: string) => void | Promise<void>
+  onCancel?: () => void
 }) {
   const { t } = useTranslation()
   const { appUser } = useAuth()
@@ -22,8 +22,9 @@ export default function ProjectCreateForm({
   const [error, setError] = useState('')
   const createProject = useCreateProject()
 
-  const handleCreate = async () => {
-    if (!name.trim() || !appUser) return
+  const handleCreate = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!name.trim() || !appUser || saving) return
     setSaving(true)
     setError('')
     try {
@@ -47,7 +48,7 @@ export default function ProjectCreateForm({
           isActive: true
         } as unknown as Omit<Project, 'id'>
       })
-      onCreated(newDocRef.id)
+      await onCreated(newDocRef.id)
     } catch (err) {
       console.error('Failed to create project:', err)
       setError(t('project.createFailed'))
@@ -57,40 +58,50 @@ export default function ProjectCreateForm({
   }
 
   return (
-    <div className="space-y-2">
+    <form onSubmit={handleCreate} className="space-y-3">
       <TextField
+        label={t('project.name')}
+        required
         size="sm"
         fullWidth
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder={t('project.name')}
+        autoComplete="off"
         autoFocus
       />
       <TextField
+        label={t('project.description')}
         size="sm"
         fullWidth
         value={desc}
         onChange={(e) => setDesc(e.target.value)}
-        placeholder={t('project.description')}
+        autoComplete="off"
       />
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <div className="flex gap-2">
+      {error && <Banner status="danger" role="alert" title={error} />}
+      <div className="flex justify-end gap-2 pt-1">
+        {onCancel && (
+          <Button
+            shape="pill"
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onCancel}
+            disabled={saving}
+          >
+            {t('common.cancel')}
+          </Button>
+        )}
         <Button
+          shape="pill"
+          type="submit"
           variant="primary"
           size="sm"
-          onClick={handleCreate}
-          disabled={saving || !name.trim()}
+          disabled={!name.trim()}
+          loading={saving}
         >
-          {saving ? t('common.saving') : t('project.create')}
+          {t('project.create')}
         </Button>
-        <button
-          onClick={onCancel}
-          disabled={saving}
-          className="text-sm text-finance-muted hover:text-finance-primary"
-        >
-          {t('common.cancel')}
-        </button>
       </div>
-    </div>
+    </form>
   )
 }

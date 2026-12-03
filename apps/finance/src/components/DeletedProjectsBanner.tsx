@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
-import { useToast } from 'trust-ui-react'
+import { Banner, Button, useToast } from 'trust-ui-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
 import { effectiveSystemRole } from '../hooks/useProjectRole'
@@ -9,7 +9,6 @@ import { queryKeys } from '../hooks/queries/queryKeys'
 import { getRemainingDeletionDays } from '../lib/projectDeletion'
 import type { Project } from '../types'
 
-/** 삭제 대기 중(30일 유예)인 대회를 알리고 복원할 수 있게 하는 배너. admin 전용. */
 export default function DeletedProjectsBanner({ className = '' }: { className?: string }) {
   const { t } = useTranslation()
   const { toast } = useToast()
@@ -21,7 +20,6 @@ export default function DeletedProjectsBanner({ className = '' }: { className?: 
   const { data: deleted = [] } = useDeletedProjects({ enabled: isAdmin })
   const restore = useRestoreProject()
 
-  // Same visibility rule as the "recently deleted" list in ProjectSelector.
   const visible =
     sys === 'super_admin'
       ? deleted
@@ -40,36 +38,42 @@ export default function DeletedProjectsBanner({ className = '' }: { className?: 
   }
 
   return (
-    <div
-      role="status"
-      className={`rounded-lg border border-orange-300 bg-orange-50 px-4 py-3 text-sm text-orange-800 ${className}`}
-    >
-      <p className="font-medium">{t('project.deletedBannerTitle')}</p>
-      <ul className="mt-1 space-y-1">
-        {visible.map((p) => {
-          const days = getRemainingDeletionDays(p.deletedAt)
-          return (
-            <li key={p.id} className="flex items-center justify-between gap-3">
-              <span className="min-w-0 truncate">
-                {p.name}
-                <span className="ml-2 text-xs text-orange-700">
-                  {days > 0
-                    ? t('project.autoDeleteDays', { days })
-                    : t('project.autoDeletePending')}
-                </span>
-              </span>
-              <button
-                onClick={() => handleRestore(p.id)}
-                disabled={restore.isPending}
-                className="shrink-0 rounded px-2 py-1 text-xs font-medium text-finance-primary hover:underline disabled:opacity-50"
-              >
-                {t('project.restore')}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-      <p className="mt-1 text-xs text-orange-700">{t('project.deletedBannerHint')}</p>
-    </div>
+    <Banner
+      status="warning"
+      className={className}
+      title={t('project.deletedBannerTitle')}
+      description={
+        <>
+          <ul className="mt-1 divide-y divide-finance-border-soft">
+            {visible.map((p) => {
+              const days = getRemainingDeletionDays(p.deletedAt)
+              return (
+                <li key={p.id} className="flex items-center justify-between gap-3 py-1">
+                  <span className="min-w-0 truncate">
+                    <span className="text-finance-text">{p.name}</span>
+                    <span className="ml-2 text-xs text-finance-muted">
+                      {days > 0
+                        ? t('project.autoDeleteDays', { days })
+                        : t('project.autoDeletePending')}
+                    </span>
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0"
+                    onClick={() => handleRestore(p.id)}
+                    disabled={restore.isPending}
+                    loading={restore.isPending && restore.variables === p.id}
+                  >
+                    {t('project.restore')}
+                  </Button>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="mt-1 text-xs text-finance-muted">{t('project.deletedBannerHint')}</p>
+        </>
+      }
+    />
   )
 }

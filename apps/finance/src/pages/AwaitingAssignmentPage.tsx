@@ -1,19 +1,22 @@
 import { useTranslation } from 'react-i18next'
-import { useAuth } from '../contexts/AuthContext'
+import { Badge } from 'trust-ui-react'
+import ProjectEntryShell from '../components/ProjectEntryShell'
+import TextLink from '../components/TextLink'
 
 export default function AwaitingAssignmentPage() {
   const { t } = useTranslation()
-  const { logout, appUser } = useAuth()
   return (
-    <div className="max-w-md mx-auto mt-20 text-center space-y-4">
-      <h1 className="text-2xl font-bold">{t('awaiting.title', '관리자 승인 대기 중')}</h1>
-      <p className="text-gray-600">
-        {t('awaiting.description', '관리자가 프로젝트를 배정하면 자동으로 사용 가능합니다.')}
-      </p>
-      <p className="text-sm text-gray-500">{appUser?.email}</p>
-      <button onClick={logout} className="finance-button-secondary">
-        {t('common.logout', '로그아웃')}
-      </button>
-    </div>
+    <ProjectEntryShell title={t('awaiting.title')} description={t('awaiting.description')}>
+      <div className="flex items-start gap-3">
+        <Badge dot color="warning" className="mt-1.5" />
+        <p className="text-sm leading-relaxed text-finance-text">{t('awaiting.status')}</p>
+      </div>
+      <div className="mt-5 border-t border-finance-border-soft pt-4">
+        <p className="text-xs leading-relaxed text-finance-muted">{t('awaiting.profileHint')}</p>
+        <TextLink to="/profile" className="mt-2">
+          {t('awaiting.profileAction')}
+        </TextLink>
+      </div>
+    </ProjectEntryShell>
   )
 }

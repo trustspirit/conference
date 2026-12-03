@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Dialog, Button, Checkbox } from 'trust-ui-react'
+import { Dialog, Button, Checkbox, Badge } from 'trust-ui-react'
 import type { RequestItem, Receipt } from '../types'
 import { getItemCurrency, sumByCurrency, formatAmount } from '../lib/currency'
 import { missingReceiptCurrencies } from '../lib/splitRequestByCurrency'
@@ -25,10 +25,12 @@ export default function CurrencySplitDialog({
 }: CurrencySplitDialogProps) {
   const { t } = useTranslation()
   const [usdPaths, setUsdPaths] = useState<Set<string>>(new Set())
+  const [wasOpen, setWasOpen] = useState(open)
 
-  useEffect(() => {
+  if (open !== wasOpen) {
+    setWasOpen(open)
     if (open) setUsdPaths(new Set())
-  }, [open])
+  }
 
   const toggle = (path: string) => {
     setUsdPaths((prev) => {
@@ -75,15 +77,14 @@ export default function CurrencySplitDialog({
                   />
                   <ReceiptThumb url={r.url} fileName={r.fileName} />
                   <span className="min-w-0 flex-1 truncate text-sm">{r.fileName}</span>
-                  <span
-                    className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold ${
-                      selected
-                        ? 'bg-finance-primary text-white'
-                        : 'bg-finance-surface text-finance-muted'
-                    }`}
+                  <Badge
+                    className="shrink-0"
+                    size="sm"
+                    variant={selected ? 'solid' : 'subtle'}
+                    color={selected ? 'primary' : 'secondary'}
                   >
                     {selected ? t('currencySplit.usd') : 'KRW'}
-                  </span>
+                  </Badge>
                 </label>
               </li>
             )
@@ -93,14 +94,14 @@ export default function CurrencySplitDialog({
         <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 sm:gap-3">
           <div className="rounded-lg border border-finance-border p-3">
             <div className="font-semibold">{t('currencySplit.krwRequest')}</div>
-            <div className="text-base">{formatAmount(krwTotal, 'KRW')}</div>
+            <div className="text-base tabular-nums">{formatAmount(krwTotal, 'KRW')}</div>
             <div className="text-xs text-finance-muted">
               {t('currencySplit.receiptCount', { count: krwReceiptCount })}
             </div>
           </div>
           <div className="rounded-lg border border-finance-border p-3">
             <div className="font-semibold">{t('currencySplit.usdRequest')}</div>
-            <div className="text-base">{formatAmount(usdTotal, 'USD')}</div>
+            <div className="text-base tabular-nums">{formatAmount(usdTotal, 'USD')}</div>
             <div className="text-xs text-finance-muted">
               {t('currencySplit.receiptCount', { count: usdReceiptCount })}
             </div>
@@ -115,7 +116,12 @@ export default function CurrencySplitDialog({
         <Button variant="outline" onClick={onCancel} disabled={submitting}>
           {t('currencySplit.cancel')}
         </Button>
-        <Button variant="primary" onClick={() => onConfirm(usdPaths)} disabled={!canConfirm}>
+        <Button
+          variant="primary"
+          onClick={() => onConfirm(usdPaths)}
+          disabled={!canConfirm}
+          loading={submitting}
+        >
           {t('currencySplit.confirm')}
         </Button>
       </Dialog.Actions>

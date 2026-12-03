@@ -4,6 +4,7 @@ import {
   ResponsiveContainer,
   BarChart,
   Bar,
+  CartesianGrid,
   XAxis,
   YAxis,
   Tooltip,
@@ -12,10 +13,23 @@ import {
   Pie,
   Cell
 } from 'recharts'
-import { computeCategoryTotals, paletteColor } from './opsBudgetSelectors'
+import Tabs from '../Tabs'
+import { categoryColor, computeCategoryTotals } from './opsBudgetSelectors'
+import {
+  CHART_GRID_STROKE,
+  CHART_LEGEND_STYLE,
+  CHART_TICK,
+  CHART_TOOLTIP_STYLE,
+  formatCompactAmount
+} from './chartTheme'
+import { krw } from './moneyFormat'
 import type { OpsBudgetCategory, OpsBudgetInclusion } from '../../types'
 
 type ChartTab = 'usage' | 'composition'
+
+/** Height of the chart panel for a typical project; the loading skeleton reserves it. */
+export const OPS_BUDGET_CHART_PANEL_HEIGHT = 320
+const MIN_PLOT_HEIGHT = 220
 
 interface Props {
   categories: OpsBudgetCategory[]
@@ -23,8 +37,40 @@ interface Props {
   usdToKrwRate: number
 }
 
+function SrTable({
+  caption,
+  headers,
+  rows
+}: {
+  caption: string
+  headers: string[]
+  rows: Array<{ key: string; cells: string[] }>
+}) {
+  return (
+    <table className="sr-only">
+      <caption>{caption}</caption>
+      <thead>
+        <tr>
+          {headers.map((h) => (
+            <th key={h}>{h}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.key}>
+            {r.cells.map((c, i) => (
+              <td key={i}>{c}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
 export default function OpsBudgetCharts({ categories, inclusions, usdToKrwRate }: Props) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [tab, setTab] = useState<ChartTab>('usage')
 
   const totals = useMemo(
@@ -32,200 +78,147 @@ export default function OpsBudgetCharts({ categories, inclusions, usdToKrwRate }
     [categories, inclusions, usdToKrwRate]
   )
 
+  if (categories.length === 0) {
+    return (
+      <div className="finance-panel-soft mt-6 rounded-lg px-5 py-8 text-sm text-finance-muted">
+        {t('dashboard.opsBudget.chartsEmpty')}
+      </div>
+    )
+  }
+
+  // Capped so stale data can never draw past the allocation.
   const barData = categories.map((c) => {
-    const tt = totals.byCategory[c.id]
-    // With the new total-budget + redistribute enforcement, included should never
-    // exceed allocatedKrw. Drop the explicit overflow stack to keep the chart clean.
-    // Defensive cap on `included` so the visual stays within the bar even in the
-    // rare edge case of stale data.
-    const included = Math.min(tt.includedKrw, c.allocatedKrw)
-    const remaining = Math.max(0, c.allocatedKrw - included)
-    return {
-      name: c.name,
-      included,
-      remaining,
-      color: c.color ?? paletteColor(c.sortIndex)
-    }
+    const included = Math.min(totals.byCategory[c.id].includedKrw, c.allocatedKrw)
+    return { name: c.name, included, remaining: Math.max(0, c.allocatedKrw - included) }
   })
 
   const pieData = categories
     .map((c) => ({
       name: c.name,
       value: totals.byCategory[c.id].includedKrw,
-      color: c.color ?? paletteColor(c.sortIndex)
+      color: categoryColor(c)
     }))
     .filter((d) => d.value > 0)
 
-  if (categories.length === 0) {
-    return (
-      <div className="finance-panel rounded-lg p-6 mt-6 text-center text-finance-muted">
-        {t('dashboard.opsBudget.chartsEmpty')}
-      </div>
-    )
-  }
-
-  const tabs: { key: ChartTab; label: string }[] = [
-    { key: 'usage', label: t('dashboard.opsBudget.chartsTabUsage') },
-    { key: 'composition', label: t('dashboard.opsBudget.chartsTabComposition') }
-  ]
-
   return (
-    <div className="finance-panel rounded-lg mt-6">
-      {/* Mini-tab strip */}
-      <div
-        role="tablist"
-        aria-label={t('dashboard.opsBudget.chartsTabsAriaLabel')}
-        className="border-b border-finance-border px-4 flex gap-1 overflow-x-auto"
-      >
-        {tabs.map((item) => (
-          <button
-            key={item.key}
-            role="tab"
-            aria-selected={tab === item.key}
-            onClick={() => setTab(item.key)}
-            className={`px-3 py-2.5 text-sm whitespace-nowrap border-b-2 transition-colors ${
-              tab === item.key
-                ? 'border-finance-primary text-finance-primary font-semibold'
-                : 'border-transparent text-finance-muted hover:text-finance-primary'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+    <section className="finance-panel mt-6 rounded-lg">
+      <Tabs<ChartTab>
+        tabs={[
+          { key: 'usage', label: t('dashboard.opsBudget.chartsTabUsage') },
+          { key: 'composition', label: t('dashboard.opsBudget.chartsTabComposition') }
+        ]}
+        active={tab}
+        onChange={setTab}
+      />
 
-      <div className="p-4">
-        {/* Usage bar chart */}
+      <div className="p-4" style={{ minHeight: OPS_BUDGET_CHART_PANEL_HEIGHT - 45 }}>
         {tab === 'usage' && (
           <div
             role="img"
             aria-label={t('dashboard.opsBudget.usageChartAriaLabel', { count: barData.length })}
           >
-            <h4 className="text-sm font-semibold text-finance-primary mb-3">
+            <h4 className="mb-2 text-sm font-semibold text-finance-primary">
               {t('dashboard.opsBudget.usageChartTitle')}
             </h4>
-            <div style={{ height: Math.max(180, barData.length * 36) }}>
-              <ResponsiveContainer>
+            <div style={{ height: Math.max(MIN_PLOT_HEIGHT, barData.length * 36) }}>
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                 <BarChart
                   data={barData}
                   layout="vertical"
-                  margin={{ top: 8, right: 16, bottom: 8, left: 8 }}
+                  margin={{ top: 4, right: 8, bottom: 4, left: 0 }}
+                  barCategoryGap="28%"
                 >
+                  <CartesianGrid horizontal={false} stroke={CHART_GRID_STROKE} />
                   <XAxis
                     type="number"
-                    tickFormatter={(v) => `₩${(v / 1000).toLocaleString()}k`}
-                    tick={{ fontSize: 11 }}
+                    tickFormatter={(v: number) => formatCompactAmount(v, i18n.language)}
+                    tick={CHART_TICK}
+                    axisLine={false}
+                    tickLine={false}
                   />
                   <YAxis
                     dataKey="name"
                     type="category"
-                    width={140}
-                    tick={{ fontSize: 11 }}
+                    width={96}
+                    tick={CHART_TICK}
                     interval={0}
+                    axisLine={false}
+                    tickLine={false}
                   />
-                  <Tooltip
-                    formatter={(v) => `₩${(Number(v) || 0).toLocaleString('en-US')}`}
-                    contentStyle={{
-                      backgroundColor: '#ffffff',
-                      border: '1px solid #e5e7eb',
-                      borderRadius: 6,
-                      fontSize: 12
-                    }}
-                    labelStyle={{ color: '#111827', fontWeight: 600 }}
-                    itemStyle={{ color: '#374151' }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Tooltip formatter={(v) => krw(v)} {...CHART_TOOLTIP_STYLE} />
+                  <Legend wrapperStyle={CHART_LEGEND_STYLE} iconType="square" iconSize={10} />
                   <Bar
                     dataKey="included"
                     stackId="b"
                     name={t('dashboard.opsBudget.included')}
-                    fill="#4f46e5"
+                    fill="var(--finance-primary)"
                   />
                   <Bar
                     dataKey="remaining"
                     stackId="b"
                     name={t('dashboard.opsBudget.remaining')}
-                    fill="#cbd5e1"
+                    fill="var(--finance-chart-muted)"
                   />
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <table className="sr-only">
-              <caption>{t('dashboard.opsBudget.usageChartTitle')}</caption>
-              <thead>
-                <tr>
-                  <th>{t('dashboard.opsBudget.colName')}</th>
-                  <th>{t('dashboard.opsBudget.included')}</th>
-                  <th>{t('dashboard.opsBudget.remaining')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {barData.map((d) => (
-                  <tr key={d.name}>
-                    <td>{d.name}</td>
-                    <td>₩{d.included.toLocaleString('en-US')}</td>
-                    <td>₩{d.remaining.toLocaleString('en-US')}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <SrTable
+              caption={t('dashboard.opsBudget.usageChartTitle')}
+              headers={[
+                t('dashboard.opsBudget.colName'),
+                t('dashboard.opsBudget.included'),
+                t('dashboard.opsBudget.remaining')
+              ]}
+              rows={barData.map((d) => ({
+                key: d.name,
+                cells: [d.name, krw(d.included), krw(d.remaining)]
+              }))}
+            />
           </div>
         )}
 
-        {/* Composition donut chart */}
         {tab === 'composition' && (
           <div role="img" aria-label={t('dashboard.opsBudget.compositionChartAriaLabel')}>
-            <h4 className="text-sm font-semibold text-finance-primary mb-3">
+            <h4 className="mb-2 text-sm font-semibold text-finance-primary">
               {t('dashboard.opsBudget.compositionTitle')}
             </h4>
             {pieData.length === 0 ? (
-              <p className="text-sm text-finance-muted py-12 text-center">
+              <p className="py-12 text-center text-sm text-finance-muted">
                 {t('dashboard.opsBudget.noIncludedYet')}
               </p>
             ) : (
               <>
-                <div style={{ height: 240 }}>
-                  <ResponsiveContainer>
+                <div style={{ height: MIN_PLOT_HEIGHT }}>
+                  <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                     <PieChart>
                       <Pie
                         data={pieData}
                         dataKey="value"
                         nameKey="name"
-                        outerRadius={90}
-                        innerRadius={50}
+                        outerRadius={80}
+                        innerRadius={48}
                         paddingAngle={1}
+                        stroke="var(--finance-panel)"
                       >
                         {pieData.map((d) => (
                           <Cell key={d.name} fill={d.color} />
                         ))}
                       </Pie>
-                      <Tooltip formatter={(v) => `₩${(Number(v) || 0).toLocaleString('en-US')}`} />
-                      <Legend />
+                      <Tooltip formatter={(v) => krw(v)} {...CHART_TOOLTIP_STYLE} />
+                      <Legend wrapperStyle={CHART_LEGEND_STYLE} iconType="square" iconSize={10} />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
-                <table className="sr-only">
-                  <caption>{t('dashboard.opsBudget.compositionTitle')}</caption>
-                  <thead>
-                    <tr>
-                      <th>{t('dashboard.opsBudget.colName')}</th>
-                      <th>{t('dashboard.opsBudget.included')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pieData.map((d) => (
-                      <tr key={d.name}>
-                        <td>{d.name}</td>
-                        <td>₩{d.value.toLocaleString('en-US')}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <SrTable
+                  caption={t('dashboard.opsBudget.compositionTitle')}
+                  headers={[t('dashboard.opsBudget.colName'), t('dashboard.opsBudget.included')]}
+                  rows={pieData.map((d) => ({ key: d.name, cells: [d.name, krw(d.value)] }))}
+                />
               </>
             )}
           </div>
         )}
       </div>
-    </div>
+    </section>
   )
 }

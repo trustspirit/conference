@@ -8,7 +8,7 @@ vi.mock('pdfjs-dist', () => ({
 }))
 vi.mock('@conference/firebase', () => ({ functions: {} }))
 
-import { expandReceiptImages, signatureImg } from './pdfExport'
+import { expandReceiptImages, signatureImg, exportBatchSettlementPdf } from './pdfExport'
 import type { Receipt } from '../types'
 
 const receipt = (fileName: string): Receipt => ({
@@ -125,5 +125,13 @@ describe('signatureImg', () => {
     const html = signatureImg('data:image/png;base64,AA"><script>x</script>', 'signature')
     expect(html).not.toContain('<script>')
     expect(html).toContain('&quot;&gt;&lt;script&gt;')
+  })
+})
+
+describe('exportBatchSettlementPdf', () => {
+  it('closes the pre-opened print window when the export fails', async () => {
+    const win = { close: vi.fn(), closed: false } as unknown as Window
+    await expect(exportBatchSettlementPdf(win, [])).rejects.toThrow()
+    expect(win.close).toHaveBeenCalled()
   })
 })

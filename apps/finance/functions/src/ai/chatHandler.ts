@@ -25,6 +25,12 @@ async function resolveUserRole(uid: string, projectId: unknown): Promise<string>
   return resolveChatRole(systemRole, memberRoles, uid)
 }
 
+async function assertAssignedToAProject(uid: string): Promise<void> {
+  const data = (await admin.firestore().doc(`users/${uid}`).get()).data()
+  if (data?.systemRole === 'super_admin' || (data?.assignedProjectCount ?? 0) > 0) return
+  throw new HttpsError('permission-denied', 'Chat is available after project assignment')
+}
+
 async function consumeRateLimit(uid: string): Promise<void> {
   const db = admin.firestore()
   const ref = db.doc(`aiChatUsage/${uid}`)
@@ -59,6 +65,7 @@ export async function handleChat(
   }
 
   const uid = request.auth.uid
+  await assertAssignedToAProject(uid)
   await consumeRateLimit(uid)
 
   const userRole = await resolveUserRole(uid, request.data.projectId)

@@ -1,6 +1,10 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { IconButton } from 'trust-ui-react'
 import { validateFiles } from '../lib/utils'
+import { CloseIcon, DocumentIcon } from './Icons'
+import FilePickerButton from './requestForm/FilePickerButton'
+import { useObjectUrls } from './requestForm/useObjectUrls'
 
 interface ExistingFile {
   url: string
@@ -16,6 +20,38 @@ interface Props {
   existingCount?: number
   existingLabel?: string
   existingFiles?: ExistingFile[]
+  error?: string
+}
+
+function PreviewTile({
+  name,
+  url,
+  isImage,
+  action
+}: {
+  name: string
+  url?: string
+  isImage: boolean
+  action?: React.ReactNode
+}) {
+  return (
+    <div className="overflow-hidden rounded-lg border border-finance-border bg-finance-surface">
+      <div className="flex h-32 w-full items-center justify-center bg-finance-panel">
+        {isImage ? (
+          url && <img src={url} alt={name} className="h-full w-full object-contain" />
+        ) : (
+          <span className="flex items-center gap-1.5 text-xs text-finance-muted">
+            <DocumentIcon className="h-6 w-6 shrink-0" />
+            PDF
+          </span>
+        )}
+      </div>
+      <div className="flex min-h-9 items-center justify-between gap-1 border-t border-finance-border px-2 py-1">
+        <span className="truncate text-xs text-finance-muted">{name}</span>
+        {action}
+      </div>
+    </div>
+  )
 }
 
 export default function FileUpload({
@@ -26,131 +62,91 @@ export default function FileUpload({
   disabled = false,
   existingCount,
   existingLabel,
-  existingFiles
+  existingFiles,
+  error
 }: Props) {
   const { t } = useTranslation()
-  const [errors, setErrors] = useState<string[]>([])
+  const [fileErrors, setFileErrors] = useState<string[]>([])
+  const previewUrls = useObjectUrls(files)
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selected = Array.from(e.target.files || [])
-    const { valid, errors: fileErrs } = validateFiles(selected, t)
-    setErrors(fileErrs)
+  const handleFiles = (selected: File[]) => {
+    const { valid, errors } = validateFiles(selected, t)
+    setFileErrors(errors)
     onFilesChange([...files, ...valid])
-    e.target.value = ''
   }
 
-  // Generate preview URLs synchronously for render, clean up on files change / unmount
-  const previews = useMemo(
-    () =>
-      files.map((f) => ({
-        url: URL.createObjectURL(f),
-        isImage: f.type.startsWith('image/')
-      })),
-    [files]
-  )
-
-  useEffect(() => {
-    return () => {
-      previews.forEach((p) => URL.revokeObjectURL(p.url))
-    }
-  }, [previews])
+  const showExisting = files.length === 0
 
   return (
-    <div className="mb-6">
-      <label className="block text-sm font-medium text-finance-primary mb-1">
-        {label ?? t('field.receipts')} {required && <span className="text-red-500">*</span>}
-      </label>
-      {existingCount && existingCount > 0 && files.length === 0 && existingLabel && (
-        <div className="mb-2 p-2 bg-finance-surface border border-finance-border rounded text-sm text-finance-muted">
+    <div className="mb-6" data-field="receipts">
+      <p className="mb-1 text-sm font-medium text-finance-text-secondary">
+        {label ?? t('field.receipts')}
+        {required && <span className="text-finance-danger"> *</span>}
+      </p>
+      {showExisting && !!existingCount && existingCount > 0 && existingLabel && (
+        <p className="mb-2 rounded border border-finance-border bg-finance-surface p-2 text-sm text-finance-muted">
           {existingLabel}
+        </p>
+      )}
+      {showExisting && existingFiles && existingFiles.length > 0 && (
+        <div className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {existingFiles.map((ef, i) => (
+            <PreviewTile
+              key={i}
+              name={ef.fileName}
+              url={ef.url}
+              isImage={/\.(png|jpe?g|gif|webp)$/i.test(ef.fileName) || ef.url.includes('image')}
+            />
+          ))}
         </div>
       )}
-      {existingFiles && existingFiles.length > 0 && files.length === 0 && (
-        <div className="mb-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {existingFiles.map((ef, i) => {
-            const isImage = /\.(png|jpe?g|gif|webp)$/i.test(ef.fileName) || ef.url.includes('image')
-            return (
-              <div
-                key={i}
-                className="border border-finance-border rounded-lg overflow-hidden bg-finance-surface"
-              >
-                {isImage ? (
-                  <img
-                    src={ef.url}
-                    alt={ef.fileName}
-                    className="w-full h-32 object-contain bg-white"
-                  />
-                ) : (
-                  <div className="w-full h-32 bg-white flex items-center justify-center">
-                    <span className="text-xs text-finance-placeholder">PDF</span>
-                  </div>
-                )}
-                <div className="px-2 py-1.5 border-t border-finance-border">
-                  <span className="text-xs text-finance-muted truncate block">{ef.fileName}</span>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      )}
-      <input
-        type="file"
-        multiple
+      <FilePickerButton
         accept="image/*,.pdf"
-        onChange={handleChange}
+        multiple
         disabled={disabled}
-        className={`w-full text-base sm:text-sm text-finance-muted file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold ${disabled ? 'file:bg-gray-100 file:text-gray-400 opacity-50 cursor-not-allowed' : 'file:bg-finance-primary-surface file:text-finance-primary hover:file:bg-finance-primary-surface-hover'}`}
+        invalid={!!error}
+        status={
+          files.length > 0
+            ? t('form.filesSelected', { count: files.length })
+            : t('form.noFilesSelected')
+        }
+        onFiles={handleFiles}
       />
-      <p className="text-xs text-finance-muted mt-1">
+      <p className="mt-1 text-xs text-finance-muted">
         {disabled ? t('form.receiptNotRequired') : t('form.receiptHint')}
       </p>
-      {errors.length > 0 && (
-        <ul className="mt-2 text-sm text-red-600 space-y-1">
-          {errors.map((err, i) => (
+      {error && (
+        <p className="mt-1 text-xs text-finance-danger" role="alert">
+          {error}
+        </p>
+      )}
+      {fileErrors.length > 0 && (
+        <ul className="mt-2 space-y-1 text-sm text-finance-danger">
+          {fileErrors.map((err, i) => (
             <li key={i}>{err}</li>
           ))}
         </ul>
       )}
       {files.length > 0 && (
-        <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {files.map((f, i) => (
-            <div
+            <PreviewTile
               key={i}
-              className="border border-finance-border rounded-lg overflow-hidden bg-finance-surface"
-            >
-              {previews[i].isImage ? (
-                <img
-                  src={previews[i].url}
-                  alt={f.name}
-                  className="w-full h-32 object-contain bg-white"
-                />
-              ) : (
-                <div className="w-full h-32 bg-white flex items-center justify-center p-3">
-                  <div className="flex items-center gap-2">
-                    <svg
-                      className="w-8 h-8 text-red-500 shrink-0"
-                      fill="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM14 8V3l5 5h-5zm-2 8.5c0 .28-.22.5-.5.5h-2c-.28 0-.5-.22-.5-.5v-4c0-.28.22-.5.5-.5h2c.28 0 .5.22.5.5v4z" />
-                    </svg>
-                    <span className="text-sm text-finance-muted truncate">{f.name}</span>
-                  </div>
-                </div>
-              )}
-              <div className="px-2 py-1.5 border-t border-finance-border flex items-center justify-between gap-1">
-                <span className="text-xs text-finance-muted truncate">{f.name}</span>
-                <button
+              name={f.name}
+              url={previewUrls[i]}
+              isImage={f.type.startsWith('image/')}
+              action={
+                <IconButton
+                  shape="pill"
                   type="button"
+                  variant="ghost"
+                  size="sm"
+                  label={`${t('common.delete')} ${f.name}`}
+                  icon={<CloseIcon className="h-3.5 w-3.5" />}
                   onClick={() => onFilesChange(files.filter((_, j) => j !== i))}
-                  className="p-2 -m-1.5 rounded text-xs text-red-500 hover:text-red-700 shrink-0"
-                  aria-label={`${t('common.delete')} ${f.name}`}
-                  title={t('common.delete')}
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
+                />
+              }
+            />
           ))}
         </div>
       )}

@@ -10,11 +10,13 @@
     "settlements": "Settle",
     "receipts": "Receipts",
     "dashboard": "Dashboard",
-    "userManagement": "Users",
+    "userManagement": "Project members",
     "settings": "Settings",
     "logout": "Logout",
     "management": "Management",
-    "requests": "Requests"
+    "requests": "Requests",
+    "menu": "Menu",
+    "superAdminUsers": "Signups & users"
   },
   "auth": {
     "loginTitle": "Payment / Reimbursement Request",
@@ -22,7 +24,8 @@
     "googleLogin": "Sign in with Google",
     "loginFailed": "Login failed",
     "signingIn": "Signing in...",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "loginNote": "First-time users can start once an admin assigns them to a project."
   },
   "setup": {
     "title": "Initial Setup",
@@ -63,7 +66,10 @@
     "actions": "Actions",
     "permissionDenied": "You do not have permission.",
     "saveError": "Failed to save.",
-    "apply": "Apply"
+    "apply": "Apply",
+    "logout": "Log out",
+    "close": "Close",
+    "more": "More"
   },
   "role": {
     "label": "Role",
@@ -95,7 +101,10 @@
     "approval": "Approval",
     "settlement": "Settlement",
     "rejected": "Rejected",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "completed": "Completed",
+    "current": "Current step",
+    "progressLabel": "Progress"
   },
   "committee": {
     "operations": "Session Committee",
@@ -155,7 +164,8 @@
     "calculatingDistance": "Calculating distance...",
     "noRouteFound": "No route found",
     "searchFailed": "Search failed. Please enter manually",
-    "routeMap": "Route Map"
+    "routeMap": "Route Map",
+    "bankCustomValue": "{{name}} (previous entry)"
   },
   "currencySplit": {
     "title": "Split by currency",
@@ -197,7 +207,9 @@
   },
   "filter": {
     "corporateCardOnly": "Corp. Card only",
-    "sortLockedByCorporateCard": "Sorted by newest while the corporate card filter is on."
+    "sortLockedByCorporateCard": "Sorted by newest while the corporate card filter is on.",
+    "selectAll": "Select all",
+    "sort": "Sort"
   },
   "form": {
     "title": "Payment / Reimbursement Request Form",
@@ -236,7 +248,14 @@
     "bankBookUploadInline": "Bank Book (will be saved to your profile)",
     "bankBookUploadInlineHint": "Attach your bank book. It will be automatically saved to your profile on submission. (PNG, JPG, PDF / max 800KB)",
     "signatureInline": "Signature (will be saved to your profile)",
-    "signatureInlineHint": "Register your signature. It will be automatically saved to your profile on submission."
+    "signatureInlineHint": "Register your signature. It will be automatically saved to your profile on submission.",
+    "chooseFiles": "Choose files",
+    "filesSelected": "{{count}} selected",
+    "noFilesSelected": "No files selected",
+    "draftClearConfirm": "Clear everything you have entered and start over?",
+    "existingReceiptsKept": "{{count}} existing receipt(s) will be kept. Uploading new files replaces them.",
+    "removeItem": "Remove item {{index}}",
+    "submitSuccess": "Your request has been submitted."
   },
   "validation": {
     "payeeRequired": "Payee name is required.",
@@ -302,13 +321,19 @@
     "originalRejectionReason": "Previous rejection reason",
     "originalRequest": "← Original Request",
     "rejectedOnly": "Only rejected requests can be resubmitted.",
-    "directorRequired": "Over ₩600,000 — Director/Executive approval required",
+    "directorRequired": "Over {{amount}} or USD — Director/Executive approval required",
     "cancelRequest": "Cancel Request",
     "cancelConfirm": "Are you sure you want to cancel this request?",
     "cancelSuccess": "Request cancelled.",
     "cancelFailed": "Failed to cancel the request.",
     "remainingCount": "{{count}} remaining",
-    "viewOriginal": "View Original"
+    "viewOriginal": "View Original",
+    "alreadyProcessed": "Another staff member already processed this request. Refreshing.",
+    "actionFailed": "The action failed. Please try again.",
+    "alreadyResubmitted": "This request has already been resubmitted.",
+    "viewResubmission": "View resubmission",
+    "resubmitSuccess": "Your request has been resubmitted.",
+    "reviewedByLabel": "Reviewed by"
   },
   "settlement": {
     "title": "Settlement",
@@ -359,7 +384,11 @@
     "payeeSummary": "Payee Summary",
     "payeeCount_one": "{{count}} person",
     "payeeCount_other": "{{count}} people",
-    "corporateCardReport": "Shinhan Card Report"
+    "corporateCardReport": "Shinhan Card Report",
+    "exportFailed": "Export failed.",
+    "pdfExportFailed": "PDF export failed.",
+    "popupBlocked": "Popup blocked. Please allow popups for this site.",
+    "revertBlockedByOtherBatch": "{{count}} settlement(s) in another batch also pay these requests. Revert that batch first, then try again."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -525,10 +554,14 @@
       "usdRateNotSet": "Not set (USD excluded from budget)",
       "usdRateHint": "When this rate is set, USD items are converted to KRW and included in both category budgets and the project-wide dashboard totals.",
       "usdConvertedHint": "≈ ₩{{amount}} (approved rate applied)"
+    },
+    "budgetView": {
+      "bar": "Bar",
+      "trend": "Trend"
     }
   },
   "users": {
-    "title": "User Management",
+    "title": "Project members",
     "noUsers": "No registered users.",
     "roleChanged": "Role has been changed",
     "selfChangeError": "You cannot change your own role.",
@@ -537,7 +570,10 @@
     "me": "(me)",
     "deleteUser": "Delete",
     "deleteConfirm": "Are you sure you want to delete this user?",
-    "deletingUser": "Deleting user..."
+    "deletingUser": "Deleting user...",
+    "removeFromProjectConfirm": "Remove this member from the project?",
+    "removeFromProjectFailed": "Failed to remove the member.",
+    "removingMember": "Removing member..."
   },
   "settings": {
     "title": "Settings",
@@ -552,7 +588,17 @@
     "committeeHint": "This will be the default selection on request forms.",
     "saveFailed": "Failed to save.",
     "bankBookUploadFailed": "Upload failed.",
-    "bankBookUploadSuccess": "Bank book copy uploaded."
+    "bankBookUploadSuccess": "Bank book copy uploaded.",
+    "bankBookFileHint": "PNG, JPG or PDF (max 750KB).",
+    "bankBookTooLarge": "{{name}} is too large ({{size}}). Upload a file under 750KB.",
+    "discardAndLeave": "Leave without saving",
+    "keepEditing": "Keep editing",
+    "language": "Language",
+    "paymentSection": "Payment details",
+    "profileSection": "Profile",
+    "unsavedBadge": "Unsaved changes",
+    "unsavedMessage": "You have unsaved changes. Leaving this page will discard them.",
+    "unsavedTitle": "Unsaved changes"
   },
   "myRequests": {
     "title": "My Requests",
@@ -566,7 +612,8 @@
     "subtitle": "Payment / Reimbursement Request Form",
     "notFound": "Request not found.",
     "settlementReport": "Settlement Report",
-    "viewReport": "View Report"
+    "viewReport": "View Report",
+    "nextRequest": "Next request"
   },
   "project": {
     "title": "Project Management",
@@ -610,7 +657,18 @@
     "deleted": "\"{{name}}\" was deleted. Its budget report is available under 'Past Event Reports', and you can restore it within 10 days.",
     "deleteFailed": "Failed to delete the project.",
     "deletedBannerTitle": "Projects pending deletion",
-    "deletedBannerHint": "After 10 days, requests, receipts and other detail data are permanently deleted. The budget report (summary) is already preserved under 'Past Event Reports'."
+    "deletedBannerHint": "After 10 days, requests, receipts and other detail data are permanently deleted. The budget report (summary) is already preserved under 'Past Event Reports'.",
+    "lifecycleTitle": "Project status",
+    "closeHint": "Closing stops new requests. Existing requests and settlements can still be processed.",
+    "reopenHint": "This project is closed. Reopen it to accept new requests.",
+    "deleteHint": "Deleting keeps only the budget report; all data is purged after 10 days.",
+    "defaultSet": "{{name}} is now the default project.",
+    "deleteProject": "Delete project",
+    "deleteTitle": "Delete this project?",
+    "nameRequired": "Enter a project name.",
+    "percentRange": "Enter a value between 0 and 100.",
+    "switchTitle": "Switch project",
+    "valueRequired": "Enter a value."
   },
   "budget": {
     "warning": "{{percent}}% of the budget has been used. (Warning threshold: {{threshold}}%)",
@@ -662,8 +720,10 @@
     "placeholder": "Type your question...",
     "send": "Send",
     "error": "An error occurred. Please try again.",
-    "limitReached": "Conversation has reached its maximum length. Please refresh the page to start a new conversation.",
-    "unavailable": "AI Assistant is currently unavailable."
+    "limitReached": "This conversation has reached its maximum length. Press “New chat” to start again.",
+    "unavailable": "AI Assistant is currently unavailable.",
+    "thinking": "Writing a reply…",
+    "newChat": "New chat"
   },
   "checklist": {
     "title": "Review Guide",
@@ -741,5 +801,67 @@
       "status": "Status",
       "truncated": "Only part of the items was preserved because there were too many."
     }
+  },
+  "awaiting": {
+    "title": "Waiting for approval",
+    "description": "This screen updates on its own once an admin assigns you to a project.",
+    "status": "Your account is ready. You can start as soon as an admin assigns you to a project.",
+    "profileHint": "While you wait, fill in your name, phone and bank details to speed up your first request.",
+    "profileAction": "Fill in my settings"
+  },
+  "members": {
+    "addTitle": "Add members",
+    "addHint": "Accounts not yet in this project. Pick a role, then add. New signups waiting for approval are listed first.",
+    "searchPlaceholder": "Search name or email",
+    "noMatch": "No matches.",
+    "everyoneAdded": "Every account is already a member of this project.",
+    "pendingBadge": "Awaiting approval",
+    "add": "Add",
+    "added": "Added {{name}}.",
+    "addFailed": "Failed to add the member.",
+    "manageLink": "Members and roles are managed on the Project members page.",
+    "manageLinkAction": "Go to Project members",
+    "adminsHiddenHint": "Admins are not listed.",
+    "listTitle": "Members",
+    "noOtherMembers": "No members besides admins",
+    "noOtherMembersHint": "Add accounts with “Add members” above.",
+    "pendingCount": "{{count}} awaiting approval",
+    "remove": "Remove",
+    "removeConfirm": "Remove {{name}} from this project? Their requests are kept.",
+    "removeTitle": "Remove member",
+    "removed": "Removed {{name}}.",
+    "roleChangeAction": "Change",
+    "roleChangeConfirm": "Change {{name}}’s role to {{role}}?",
+    "roleChangeTitle": "Change role",
+    "roleChanged": "Changed {{name}}’s role."
+  },
+  "noProjects": {
+    "title": "No projects yet",
+    "description": "Create the first project to start taking requests and managing the budget.",
+    "preparingTitle": "Setting up the project",
+    "preparing": "You’ll be taken to project settings in a moment."
+  },
+  "superAdmin": {
+    "title": "Signups & users",
+    "description": "Assign new signups to projects and manage every account.",
+    "tabPending": "Signups",
+    "tabAll": "All users",
+    "pendingHint": "{{count}} account(s) without a project. Pick a project and role, then assign.",
+    "allHint": "{{count}} account(s) · system admins are not listed.",
+    "assign": "Assign",
+    "assigned": "Assigned {{name}} to {{project}}.",
+    "noPending": "No signups waiting",
+    "noPendingHint": "New signups will appear here.",
+    "noProjects": "No projects",
+    "noUsers": "No accounts to show.",
+    "projectsColumn": "Projects",
+    "promote": "Make system admin",
+    "promoteTitle": "Make system admin",
+    "promoteConfirm": "Make {{name}} a system admin?",
+    "promoted": "{{name}} is now a system admin.",
+    "deleteTitle": "Delete account",
+    "deleteConfirm": "Delete the account {{name}} ({{email}})? This cannot be undone.",
+    "deleted": "Deleted the account {{name}}.",
+    "deleteFailed": "Failed to delete the account."
   }
 }

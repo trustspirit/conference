@@ -1,7 +1,10 @@
 import { Button, Checkbox } from 'trust-ui-react'
 import { useTranslation } from 'react-i18next'
 import { PaymentRequest } from '../../types'
-import Spinner from '../Spinner'
+import EmptyState from '../EmptyState'
+import { TableSkeleton } from '../skeletons'
+import { CheckIcon } from '../Icons'
+import CorporateCardBadge from './CorporateCardBadge'
 import BudgetWarningBanner from '../BudgetWarningBanner'
 import { BudgetUsage } from '../../hooks/useBudgetUsage'
 import FinanceTable from '../table/FinanceTable'
@@ -13,7 +16,7 @@ interface Props {
   loading: boolean
   budgetUsage: BudgetUsage | null
   selectedSummary: { count: number; payeeCount: number; amount: string } | null
-  onRowClick: (id: string, index: number, e: React.MouseEvent) => void
+  onRowClick: (id: string, index: number, e: { shiftKey: boolean }) => void
   onToggleAll: () => void
   onStartReview: () => void
 }
@@ -29,20 +32,23 @@ export default function SettlementSelectTable({
   onStartReview
 }: Props) {
   const { t } = useTranslation()
+  const allSelected = requests.length > 0 && selected.size === requests.length
+  const someSelected = selected.size > 0 && !allSelected
 
   return (
     <>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold text-finance-primary">{t('settlement.title')}</h2>
+          <h1 className="finance-page-title">{t('settlement.title')}</h1>
           <p className="text-sm text-finance-muted mt-1">{t('settlement.description')}</p>
         </div>
         <Button
+          shape="pill"
           variant="primary"
           size="sm"
           onClick={onStartReview}
           disabled={selected.size === 0}
-          className="w-full sm:w-auto"
+          className="self-start sm:self-auto"
         >
           {t('settlement.startReview', { count: selected.size })}
         </Button>
@@ -50,28 +56,25 @@ export default function SettlementSelectTable({
 
       <BudgetWarningBanner budgetUsage={budgetUsage} className="mb-4" />
 
-      {selectedSummary && (
-        <div className="bg-finance-primary-surface border border-finance-border rounded-lg p-4 mb-4 text-sm">
-          {t('settlement.selectedSummary', selectedSummary)}
-        </div>
-      )}
+      <p
+        aria-live="polite"
+        className={`mb-3 min-h-5 text-sm tabular-nums text-finance-body ${selectedSummary ? '' : 'invisible'}`}
+      >
+        {selectedSummary ? t('settlement.selectedSummary', selectedSummary) : '\u00A0'}
+      </p>
 
       {loading ? (
-        <Spinner />
+        <TableSkeleton rows={6} columns={6} />
       ) : requests.length === 0 ? (
-        <p className="text-finance-muted">{t('settlement.noApproved')}</p>
+        <EmptyState title={t('settlement.noApproved')} />
       ) : (
         <>
-          {/* Mobile card list */}
           <div className="sm:hidden">
-            <label className="finance-panel mb-3 flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-finance-text-secondary">
-              <Checkbox
-                checked={requests.length > 0 && selected.size === requests.length}
-                onChange={onToggleAll}
-              />
+            <label className="finance-panel mb-2 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-finance-body">
+              <Checkbox checked={allSelected} indeterminate={someSelected} onChange={onToggleAll} />
               {t('settlement.selectAll')}
             </label>
-            <div className="space-y-3">
+            <div className="space-y-2">
               {requests.map((req, index) => {
                 const isSelected = selected.has(req.id)
                 return (
@@ -80,21 +83,21 @@ export default function SettlementSelectTable({
                     type="button"
                     onClick={(e) => onRowClick(req.id, index, e)}
                     aria-pressed={isSelected}
-                    className={`finance-panel block w-full rounded-lg p-4 text-left transition-colors ${
-                      isSelected ? 'ring-2 ring-finance-primary bg-finance-primary-surface' : ''
+                    className={`finance-panel block w-full rounded-lg p-3 text-left transition-colors ${
+                      isSelected ? 'border-finance-primary bg-finance-primary-surface' : ''
                     }`}
                   >
-                    <div className="mb-2 flex items-start justify-between gap-2">
-                      <span className="flex items-center gap-2 text-sm font-medium text-finance-primary">
+                    <div className="mb-1 flex items-start justify-between gap-2">
+                      <span className="flex items-center gap-2 text-sm font-medium tabular-nums text-finance-primary">
                         <span
                           aria-hidden="true"
-                          className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] font-bold ${
+                          className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                             isSelected
                               ? 'border-finance-primary bg-finance-primary text-white'
                               : 'border-finance-border bg-white'
                           }`}
                         >
-                          {isSelected ? '✓' : ''}
+                          {isSelected && <CheckIcon className="h-3 w-3" />}
                         </span>
                         {req.date}
                       </span>
@@ -104,19 +107,15 @@ export default function SettlementSelectTable({
                           : t('committee.preparationShort')}
                       </span>
                     </div>
-                    <div className="text-sm font-medium">
+                    <div className="text-sm font-medium text-finance-text">
                       {req.payee}
-                      {req.isCorporateCard && (
-                        <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-finance-primary-surface text-finance-primary">
-                          {t('form.requestTypeCorporateCard')}
-                        </span>
-                      )}
+                      {req.isCorporateCard && <CorporateCardBadge />}
                     </div>
                     <div className="mt-1 flex items-center justify-between gap-3 text-sm">
                       <span className="text-finance-muted">
                         {t('form.itemCount', { count: req.items.length })}
                       </span>
-                      <span className="font-medium">
+                      <span className="font-medium tabular-nums">
                         {formatTotals(req.totalAmount, req.totalAmountUsd || 0)}
                       </span>
                     </div>
@@ -126,15 +125,16 @@ export default function SettlementSelectTable({
             </div>
           </div>
 
-          {/* Desktop table */}
           <div className="finance-panel hidden rounded-lg overflow-hidden sm:block">
             <FinanceTable variant="plain" minWidthClassName="min-w-[720px]">
               <FinanceTable.Head>
                 <tr>
                   <FinanceTable.Th className="w-10">
                     <Checkbox
-                      checked={requests.length > 0 && selected.size === requests.length}
+                      checked={allSelected}
+                      indeterminate={someSelected}
                       onChange={onToggleAll}
+                      aria-label={t('settlement.selectAll')}
                     />
                   </FinanceTable.Th>
                   <FinanceTable.Th>{t('field.date')}</FinanceTable.Th>
@@ -153,21 +153,18 @@ export default function SettlementSelectTable({
                     onClick={(e) => onRowClick(req.id, index, e)}
                   >
                     <FinanceTable.Td onClick={(e) => e.stopPropagation()}>
+                      {/* onClick (not onChange) so Shift+click on the box selects a range too. */}
                       <Checkbox
                         checked={selected.has(req.id)}
-                        onChange={(e) =>
-                          onRowClick(req.id, index, e as unknown as React.MouseEvent)
-                        }
+                        onChange={() => {}}
+                        onClick={(e) => onRowClick(req.id, index, e)}
+                        aria-label={req.payee}
                       />
                     </FinanceTable.Td>
                     <FinanceTable.Td>{req.date}</FinanceTable.Td>
                     <FinanceTable.Td>
                       {req.payee}
-                      {req.isCorporateCard && (
-                        <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-finance-primary-surface text-finance-primary">
-                          {t('form.requestTypeCorporateCard')}
-                        </span>
-                      )}
+                      {req.isCorporateCard && <CorporateCardBadge />}
                     </FinanceTable.Td>
                     <FinanceTable.Td>
                       {req.committee === 'operations'
@@ -177,15 +174,16 @@ export default function SettlementSelectTable({
                     <FinanceTable.Td>
                       {t('form.itemCount', { count: req.items.length })}
                     </FinanceTable.Td>
-                    <FinanceTable.Td align="right">
+                    <FinanceTable.Td align="right" className="tabular-nums">
                       {formatTotals(req.totalAmount, req.totalAmountUsd || 0)}
                     </FinanceTable.Td>
                   </FinanceTable.Row>
                 ))}
               </FinanceTable.Body>
             </FinanceTable>
-            <div className="px-4 py-2 bg-finance-surface border-t border-finance-border text-xs text-finance-muted">
-              Shift+Click: {t('settlement.shiftSelectHint')}
+            <div className="border-t border-finance-border bg-finance-surface px-4 py-2 text-xs text-finance-muted">
+              <kbd className="font-sans font-medium">Shift</kbd>+Click:{' '}
+              {t('settlement.shiftSelectHint')}
             </div>
           </div>
         </>

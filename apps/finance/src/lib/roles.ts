@@ -1,4 +1,5 @@
 import { ProjectRole, Committee, RequestStatus } from '../types'
+import { ACTION_PERMISSIONS } from './permissions'
 
 /** Default amount threshold: requests above this require director/executive/admin approval */
 export const DEFAULT_APPROVAL_THRESHOLD = 600000
@@ -82,43 +83,9 @@ export function canSeeCommitteeRequests(role: ProjectRole, committee: Committee)
   return canReviewCommittee(role, committee) || canFinalApproveCommittee(role, committee)
 }
 
-/** Can access dashboard and budget settings */
-export function canAccessDashboard(role: ProjectRole): boolean {
-  return (
-    isAdmin(role) ||
-    role === 'finance_prep' ||
-    role === 'executive' ||
-    role === 'session_director' ||
-    role === 'logistic_admin'
-  )
-}
-
-/** Can access receipts management */
-export function canAccessReceipts(role: ProjectRole): boolean {
-  return isAdmin(role) || role === 'finance_prep'
-}
-
-/** Can view user directory */
-export function canManageUsers(role: ProjectRole): boolean {
-  return isAdmin(role)
-}
-
 /** Can process settlements (create, settle) */
 export function canAccessSettlement(role: ProjectRole): boolean {
   return isAdmin(role) || role === 'finance_prep'
-}
-
-/** Can view settlement list and reports (read-only) */
-export function canAccessSettlementRead(role: ProjectRole): boolean {
-  return [
-    'admin',
-    'finance_prep',
-    'executive',
-    'session_director',
-    'logistic_admin',
-    'approver_ops',
-    'approver_prep'
-  ].includes(role)
 }
 
 /** Can access admin menu (any non-user role) */
@@ -138,6 +105,36 @@ export const ALL_ROLES: ProjectRole[] = [
   'executive',
   'admin'
 ]
+
+/**
+ * Roles allowed on each role-guarded route. App.tsx guards the routes and the
+ * navigation shows a link only when the same check passes, so the two cannot drift.
+ */
+export type GuardedRoute =
+  | 'adminRequests'
+  | 'dashboard'
+  | 'users'
+  | 'receipts'
+  | 'settlementCreate'
+  | 'settlements'
+
+export const ROUTE_ROLES: Record<GuardedRoute, ProjectRole[]> = {
+  adminRequests: ALL_ROLES.filter((role) => role !== 'user'),
+  dashboard: [
+    ...new Set([
+      ...ACTION_PERMISSIONS['project.viewDashboard'],
+      ...ACTION_PERMISSIONS['opsBudget.access']
+    ])
+  ],
+  users: ACTION_PERMISSIONS['project.manageMembers'],
+  receipts: ACTION_PERMISSIONS['receipts.access'],
+  settlementCreate: ACTION_PERMISSIONS['settlement.create'],
+  settlements: ACTION_PERMISSIONS['settlement.read']
+}
+
+export function canOpenRoute(role: ProjectRole | null, route: GuardedRoute): boolean {
+  return role != null && ROUTE_ROLES[route].includes(role)
+}
 
 /** Can create vendor requests (prep committee all + ops finance/approver + admins) */
 export function canCreateVendorRequest(role: ProjectRole, committee?: Committee): boolean {

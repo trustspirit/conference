@@ -1,30 +1,50 @@
 import { useMemo, useState, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Badge, Banner, Skeleton } from 'trust-ui-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useProject } from '../../contexts/ProjectContext'
 import {
   useOpsBudgetInclusions,
   useOpsBudgetIncludableItems
 } from '../../hooks/queries/useOpsBudget'
-import { resolveUsdToKrwRate } from './opsBudgetSelectors'
-import OpsBudgetSummaryCards from './OpsBudgetSummaryCards'
-import OpsBudgetCharts from './OpsBudgetCharts'
+import { resolveUsdToKrwRate, sortCategories } from './opsBudgetSelectors'
+import OpsBudgetSummaryCards, { OpsBudgetSummaryCardsSkeleton } from './OpsBudgetSummaryCards'
+import OpsBudgetCharts, { OPS_BUDGET_CHART_PANEL_HEIGHT } from './OpsBudgetCharts'
 import OpsBudgetCategoryTable from './OpsBudgetCategoryTable'
 import OpsBudgetItemPicker from './OpsBudgetItemPicker'
 import OpsBudgetIncludedList from './OpsBudgetIncludedList'
-import Spinner from '../Spinner'
+import { TableSkeleton } from '../skeletons'
 import Tabs, { type TabDef } from '../Tabs'
 
 type PanelTab = 'picker' | 'included'
 
-function SkeletonBlock({ height, label }: { height: number; label: string }) {
+function TabLabel({ label, count }: { label: string; count: number }) {
   return (
-    <div
-      className="finance-panel rounded-lg animate-pulse bg-finance-bg mt-6"
-      style={{ height }}
-      aria-label={label}
-      role="status"
-    />
+    <span className="inline-flex items-center gap-1.5">
+      {label}
+      {count > 0 && (
+        <Badge size="sm" variant="subtle" color="primary">
+          {count}
+        </Badge>
+      )}
+    </span>
+  )
+}
+
+export function OpsBudgetTabSkeleton() {
+  return (
+    <div aria-busy="true">
+      <OpsBudgetSummaryCardsSkeleton />
+      <Skeleton
+        width="100%"
+        height={OPS_BUDGET_CHART_PANEL_HEIGHT}
+        shape="rect"
+        className="mt-6 rounded-lg"
+      />
+      <div className="mt-6">
+        <TableSkeleton rows={4} columns={6} />
+      </div>
+    </div>
   )
 }
 
@@ -38,100 +58,84 @@ export default function OpsBudgetTab() {
   const includable = useOpsBudgetIncludableItems(projectId)
 
   const categories = useMemo(
-    () =>
-      [...(currentProject?.opsBudget?.categories ?? [])].sort((a, b) => a.sortIndex - b.sortIndex),
+    () => sortCategories(currentProject?.opsBudget?.categories),
     [currentProject?.opsBudget?.categories]
   )
-
   const usdToKrwRate = resolveUsdToKrwRate(currentProject)
-
   const [panelTab, setPanelTab] = useState<PanelTab>('picker')
-
   const pickerRef = useRef<HTMLDivElement>(null)
 
-  const currentUser = appUser
-    ? { uid: appUser.uid, name: appUser.displayName || appUser.name, email: appUser.email }
-    : null
+  const currentUser = useMemo(
+    () =>
+      appUser
+        ? { uid: appUser.uid, name: appUser.displayName || appUser.name, email: appUser.email }
+        : null,
+    [appUser]
+  )
 
-  if (!projectId || !currentUser) return <Spinner />
   if (inclusions.error) {
     return (
-      <div className="text-center py-12 text-finance-danger">
-        {t('common.loadError')}: {(inclusions.error as Error).message}
-      </div>
+      <Banner
+        status="danger"
+        role="alert"
+        title={t('common.loadError')}
+        description={(inclusions.error as Error).message}
+      />
     )
   }
+  if (!currentProject || !currentUser || !inclusions.data) return <OpsBudgetTabSkeleton />
 
-  const inclusionsLoading = inclusions.isLoading && !inclusions.data
-  const incData = inclusions.data ?? []
+  const incData = inclusions.data
 
   const panelTabs: TabDef<PanelTab>[] = [
     {
       key: 'picker',
       label: (
-        <span className="inline-flex items-center gap-1.5">
-          {t('dashboard.opsBudget.panelTabPicker')}
-          {includable.data && includable.data.length > 0 && (
-            <span className="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-finance-primary/10 text-finance-primary text-xs font-semibold">
-              {includable.data.length}
-            </span>
-          )}
-        </span>
+        <TabLabel label={t('dashboard.opsBudget.panelTabPicker')} count={includable.data.length} />
       )
     },
     {
       key: 'included',
-      label: (
-        <span className="inline-flex items-center gap-1.5">
-          {t('dashboard.opsBudget.panelTabIncluded')}
-          {incData.length > 0 && (
-            <span className="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-finance-primary/10 text-finance-primary text-xs font-semibold">
-              {incData.length}
-            </span>
-          )}
-        </span>
-      )
+      label: <TabLabel label={t('dashboard.opsBudget.panelTabIncluded')} count={incData.length} />
     }
   ]
 
   return (
-    <div className="pt-4">
-      {inclusionsLoading ? (
-        <SkeletonBlock label="summary" height={100} />
-      ) : (
-        <OpsBudgetSummaryCards
-          categories={categories}
-          inclusions={incData}
-          unassignedCount={includable.data?.length ?? 0}
-          usdToKrwRate={usdToKrwRate}
-          onJumpToPicker={() => {
-            setPanelTab('picker')
-            pickerRef.current?.scrollIntoView({ behavior: 'smooth' })
-          }}
-        />
-      )}
+    <div>
+      <OpsBudgetSummaryCards
+        categories={categories}
+        inclusions={incData}
+        unassignedCount={includable.data.length}
+        usdToKrwRate={usdToKrwRate}
+        onJumpToPicker={() => {
+          setPanelTab('picker')
+          pickerRef.current?.scrollIntoView({ behavior: 'smooth' })
+        }}
+      />
 
-      {inclusionsLoading ? (
-        <SkeletonBlock label="charts" height={240} />
-      ) : (
-        <OpsBudgetCharts categories={categories} inclusions={incData} usdToKrwRate={usdToKrwRate} />
-      )}
+      <OpsBudgetCharts categories={categories} inclusions={incData} usdToKrwRate={usdToKrwRate} />
 
       <OpsBudgetCategoryTable
-        project={currentProject!}
+        key={currentProject.id}
+        project={currentProject}
         inclusions={incData}
         currentUser={currentUser}
       />
 
-      <div ref={pickerRef} className="mt-6">
+      <div ref={pickerRef} className="mt-6 scroll-mt-4">
         <Tabs<PanelTab> tabs={panelTabs} active={panelTab} onChange={setPanelTab} />
         <div className="mt-4">
           {panelTab === 'picker' && (
-            <OpsBudgetItemPicker project={currentProject!} currentUser={currentUser} />
+            <OpsBudgetItemPicker
+              key={currentProject.id}
+              project={currentProject}
+              currentUser={currentUser}
+            />
           )}
           {panelTab === 'included' && (
             <OpsBudgetIncludedList
-              projectId={projectId}
+              key={currentProject.id}
+              projectId={currentProject.id}
               categories={categories}
               inclusions={incData}
               usdToKrwRate={usdToKrwRate}

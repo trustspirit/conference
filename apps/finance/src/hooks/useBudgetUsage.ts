@@ -21,8 +21,6 @@ export function useBudgetUsage(): BudgetUsage | null {
   // only allow for staff roles. A plain member never sees the banner anyway.
   const canAggregate = role != null && isStaff(role)
 
-  // Server-side sum aggregation — avoids fetching every request document
-  // (which previously loaded the entire project's requests into memory).
   const { data: used = { krw: 0, usd: 0 } } = useQuery({
     queryKey: [...queryKeys.budget.usage(projectId!), usdToKrwRate > 0],
     queryFn: async () => {

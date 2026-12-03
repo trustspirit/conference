@@ -5,9 +5,8 @@ import { formatAmount, formatTotals, getItemCurrency, sumByCurrency } from '../l
 
 interface Props {
   items: RequestItem[]
-  /** Legacy KRW total (kept for backwards compatibility; USD is derived from items) */
   totalAmount: number
-  /** Optional USD total. If omitted, derived from items. */
+  /** Falls back to the sum of the USD items when omitted. */
   totalAmountUsd?: number
 }
 
@@ -66,7 +65,10 @@ export default function ItemsTable({ items, totalAmount, totalAmountUsd }: Props
                         <img
                           src={item.transportDetail.routeMapImage.url}
                           alt={`${item.transportDetail.departure} → ${item.transportDetail.destination}`}
-                          className="max-w-[200px] max-h-[120px] rounded border border-finance-border object-contain bg-finance-surface"
+                          width={200}
+                          height={120}
+                          loading="lazy"
+                          className="h-[120px] w-[200px] max-w-full rounded border border-finance-border bg-finance-surface object-contain"
                         />
                       </a>
                     </div>
@@ -76,7 +78,7 @@ export default function ItemsTable({ items, totalAmount, totalAmountUsd }: Props
             </FinanceTable.Td>
             <FinanceTable.Td size="compact" className="align-top">
               {item.budgetCode}
-              <span className="ml-1 text-gray-400 text-xs">
+              <span className="ml-1 text-xs text-finance-muted">
                 {t(`budgetCode.${item.budgetCode}`)}
               </span>
             </FinanceTable.Td>

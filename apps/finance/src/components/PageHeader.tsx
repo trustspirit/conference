@@ -1,12 +1,16 @@
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { Button } from 'trust-ui-react'
+import TextLink from './TextLink'
 
 type ActionItem = {
   label: string
   to?: string
   onClick?: () => void
-  variant?: 'primary'
+  /** 'link' is for actions that only take the user to another page. */
+  variant?: 'primary' | 'outline' | 'ghost' | 'link'
   disabled?: boolean
+  loading?: boolean
 }
 
 interface Props {
@@ -19,26 +23,27 @@ interface Props {
 }
 
 function ActionButton({ action }: { action: ActionItem }) {
-  const btnClass = 'finance-primary-button'
-
-  if (action.to) {
+  const navigate = useNavigate()
+  const { to, onClick } = action
+  if (action.variant === 'link') {
     return (
-      <Link
-        to={action.to}
-        className={`${btnClass} block w-full px-4 py-2 rounded text-sm font-semibold text-center whitespace-nowrap transition-colors sm:w-auto`}
-      >
+      <TextLink to={to} onClick={onClick}>
         {action.label}
-      </Link>
+      </TextLink>
     )
   }
   return (
-    <button
-      onClick={action.onClick}
+    <Button
+      variant={action.variant ?? 'primary'}
+      size="sm"
+      shape="pill"
+      className="whitespace-nowrap px-4"
       disabled={action.disabled}
-      className={`${btnClass} w-full px-4 py-2 rounded text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-40 disabled:cursor-not-allowed sm:w-auto`}
+      loading={action.loading}
+      onClick={to ? () => navigate(to) : onClick}
     >
       {action.label}
-    </button>
+    </Button>
   )
 }
 
@@ -56,20 +61,17 @@ export default function PageHeader({
   return (
     <div className="mb-6">
       {backTo && (
-        <Link
-          to={backTo}
-          className="text-sm text-finance-muted hover:text-finance-primary mb-2 inline-block"
-        >
-          ← {backLabel || t('common.back')}
-        </Link>
+        <TextLink to={backTo} back className="mb-2">
+          {backLabel || t('common.back')}
+        </TextLink>
       )}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-finance-primary">{title}</h2>
-          {description && <p className="text-sm text-finance-muted mt-1">{description}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="finance-page-title">{title}</h1>
+          {description && <p className="mt-1.5 text-sm text-finance-muted">{description}</p>}
         </div>
         {allActions.length > 0 && (
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <div className="flex flex-wrap items-center gap-2">
             {allActions.map((a, i) => (
               <ActionButton key={i} action={a} />
             ))}

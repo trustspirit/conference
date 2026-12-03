@@ -1,5 +1,6 @@
 import { Component, ReactNode } from 'react'
 import i18n from 'i18next'
+import { Button } from 'trust-ui-react'
 
 interface Props {
   children: ReactNode
@@ -33,32 +34,24 @@ export default class ErrorBoundary extends Component<Props, State> {
 
     const t = i18n.t.bind(i18n)
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-finance-bg">
-        <div className="max-w-md w-full bg-white rounded-lg border border-finance-border p-6 text-center">
-          <h1 className="text-xl font-semibold text-finance-text mb-2">
+      <div className="finance-app-bg flex min-h-screen items-center justify-center p-4">
+        <div role="alert" className="finance-panel w-full max-w-md rounded-lg p-6">
+          <h1 className="mb-2 text-lg font-semibold text-finance-text">
             {t('common.errorBoundaryTitle')}
           </h1>
-          <p className="text-sm text-finance-muted mb-4">{t('common.errorBoundaryDescription')}</p>
+          <p className="mb-4 text-sm text-finance-muted">{t('common.errorBoundaryDescription')}</p>
           {import.meta.env.DEV && (
-            <pre className="text-xs text-left bg-red-50 text-red-700 p-3 rounded mb-4 overflow-auto max-h-40">
+            <pre className="mb-4 max-h-40 overflow-auto rounded bg-finance-danger-bg p-3 text-left text-xs text-finance-danger">
               {error.message}
             </pre>
           )}
-          <div className="flex gap-2 justify-center">
-            <button
-              type="button"
-              onClick={() => window.location.assign('/')}
-              className="px-4 py-2 text-sm border border-finance-border rounded hover:bg-finance-muted-surface"
-            >
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" size="sm" onClick={() => window.location.assign('/')}>
               {t('common.goHome')}
-            </button>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="px-4 py-2 text-sm bg-finance-accent text-white rounded hover:bg-finance-accent-hover"
-            >
+            </Button>
+            <Button variant="primary" size="sm" onClick={() => window.location.reload()}>
               {t('common.reload')}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

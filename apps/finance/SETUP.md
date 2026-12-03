@@ -254,7 +254,6 @@ finance/
 │   │   ├── EmptyState         # 빈 상태 표시
 │   │   ├── ErrorAlert         # 에러 목록 표시
 │   │   ├── FileUpload         # 파일 업로드 + 검증
-│   │   ├── FinanceVerification # 지역사무실 재정부 확인란
 │   │   ├── FormField          # 폼 필드 래퍼
 │   │   ├── Icons              # SVG 아이콘 컴포넌트
 │   │   ├── InfiniteScrollSentinel # 무한 스크롤 감지
@@ -268,7 +267,6 @@ finance/
 │   │   ├── ProtectedRoute     # 인증/권한 라우트 가드
 │   │   ├── ReceiptGallery     # 영수증 이미지 갤러리
 │   │   ├── Select             # 공통 셀렉트 컴포넌트
-│   │   ├── SignatureBlock     # 신청자/승인자 서명 블록
 │   │   ├── SignaturePad       # 캔버스 서명 패드
 │   │   ├── Spinner            # 로딩 스피너
 │   │   ├── StatCard           # 통계 카드
@@ -277,13 +275,12 @@ finance/
 │   │   ├── Tooltip            # 툴팁
 │   │   ├── dashboard/         # 대시보드 차트 컴포넌트
 │   │   │   ├── BudgetCodeBarChart   # 예산 코드별 바 차트
-│   │   │   ├── BudgetRingGauge      # 예산 사용률 영역 차트
+│   │   │   ├── BudgetGauge          # 예산 사용 현황 (막대·추이)
 │   │   │   ├── BudgetSettingsSection # 예산 설정 섹션
 │   │   │   ├── CommitteeBarChart    # 위원회별 바 차트
 │   │   │   ├── MonthlyTrendChart    # 신청 추이 차트 (일별/월별 토글)
 │   │   │   └── TabbedCharts         # 탭 차트 컨테이너
 │   │   └── settings/          # 설정 하위 컴포넌트
-│   │       ├── MemberManagement     # 멤버 관리
 │   │       ├── PersonalSettings     # 개인 설정
 │   │       ├── ProjectCreateForm    # 프로젝트 생성 폼
 │   │       └── ProjectGeneralSettings # 프로젝트 일반 설정

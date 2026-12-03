@@ -1,18 +1,45 @@
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { Spinner } from 'trust-ui-react'
+import { useAuth } from '../contexts/AuthContext'
+import { useProject } from '../contexts/ProjectContext'
+import { queryKeys } from '../hooks/queries/queryKeys'
+import ProjectEntryShell from '../components/ProjectEntryShell'
+import ProjectCreateForm from '../components/settings/ProjectCreateForm'
 
 export default function NoProjectsPage() {
   const { t } = useTranslation()
-  const nav = useNavigate()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { appUser } = useAuth()
+  const { projects, setCurrentProject } = useProject()
+
+  const handleCreated = async (projectId: string) => {
+    await queryClient.refetchQueries({ queryKey: queryKeys.projects.root() })
+    setCurrentProject({ id: projectId })
+    navigate('/settings', { replace: true })
+  }
+
+  // The project list already contains the new project while the server trigger
+  // is still updating assignedProjectCount, which is what lets this screen go.
+  if (projects.length > 0 && (appUser?.assignedProjectCount ?? 0) > 0) {
+    return <Navigate to="/my-requests" replace />
+  }
+  if (projects.length > 0) {
+    return (
+      <ProjectEntryShell
+        title={t('noProjects.preparingTitle')}
+        description={t('noProjects.preparing')}
+      >
+        <Spinner size="sm" label={t('common.loading')} />
+      </ProjectEntryShell>
+    )
+  }
+
   return (
-    <div className="max-w-md mx-auto mt-20 text-center space-y-4">
-      <h1 className="text-2xl font-bold">{t('noProjects.title', '프로젝트가 없습니다')}</h1>
-      <p className="text-gray-600">
-        {t('noProjects.description', '관리자 권한으로 새 프로젝트를 만들 수 있습니다.')}
-      </p>
-      <button onClick={() => nav('/projects/new')} className="finance-button-primary">
-        {t('noProjects.createCta', '프로젝트 생성')}
-      </button>
-    </div>
+    <ProjectEntryShell title={t('noProjects.title')} description={t('noProjects.description')}>
+      <ProjectCreateForm onCreated={handleCreated} />
+    </ProjectEntryShell>
   )
 }

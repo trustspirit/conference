@@ -14,7 +14,7 @@ export default function ChatMessage({ message }: Props) {
         className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${
           isUser
             ? 'bg-finance-primary text-white'
-            : 'bg-finance-primary-subtle text-finance-primary-hover'
+            : 'border border-finance-border-soft bg-finance-surface text-finance-text'
         }`}
       >
         {isUser ? (

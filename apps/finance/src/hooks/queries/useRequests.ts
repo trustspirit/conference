@@ -129,6 +129,24 @@ export function useResubmissionCount(requestId: string | undefined, enabled: boo
   })
 }
 
+// The requestedBy.uid filter is required for the query to pass the owner read rule.
+export function useOwnResubmission(requestId: string | undefined, uid: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.requests.ownResubmission(requestId!, uid!),
+    queryFn: async () => {
+      const q = query(
+        collection(db, 'requests'),
+        where('requestedBy.uid', '==', uid),
+        where('originalRequestId', '==', requestId),
+        limit(1)
+      )
+      const snap = await getDocs(q)
+      return snap.empty ? null : snap.docs[0].id
+    },
+    enabled: !!requestId && !!uid
+  })
+}
+
 export function useMyRequests(projectId: string | undefined, uid: string | undefined) {
   return useQuery({
     queryKey: queryKeys.requests.byUser(projectId!, uid!),

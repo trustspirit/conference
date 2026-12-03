@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Spinner } from 'trust-ui-react'
 
 interface Props {
   hasNextPage: boolean | undefined
@@ -13,6 +15,7 @@ export default function InfiniteScrollSentinel({
   fetchNextPage,
   rootRef
 }: Props) {
+  const { t } = useTranslation()
   const sentinelRef = useRef<HTMLDivElement>(null)
   const stateRef = useRef({ hasNextPage, isFetchingNextPage, fetchNextPage })
 
@@ -44,10 +47,8 @@ export default function InfiniteScrollSentinel({
   if (!hasNextPage) return null
 
   return (
-    <div ref={sentinelRef} className="flex justify-center py-4">
-      {isFetchingNextPage && (
-        <div className="w-5 h-5 border-2 border-gray-200 border-t-finance-primary rounded-full animate-spin" />
-      )}
+    <div ref={sentinelRef} className="flex h-14 items-center justify-center">
+      {isFetchingNextPage && <Spinner size="sm" label={t('common.loading')} />}
     </div>
   )
 }

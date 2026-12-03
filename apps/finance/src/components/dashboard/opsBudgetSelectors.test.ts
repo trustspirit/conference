@@ -6,6 +6,9 @@ import {
   paletteColor,
   computeRedistributeContext,
   computeReduceTotalContext,
+  checkRedistribution,
+  effectiveTotalKrw,
+  sortCategories,
   effectiveKrwForSnapshot,
   resolveUsdToKrwRate,
   type CategoryTotals
@@ -415,5 +418,65 @@ describe('computeCategoryTotals with usdToKrwRate', () => {
     const t = computeCategoryTotals(cats, incs, 1000)
     expect(t.byCategory.c1.remainingKrw).toBe(100_000)
     expect(t.byCategory.c1.usageRatio).toBe(0.5)
+  })
+})
+
+describe('checkRedistribution', () => {
+  const cats: OpsBudgetCategory[] = [
+    { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 1000, sortIndex: 0 },
+    { id: 'c2', name: 'B', budgetCode: 5110, allocatedKrw: 2000, sortIndex: 1 }
+  ]
+
+  it('is ok when the draft fits within the total', () => {
+    expect(checkRedistribution(cats, { id: 'new', allocatedKrw: 500 }, 5000)).toEqual({
+      kind: 'ok'
+    })
+  })
+
+  it('needs redistribution when other categories can cover the deficit', () => {
+    const result = checkRedistribution(cats, { id: 'new', allocatedKrw: 3000 }, 5000)
+    expect(result.kind).toBe('needed')
+    if (result.kind === 'needed') expect(result.context.deficit).toBe(1000)
+  })
+
+  it('reports insufficient capacity when the pool is too small', () => {
+    expect(checkRedistribution(cats, { id: 'new', allocatedKrw: 9000 }, 5000)).toEqual({
+      kind: 'insufficient',
+      deficit: 7000,
+      available: 3000
+    })
+  })
+
+  it('reports no others when the draft is the only category', () => {
+    expect(checkRedistribution([cats[0]], { id: 'c1', allocatedKrw: 9000 }, 5000)).toEqual({
+      kind: 'noOthers'
+    })
+  })
+})
+
+describe('effectiveTotalKrw', () => {
+  const cats: OpsBudgetCategory[] = [
+    { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 1000, sortIndex: 0 },
+    { id: 'c2', name: 'B', budgetCode: 5110, allocatedKrw: 2000, sortIndex: 1 }
+  ]
+  it('uses the explicit total when set', () => {
+    expect(effectiveTotalKrw(5000, cats)).toBe(5000)
+  })
+  it('falls back to the allocation sum when no total is set', () => {
+    expect(effectiveTotalKrw(0, cats)).toBe(3000)
+  })
+})
+
+describe('sortCategories', () => {
+  it('orders by sortIndex without mutating the input', () => {
+    const input: OpsBudgetCategory[] = [
+      { id: 'b', name: 'B', budgetCode: 5110, allocatedKrw: 0, sortIndex: 1 },
+      { id: 'a', name: 'A', budgetCode: 5862, allocatedKrw: 0, sortIndex: 0 }
+    ]
+    expect(sortCategories(input).map((c) => c.id)).toEqual(['a', 'b'])
+    expect(input[0].id).toBe('b')
+  })
+  it('handles a missing list', () => {
+    expect(sortCategories(undefined)).toEqual([])
   })
 })

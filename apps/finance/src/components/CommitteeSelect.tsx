@@ -1,4 +1,4 @@
-import { Radio } from 'trust-ui-react'
+import { Radio, RadioGroup } from 'trust-ui-react'
 import { useTranslation } from 'react-i18next'
 import { Committee } from '../types'
 
@@ -11,27 +11,22 @@ interface Props {
 
 export default function CommitteeSelect({ value, onChange, name = 'committee', label }: Props) {
   const { t } = useTranslation()
+  const groupLabel = label ?? t('committee.label')
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">
-        {label ?? t('committee.label')} <span className="text-red-500">*</span>
-      </label>
-      <div className="flex gap-4">
-        <Radio
-          name={name}
-          value="operations"
-          checked={value === 'operations'}
-          onChange={() => onChange('operations')}
-          label={t('committee.operations')}
-        />
-        <Radio
-          name={name}
-          value="preparation"
-          checked={value === 'preparation'}
-          onChange={() => onChange('preparation')}
-          label={t('committee.preparation')}
-        />
-      </div>
+      <p className="mb-1 text-sm font-medium text-finance-text-secondary" aria-hidden="true">
+        {groupLabel} <span className="text-finance-danger">*</span>
+      </p>
+      <RadioGroup
+        name={name}
+        label={groupLabel}
+        value={value}
+        onChange={(v) => onChange(v as Committee)}
+        direction="horizontal"
+      >
+        <Radio value="operations" label={t('committee.operations')} />
+        <Radio value="preparation" label={t('committee.preparation')} />
+      </RadioGroup>
     </div>
   )
 }

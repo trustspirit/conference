@@ -9,7 +9,6 @@ interface Props {
   reviewedCount: number
   rejectedCount: number
   includedTotal: number
-  /** Optional USD total — shown alongside KRW when > 0 */
   includedTotalUsd?: number
   processing: boolean
   onSettle: () => void
@@ -30,24 +29,21 @@ export default function SettlementSummary({
 
   return (
     <div className="max-w-2xl mx-auto">
-      <h2 className="text-xl font-bold text-finance-primary mb-6">
-        {t('settlement.reviewSummary')}
-      </h2>
+      <h1 className="finance-page-title mb-6">{t('settlement.reviewSummary')}</h1>
 
       <div className="finance-panel rounded-lg p-4 mb-6 space-y-4 sm:p-6">
         <div className="flex flex-col gap-1 text-sm sm:flex-row sm:justify-between">
-          <span className="finance-success-text font-medium">
+          <span className="font-medium text-finance-accent">
             {t('settlement.includedCount', { count: reviewedCount })}
           </span>
-          <span className="text-red-600 font-medium">
+          <span className="font-medium text-finance-danger">
             {t('settlement.rejectedCount', { count: rejectedCount })}
           </span>
         </div>
-        <div className="text-left text-lg font-bold sm:text-right">
+        <div className="text-left text-lg font-bold tabular-nums text-finance-text sm:text-right">
           {t('field.totalAmount')}: {formatTotals(includedTotal, includedTotalUsd)}
         </div>
 
-        {/* Per-payee grouped summary */}
         {Object.entries(groupedByPayee).map(([key, reqs]) => {
           const first = reqs[0]
           const subtotalKrw = reqs.reduce((sum, r) => sum + r.totalAmount, 0)
@@ -55,15 +51,15 @@ export default function SettlementSummary({
           return (
             <div key={key} className="border-t border-finance-border pt-4">
               <div className="flex flex-col gap-1 mb-2 sm:flex-row sm:items-baseline sm:justify-between">
-                <h3 className="text-sm font-medium text-finance-primary-hover">
+                <h3 className="text-sm font-medium text-finance-primary">
                   {first.payee}
                   {!first.isCorporateCard && (
-                    <span className="ml-2 text-xs text-gray-400">
+                    <span className="ml-2 text-xs font-normal text-finance-muted">
                       {first.bankName} {first.bankAccount}
                     </span>
                   )}
                 </h3>
-                <span className="text-sm font-semibold">
+                <span className="text-sm font-semibold tabular-nums">
                   {formatTotals(subtotalKrw, subtotalUsd)}
                 </span>
               </div>
@@ -73,7 +69,7 @@ export default function SettlementSummary({
                     <span className="min-w-0">
                       {r.date} — {t('form.itemCount', { count: r.items.length })}
                     </span>
-                    <span className="shrink-0">
+                    <span className="shrink-0 tabular-nums">
                       {formatTotals(r.totalAmount, r.totalAmountUsd || 0)}
                     </span>
                   </li>
@@ -84,18 +80,19 @@ export default function SettlementSummary({
         })}
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Button variant="outline" size="sm" onClick={onBack}>
+      <div className="flex items-center justify-between gap-3">
+        <Button shape="pill" variant="outline" size="sm" onClick={onBack} disabled={processing}>
           {t('settlement.backToSelect')}
         </Button>
         <Button
+          shape="pill"
           variant="primary"
           size="sm"
           onClick={onSettle}
-          disabled={reviewedCount === 0 || processing}
-          className="flex-1"
+          disabled={reviewedCount === 0}
+          loading={processing}
         >
-          {processing ? t('settlement.processing') : t('settlement.finalSettle')}
+          {t('settlement.finalSettle')}
         </Button>
       </div>
 

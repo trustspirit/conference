@@ -1,9 +1,11 @@
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
-import { useProjectRole } from '../hooks/useProjectRole'
+import { useProjectRole, effectiveSystemRole } from '../hooks/useProjectRole'
 import { ProjectRole } from '../types'
-import Spinner from './Spinner'
+import NoProjectsPage from '../pages/NoProjectsPage'
+import AwaitingAssignmentPage from '../pages/AwaitingAssignmentPage'
+import { PageSkeleton } from './skeletons'
 
 interface Props {
   children: React.ReactNode
@@ -12,37 +14,33 @@ interface Props {
    * must be one of these. super_admin always passes (promoted to 'admin').
    * If omitted, any authenticated user passes (assignment guard already handles unassigned users).
    */
-  requiredRoles?: ProjectRole[]
+  requiredRoles?: readonly ProjectRole[]
 }
 
 export default function ProtectedRoute({ children, requiredRoles }: Props) {
   const { user, appUser, loading: authLoading } = useAuth()
-  const { currentProject } = useProject()
+  const { currentProject, loading: projectsLoading } = useProject()
   const projectRole = useProjectRole()
 
-  if (authLoading)
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Spinner />
-      </div>
-    )
+  if (authLoading) return <PageSkeleton />
   if (!user) return <Navigate to="/login" replace />
 
   if (requiredRoles) {
-    if (!appUser)
-      return (
-        <div className="flex items-center justify-center min-h-screen">
-          <Spinner />
-        </div>
-      )
+    // Wait for the project list before judging the role: on a hard refresh of an
+    // admin URL the role is null until projects arrive, and redirecting then
+    // would bounce staff to /my-requests. assignedProjectCount can be absent
+    // (super_admin, legacy users), so the query's own loading flag is the
+    // signal that always works. The AssignmentGuard handles truly-unassigned users.
+    if (!appUser || projectsLoading) return <PageSkeleton />
 
-    // If projects are still loading (no projects array yet AND user is supposed to have some),
-    // show spinner instead of redirecting. The AssignmentGuard handles the truly-unassigned case.
-    if (appUser.assignedProjectCount && appUser.assignedProjectCount > 0 && !currentProject) {
-      return (
-        <div className="flex items-center justify-center min-h-screen">
-          <Spinner />
-        </div>
+    // assignedProjectCount still counts a soft-deleted project, so a user whose
+    // only project was deleted is "assigned" yet has nothing to open.
+    if (!currentProject && (appUser.assignedProjectCount ?? 0) > 0) {
+      const sys = effectiveSystemRole(appUser)
+      return sys === 'admin' || sys === 'super_admin' ? (
+        <NoProjectsPage />
+      ) : (
+        <AwaitingAssignmentPage />
       )
     }
 

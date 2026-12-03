@@ -53,7 +53,13 @@ export function flattenRequestsToItems(
     req.items.forEach((item, itemIndex) => {
       const isUsd = item.currency === 'USD'
       const amountUsd = isUsd ? item.amount : 0
-      const amountKrw = isUsd ? (usdToKrwRate > 0 ? item.amount * usdToKrwRate : 0) : item.amount
+      // Round like the server summary (projectSummary.ts) so item-list totals
+      // match the dashboard stats to the won.
+      const amountKrw = isUsd
+        ? usdToKrwRate > 0
+          ? Math.round(item.amount * usdToKrwRate)
+          : 0
+        : item.amount
       rows.push({
         requestId: req.id,
         itemIndex,

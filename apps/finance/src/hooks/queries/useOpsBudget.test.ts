@@ -1,6 +1,8 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { createElement, type ReactNode } from 'react'
+import { renderHook, waitFor, act } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
-// Mock Firebase dependencies so the module can be imported in a non-browser test env
 vi.mock('@conference/firebase', () => ({
   db: {}
 }))
@@ -17,8 +19,15 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   }
 })
 
-import { mapInclusionDoc, mapInclusionDocs, annotateAllOperationsItems } from './useOpsBudget'
-import type { Timestamp } from 'firebase/firestore'
+import {
+  mapInclusionDoc,
+  mapInclusionDocs,
+  annotateAllOperationsItems,
+  useOpsBudgetInclusions,
+  useAddInclusion
+} from './useOpsBudget'
+import { onSnapshot, setDoc, type Timestamp } from 'firebase/firestore'
+import { queryKeys } from './queryKeys'
 
 const ts = (d: string) => ({ toDate: () => new Date(d) }) as unknown as Timestamp
 
@@ -184,5 +193,146 @@ describe('annotateAllOperationsItems', () => {
     ] as any[]
     const out = annotateAllOperationsItems(reqs, [])
     expect(out.map((i: any) => i.requestId)).toEqual(['r3'])
+  })
+})
+
+describe('useOpsBudgetInclusions', () => {
+  type Listener = {
+    next: (snap: { docs: unknown[] }) => void
+    error: (err: unknown) => void
+    unsub: ReturnType<typeof vi.fn>
+  }
+  let listeners: Listener[]
+
+  beforeEach(() => {
+    listeners = []
+    vi.mocked(onSnapshot).mockReset()
+    vi.mocked(onSnapshot).mockImplementation(((_ref: unknown, next: never, error: never) => {
+      const unsub = vi.fn()
+      listeners.push({ next, error, unsub })
+      return unsub
+    }) as never)
+  })
+
+  const inclusionDoc = (id: string, categoryId: string) => ({
+    id,
+    data: () => ({
+      categoryId,
+      requestId: id.split('__')[0],
+      itemIndex: 0,
+      snapshot: {},
+      addedBy: { uid: 'u', name: 'n', email: 'e' },
+      addedAt: ts('2026-05-10')
+    })
+  })
+
+  function setup() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client }, children)
+    return { client, wrapper }
+  }
+
+  it('stays loading until the first snapshot arrives', async () => {
+    const { wrapper } = setup()
+    const { result } = renderHook(() => useOpsBudgetInclusions('p1'), { wrapper })
+
+    await waitFor(() => expect(listeners).toHaveLength(1))
+    expect(result.current.isLoading).toBe(true)
+    expect(result.current.data).toBeUndefined()
+
+    act(() => listeners[0].next({ docs: [inclusionDoc('r1__0', 'c1')] }))
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data?.map((i) => i.id)).toEqual(['r1__0'])
+  })
+
+  it('shares one listener between hook instances and closes it on unmount', async () => {
+    const { wrapper } = setup()
+    const { unmount } = renderHook(
+      () => [useOpsBudgetInclusions('p1'), useOpsBudgetInclusions('p1')],
+      { wrapper }
+    )
+    await waitFor(() => expect(listeners).toHaveLength(1))
+    act(() => listeners[0].next({ docs: [] }))
+    unmount()
+    await waitFor(() => expect(listeners[0].unsub).toHaveBeenCalledTimes(1))
+  })
+
+  it('surfaces an error raised before the first snapshot', async () => {
+    const { wrapper } = setup()
+    const { result } = renderHook(() => useOpsBudgetInclusions('p1'), { wrapper })
+    await waitFor(() => expect(listeners).toHaveLength(1))
+
+    const failure = new Error('permission-denied')
+    act(() => listeners[0].error(failure))
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.error).toBe(failure)
+  })
+
+  it('surfaces a later listener error while keeping the last data', async () => {
+    const { wrapper } = setup()
+    const { result } = renderHook(() => useOpsBudgetInclusions('p1'), { wrapper })
+    await waitFor(() => expect(listeners).toHaveLength(1))
+    act(() => listeners[0].next({ docs: [inclusionDoc('r1__0', 'c1')] }))
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+    act(() => listeners[0].error(new Error('unavailable')))
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.data).toHaveLength(1)
+  })
+
+  it('opens a new listener when the query is retried after an error', async () => {
+    const { wrapper, client } = setup()
+    // Read the fields during render: React Query re-renders only for tracked fields.
+    const { result } = renderHook(
+      () => {
+        const { isError, isSuccess, data } = useOpsBudgetInclusions('p1')
+        return { isError, isSuccess, data }
+      },
+      { wrapper }
+    )
+    await waitFor(() => expect(listeners).toHaveLength(1))
+    act(() => listeners[0].error(new Error('unavailable')))
+    await waitFor(() => expect(result.current.isError).toBe(true))
+
+    act(() => {
+      void client.refetchQueries({ queryKey: ['opsBudget', 'p1', 'inclusions'] })
+    })
+    await waitFor(() => expect(listeners).toHaveLength(2))
+    act(() => listeners[1].next({ docs: [inclusionDoc('r1__0', 'c1')] }))
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toHaveLength(1)
+  })
+
+  it('keeps optimistic adds working on the realtime cache key', async () => {
+    vi.mocked(setDoc).mockResolvedValue(undefined)
+    const { client, wrapper } = setup()
+    const { result } = renderHook(
+      () => ({ inclusions: useOpsBudgetInclusions('p1'), add: useAddInclusion() }),
+      { wrapper }
+    )
+    await waitFor(() => expect(listeners).toHaveLength(1))
+    act(() => listeners[0].next({ docs: [] }))
+    await waitFor(() => expect(result.current.inclusions.isSuccess).toBe(true))
+
+    await act(async () => {
+      await result.current.add.mutateAsync({
+        projectId: 'p1',
+        categoryId: 'c1',
+        requestId: 'r9',
+        itemIndex: 2,
+        snapshot: {} as never,
+        addedBy: { uid: 'u', name: 'n', email: 'e' }
+      })
+    })
+
+    expect(client.getQueryData(queryKeys.opsBudget.inclusions('p1'))).toEqual([
+      expect.objectContaining({ id: 'r9__2', categoryId: 'c1' })
+    ])
+    await waitFor(() => expect(result.current.inclusions.data?.map((i) => i.id)).toEqual(['r9__2']))
   })
 })

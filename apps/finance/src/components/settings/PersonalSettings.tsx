@@ -1,70 +1,97 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { FormEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
+import { Button, SegmentedControl, TextField, useToast } from 'trust-ui-react'
 import { queryKeys } from '../../hooks/queries/queryKeys'
-import { formatPhone, formatBankAccount, fileToBase64, validateBankBookFile } from '../../lib/utils'
-import { TextField, Button, useToast } from 'trust-ui-react'
+import { formatPhone, formatBankAccount } from '../../lib/utils'
 import BankSelect from '../BankSelect'
 import { useAuth } from '../../contexts/AuthContext'
-import { Committee } from '../../types'
+import { AppUser, Committee } from '../../types'
 import SignaturePad, { SignaturePadRef } from '../SignaturePad'
-import BankBookPreview from '../BankBookPreview'
 import CommitteeSelect from '../CommitteeSelect'
-import { useUploadBankBook } from '../../hooks/queries/useCloudFunctions'
+import BankBookSection from './BankBookSection'
+import UnsavedChangesGuard from './UnsavedChangesGuard'
 
-export default function PersonalSettings() {
+type Language = 'ko' | 'en'
+
+function LanguageSwitch() {
   const { t, i18n } = useTranslation()
-  const { toast } = useToast()
-  const { appUser, updateAppUser } = useAuth()
-  const [displayName, setDisplayName] = useState(appUser?.displayName || '')
-  const [phone, setPhone] = useState(appUser?.phone || '')
-  const [bankName, setBankName] = useState(appUser?.bankName || '')
-  const [bankAccount, setBankAccount] = useState(appUser?.bankAccount || '')
-  const [defaultCommittee, setDefaultCommittee] = useState<Committee>(
-    appUser?.defaultCommittee || 'operations'
+  const language: Language = i18n.language.startsWith('en') ? 'en' : 'ko'
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-sm font-medium text-finance-text">{t('settings.language')}</span>
+      <SegmentedControl<Language>
+        aria-label={t('settings.language')}
+        value={language}
+        onChange={(lng) => i18n.changeLanguage(lng)}
+        options={[
+          { value: 'ko', label: '한국어' },
+          { value: 'en', label: 'English' }
+        ]}
+      />
+    </div>
   )
-  const [signature, setSignature] = useState(appUser?.signature || '')
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const [bankBookFile, setBankBookFile] = useState<File | null>(null)
-  const [uploadingBankBook, setUploadingBankBook] = useState(false)
-  const [bankBookError, setBankBookError] = useState<string | null>(null)
-  const signaturePadRef = useRef<SignaturePadRef>(null)
-  const hasBankBook = !!(appUser?.bankBookUrl || appUser?.bankBookDriveUrl)
-  const [signatureCleared, setSignatureCleared] = useState(false)
+}
 
-  const handleResetSignature = useCallback(() => {
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <h3 className="border-b border-finance-border-soft pb-2 text-sm font-semibold text-finance-text">
+      {children}
+    </h3>
+  )
+}
+
+export default function PersonalSettings({ appUser }: { appUser: AppUser }) {
+  const { t } = useTranslation()
+  const { toast } = useToast()
+  const { updateAppUser } = useAuth()
+  const queryClient = useQueryClient()
+  const [displayName, setDisplayName] = useState(appUser.displayName || '')
+  const [displayNameError, setDisplayNameError] = useState<string | null>(null)
+  const [phone, setPhone] = useState(appUser.phone || '')
+  const [bankName, setBankName] = useState(appUser.bankName || '')
+  const [bankAccount, setBankAccount] = useState(appUser.bankAccount || '')
+  const [defaultCommittee, setDefaultCommittee] = useState<Committee>(
+    appUser.defaultCommittee || 'operations'
+  )
+  const [signature, setSignature] = useState(appUser.signature || '')
+  const [signatureCleared, setSignatureCleared] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [bankBookPending, setBankBookPending] = useState(false)
+  const signaturePadRef = useRef<SignaturePadRef>(null)
+
+  const profileDirty =
+    displayName !== (appUser.displayName || '') ||
+    phone !== (appUser.phone || '') ||
+    bankName !== (appUser.bankName || '') ||
+    bankAccount !== (appUser.bankAccount || '') ||
+    defaultCommittee !== (appUser.defaultCommittee || 'operations') ||
+    signature !== (appUser.signature || '')
+
+  const handleBankChange = (name: string) => {
+    setBankName(name)
+    if (name && bankAccount) setBankAccount(formatBankAccount(bankAccount, name))
+  }
+
+  const handleResetSignature = () => {
     signaturePadRef.current?.clear()
     setSignature('')
     setSignatureCleared(true)
-  }, [])
+  }
 
-  // Re-format account number when bank changes
-  const bankNameMounted = useRef(false)
-  useEffect(() => {
-    if (!bankNameMounted.current) {
-      bankNameMounted.current = true
-      return
-    }
-    if (bankName && bankAccount) setBankAccount(formatBankAccount(bankAccount, bankName))
-  }, [bankName]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const queryClient = useQueryClient()
-  const uploadBankBook = useUploadBankBook()
-
-  const handleSave = async () => {
+  const handleSave = async (e: FormEvent) => {
+    e.preventDefault()
     if (!displayName.trim()) {
-      toast({ variant: 'danger', message: t('validation.displayNameRequired') })
+      setDisplayNameError(t('validation.displayNameRequired'))
       return
     }
-    // Only save signature if user actually drew something; respect explicit clear
+    // Keep the stored signature unless the user drew a new one or explicitly cleared it.
     const effectiveSignature = signatureCleared
       ? ''
       : signaturePadRef.current?.hasDrawn()
         ? signature
-        : appUser?.signature || ''
+        : appUser.signature || ''
     setSaving(true)
-    setSaved(false)
     try {
       await updateAppUser({
         displayName: displayName.trim(),
@@ -75,8 +102,11 @@ export default function PersonalSettings() {
         signature: effectiveSignature
       })
       queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2000)
+      setDisplayName((v) => v.trim())
+      setPhone((v) => v.trim())
+      setBankAccount((v) => v.trim())
+      setSignatureCleared(false)
+      toast({ variant: 'success', message: t('common.saved') })
     } catch {
       toast({ variant: 'danger', message: t('settings.saveFailed') })
     } finally {
@@ -84,191 +114,89 @@ export default function PersonalSettings() {
     }
   }
 
-  const handleUploadBankBook = async () => {
-    if (!bankBookFile) return
-    setUploadingBankBook(true)
-    try {
-      const data = await fileToBase64(bankBookFile)
-      const { storagePath, url } = await uploadBankBook.mutateAsync({
-        file: { name: bankBookFile.name, data }
-      })
-      await updateAppUser({ bankBookImage: '', bankBookPath: storagePath, bankBookUrl: url })
-      queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
-      setBankBookFile(null)
-      toast({ variant: 'success', message: t('settings.bankBookUploadSuccess') })
-    } catch {
-      toast({ variant: 'danger', message: t('settings.bankBookUploadFailed') })
-    } finally {
-      setUploadingBankBook(false)
-    }
-  }
-
   return (
-    <>
-      <div className="mb-6 p-4 border border-finance-border rounded-lg">
-        <label className="block text-sm font-medium text-finance-primary mb-2">
-          {i18n.language.startsWith('ko') ? '언어' : 'Language'}
-        </label>
-        <div className="flex gap-2">
-          <Button
-            variant={i18n.language.startsWith('ko') ? 'primary' : 'secondary'}
-            size="sm"
-            className={
-              i18n.language.startsWith('ko') ? 'finance-primary-button' : 'finance-secondary-button'
-            }
-            onClick={() => i18n.changeLanguage('ko')}
-          >
-            한국어
-          </Button>
-          <Button
-            variant={i18n.language.startsWith('en') ? 'primary' : 'secondary'}
-            size="sm"
-            className={
-              i18n.language.startsWith('en') ? 'finance-primary-button' : 'finance-secondary-button'
-            }
-            onClick={() => i18n.changeLanguage('en')}
-          >
-            English
-          </Button>
+    <form onSubmit={handleSave} noValidate className="space-y-6">
+      <UnsavedChangesGuard when={(profileDirty || bankBookPending) && !saving} />
+
+      <LanguageSwitch />
+
+      <section className="space-y-4">
+        <SectionTitle>{t('settings.profileSection')}</SectionTitle>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField
+            label={t('field.googleName')}
+            value={appUser.name || ''}
+            readOnly
+            variant="filled"
+            fullWidth
+          />
+          <TextField
+            label={t('field.email')}
+            value={appUser.email || ''}
+            readOnly
+            variant="filled"
+            fullWidth
+          />
         </div>
-      </div>
-      <div className="mb-4">
-        <TextField label={t('field.googleName')} value={appUser?.name || ''} disabled fullWidth />
-      </div>
-      <div className="mb-4">
-        <TextField label={t('field.email')} value={appUser?.email || ''} disabled fullWidth />
-      </div>
-      <div className="mb-4">
         <TextField
           label={t('field.displayName')}
           required
+          autoComplete="name"
           value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
+          onChange={(e) => {
+            setDisplayName(e.target.value)
+            setDisplayNameError(null)
+          }}
+          error={!!displayNameError}
+          errorMessage={displayNameError ?? undefined}
           helperText={t('settings.displayNameHint')}
           fullWidth
         />
-      </div>
-      <div className="mb-4">
         <TextField
           label={t('field.phone')}
           type="tel"
+          inputMode="tel"
+          autoComplete="tel"
           value={phone}
           onChange={(e) => setPhone(formatPhone(e.target.value))}
           placeholder="010-0000-0000"
           fullWidth
         />
-      </div>
-      <div className="mb-4">
-        <BankSelect value={bankName} onChange={setBankName} label={t('field.bank')} />
-      </div>
-      <div className="mb-4">
-        <TextField
-          label={t('field.bankAccount')}
-          value={bankAccount}
-          onChange={(e) => setBankAccount(formatBankAccount(e.target.value, bankName))}
-          placeholder={t('field.bankAccount')}
-          fullWidth
-        />
-      </div>
-      <div className="mb-4 p-4 border border-finance-border rounded-lg">
-        <label className="block text-sm font-medium text-finance-primary mb-2">
-          {t('field.bankBook')} <span className="text-red-500">*</span>
-        </label>
-        {hasBankBook && (
-          <div className="mb-3">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-xs bg-finance-success-bg text-finance-accent px-2 py-0.5 rounded">
-                {t('settings.bankBookUploaded')}
-              </span>
-              <a
-                href={appUser?.bankBookUrl || appUser?.bankBookDriveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-finance-primary hover:underline"
-              >
-                {t('settings.bankBookViewDrive')}
-              </a>
-            </div>
-            {(appUser?.bankBookUrl || appUser?.bankBookDriveUrl) && (
-              <BankBookPreview
-                url={(appUser.bankBookUrl || appUser.bankBookDriveUrl)!}
-                alt={t('field.bankBook')}
-                className="border border-finance-border rounded"
-              />
-            )}
-          </div>
-        )}
         <div>
-          <input
-            type="file"
-            accept=".png,.jpg,.jpeg,.pdf"
-            onChange={(e) => {
-              const f = e.target.files?.[0] || null
-              if (f) {
-                const err = validateBankBookFile(f)
-                if (err) {
-                  setBankBookError(err)
-                  setBankBookFile(null)
-                  e.target.value = ''
-                  return
-                }
-              }
-              setBankBookError(null)
-              setBankBookFile(f)
-            }}
-            className="text-sm text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-medium file:bg-finance-primary-surface file:text-finance-primary hover:file:bg-finance-primary-surface"
+          <CommitteeSelect
+            value={defaultCommittee}
+            onChange={setDefaultCommittee}
+            name="default-committee"
+            label={t('field.defaultCommittee')}
           />
-          {bankBookError && <p className="text-xs text-red-600 mt-1">{bankBookError}</p>}
-          {bankBookFile && (
-            <Button
-              variant="primary"
-              size="sm"
-              className="finance-primary-button mt-2"
-              onClick={handleUploadBankBook}
-              disabled={uploadingBankBook}
-              loading={uploadingBankBook}
-            >
-              {uploadingBankBook ? t('settings.bankBookUploading') : t('settings.bankBookUpload')}
-            </Button>
-          )}
+          <p className="mt-1 text-xs text-finance-muted">{t('settings.committeeHint')}</p>
         </div>
-        <p className="text-xs text-gray-400 mt-2">
-          {hasBankBook ? t('settings.bankBookReplaceHint') : t('settings.bankBookRequiredHint')}
-        </p>
-      </div>
-      <div className="mb-4">
-        <CommitteeSelect
-          value={defaultCommittee}
-          onChange={setDefaultCommittee}
-          name="default-committee"
-          label={t('field.defaultCommittee')}
-        />
-        <p className="text-xs text-gray-400 mt-1">{t('settings.committeeHint')}</p>
-      </div>
-      <div className="mb-6">
-        <div className="flex items-center gap-1.5 mb-1">
-          <label className="text-sm font-medium text-finance-primary">{t('field.signature')}</label>
+      </section>
+
+      <section className="space-y-4">
+        <SectionTitle>{t('settings.paymentSection')}</SectionTitle>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <BankSelect value={bankName} onChange={handleBankChange} label={t('field.bank')} />
+          <TextField
+            label={t('field.bankAccount')}
+            inputMode="numeric"
+            autoComplete="off"
+            value={bankAccount}
+            onChange={(e) => setBankAccount(formatBankAccount(e.target.value, bankName))}
+            placeholder={t('field.bankAccount')}
+            fullWidth
+          />
+        </div>
+        <BankBookSection onPendingChange={setBankBookPending} />
+      </section>
+
+      <section className="space-y-2">
+        <div className="flex items-center justify-between border-b border-finance-border-soft pb-2">
+          <h3 className="text-sm font-semibold text-finance-text">{t('field.signature')}</h3>
           {signature && (
-            <button
-              type="button"
-              onClick={handleResetSignature}
-              className="text-red-500 hover:text-red-700"
-              title={t('common.delete')}
-            >
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                />
-              </svg>
-            </button>
+            <Button type="button" variant="ghost" size="sm" onClick={handleResetSignature}>
+              {t('common.clear')}
+            </Button>
           )}
         </div>
         <SignaturePad
@@ -279,20 +207,23 @@ export default function PersonalSettings() {
             if (dataUrl) setSignatureCleared(false)
           }}
         />
-        <p className="text-xs text-gray-400 mt-1">{t('settings.signatureHint')}</p>
-      </div>
-      <div className="flex items-center gap-3">
+        <p className="text-xs text-finance-muted">{t('settings.signatureHint')}</p>
+      </section>
+
+      <div className="flex items-center justify-end gap-3 border-t border-finance-border-soft pt-4">
+        {profileDirty && (
+          <span className="text-xs text-finance-warning">{t('settings.unsavedBadge')}</span>
+        )}
         <Button
+          type="submit"
           variant="primary"
-          className="finance-primary-button"
-          onClick={handleSave}
-          disabled={saving}
+          shape="pill"
+          disabled={!profileDirty}
           loading={saving}
         >
-          {saving ? t('common.saving') : t('common.save')}
+          {t('common.save')}
         </Button>
-        {saved && <span className="finance-success-text text-sm">{t('common.saved')}</span>}
       </div>
-    </>
+    </form>
   )
 }

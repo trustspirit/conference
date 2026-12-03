@@ -2,14 +2,23 @@ import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useToast, Button, Checkbox } from 'trust-ui-react'
-import { httpsCallable } from 'firebase/functions'
-import { functions } from '@conference/firebase'
 import { useProject } from '../contexts/ProjectContext'
 import { useInfiniteRequests } from '../hooks/queries/useRequests'
 import { Committee, Receipt } from '../types'
 import Layout from '../components/Layout'
 import { DownloadIcon } from '../components/Icons'
-import Spinner from '../components/Spinner'
+import { TableSkeleton } from '../components/skeletons'
+import CommitteeFilter, {
+  type CommitteeFilterValue
+} from '../components/settlement/CommitteeFilter'
+import {
+  RECEIPT_DOWNLOAD_CONCURRENCY,
+  base64ToBytes,
+  createReceiptDownloadFn,
+  downloadStoredFile,
+  mapWithConcurrency,
+  type ReceiptDownloadFn
+} from '../lib/receiptDownload'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
@@ -28,12 +37,76 @@ function isPdf(fileName: string) {
   return fileName.toLowerCase().endsWith('.pdf')
 }
 
+const fileExtension = (fileName: string) => fileName.split('.').pop() || 'jpg'
+
+async function downloadReceiptBytes(
+  downloadFn: ReceiptDownloadFn,
+  receipt: Receipt
+): Promise<{ bytes: Uint8Array; ext: string } | null> {
+  const ext = fileExtension(receipt.fileName)
+  try {
+    if (receipt.storagePath) {
+      const file = await downloadStoredFile(downloadFn, receipt.storagePath)
+      return { bytes: base64ToBytes(file.data), ext }
+    }
+    const url = receipt.url || receipt.driveUrl
+    if (!url) return null
+    const response = await fetch(url, { mode: 'cors' })
+    if (!response.ok) return null
+    const blob = await response.blob()
+    if (blob.size === 0) return null
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), ext }
+  } catch (err) {
+    console.warn('Download error:', receipt.fileName, err)
+    return null
+  }
+}
+
+function saveBlob(blob: Blob, fileName: string) {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = fileName
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
+
+function ReceiptThumb({ row, size }: { row: ReceiptRow; size: 'sm' | 'md' }) {
+  const imgUrl = row.receipt.url || row.receipt.driveUrl
+  const box = `${size === 'sm' ? 'h-10 w-10' : 'h-12 w-12'} shrink-0 rounded border border-finance-border`
+  if (!imgUrl) return <div className={`${box} bg-finance-surface`} aria-hidden="true" />
+  if (isPdf(row.receipt.fileName)) {
+    return (
+      <object
+        data={imgUrl}
+        type="application/pdf"
+        className={`${box} pointer-events-none bg-white`}
+      >
+        <PdfIcon className={box} />
+      </object>
+    )
+  }
+  return (
+    <img
+      src={imgUrl}
+      alt={row.receipt.fileName}
+      loading="lazy"
+      className={`${box} bg-finance-surface object-cover`}
+    />
+  )
+}
+
 function PdfIcon({ className }: { className?: string }) {
   return (
     <div
       className={`flex flex-col items-center justify-center bg-finance-surface text-finance-placeholder ${className}`}
     >
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg
+        className="h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -57,7 +130,7 @@ export default function ReceiptsPage() {
     isFetchingNextPage,
     fetchNextPage
   } = useInfiniteRequests(currentProject?.id)
-  const [committeeFilter, setCommitteeFilter] = useState<Committee | 'all'>('all')
+  const [committeeFilter, setCommitteeFilter] = useState<CommitteeFilterValue>('all')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [downloading, setDownloading] = useState(false)
 
@@ -104,47 +177,9 @@ export default function ReceiptsPage() {
     })
   }
 
-  // Reset selection when filter changes
-  const handleFilterChange = (f: Committee | 'all') => {
+  const handleFilterChange = (f: CommitteeFilterValue) => {
     setCommitteeFilter(f)
     setSelected(new Set())
-  }
-
-  const downloadFn = httpsCallable<
-    { storagePath: string },
-    { data: string; contentType: string; fileName: string }
-  >(functions, 'downloadFileV2')
-
-  const downloadOneFile = async (
-    row: ReceiptRow
-  ): Promise<{ bytes: Uint8Array; ext: string } | null> => {
-    try {
-      if (row.receipt.storagePath) {
-        const result = await downloadFn({
-          storagePath: row.receipt.storagePath
-        })
-        const binary = atob(result.data.data)
-        const bytes = new Uint8Array(binary.length)
-        for (let j = 0; j < binary.length; j++) bytes[j] = binary.charCodeAt(j)
-        return { bytes, ext: row.receipt.fileName.split('.').pop() || 'jpg' }
-      } else {
-        const url = row.receipt.url || row.receipt.driveUrl
-        if (!url) return null
-        const response = await fetch(url, { mode: 'cors' })
-        if (!response.ok) return null
-        const blob = await response.blob()
-        if (blob.size === 0) return null
-        const reader = new FileReader()
-        const bytes = await new Promise<Uint8Array>((resolve) => {
-          reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer))
-          reader.readAsArrayBuffer(blob)
-        })
-        return { bytes, ext: row.receipt.fileName.split('.').pop() || 'jpg' }
-      }
-    } catch (err) {
-      console.warn('Download error:', row.receipt.fileName, err)
-      return null
-    }
   }
 
   const handleDownload = async () => {
@@ -153,38 +188,35 @@ export default function ReceiptsPage() {
 
     try {
       const selectedRows = filtered.filter((row) => selected.has(getRowKey(row)))
+      const downloadFn = createReceiptDownloadFn()
 
-      // Single file: download directly
       if (selectedRows.length === 1) {
         const row = selectedRows[0]
-        const file = await downloadOneFile(row)
+        const file = await downloadReceiptBytes(downloadFn, row.receipt)
         if (!file) {
           toast({ variant: 'danger', message: t('receipts.downloadFailed') })
           return
         }
-        const blob = new Blob([file.bytes as unknown as BlobPart])
-        const link = document.createElement('a')
-        link.href = URL.createObjectURL(blob)
-        link.download = `${row.requestDate}_${row.payee}.${file.ext}`
-        link.click()
-        URL.revokeObjectURL(link.href)
+        saveBlob(
+          new Blob([file.bytes as unknown as BlobPart]),
+          `${row.requestDate}_${row.payee}.${file.ext}`
+        )
         return
       }
 
-      // Multiple files: ZIP
+      const files = await mapWithConcurrency(selectedRows, RECEIPT_DOWNLOAD_CONCURRENCY, (row) =>
+        downloadReceiptBytes(downloadFn, row.receipt)
+      )
       const zip = new JSZip()
       let failCount = 0
-      await Promise.all(
-        selectedRows.map(async (row, i) => {
-          const file = await downloadOneFile(row)
-          if (!file) {
-            failCount++
-            return
-          }
-          const name = `${row.requestDate}_${row.payee}_${i + 1}.${file.ext}`
-          zip.file(name, file.bytes)
-        })
-      )
+      files.forEach((file, i) => {
+        if (!file) {
+          failCount++
+          return
+        }
+        const row = selectedRows[i]
+        zip.file(`${row.requestDate}_${row.payee}_${i + 1}.${file.ext}`, file.bytes)
+      })
 
       if (failCount > 0) {
         toast({
@@ -198,12 +230,8 @@ export default function ReceiptsPage() {
       if (Object.keys(zip.files).length === 0) return
 
       const content = await zip.generateAsync({ type: 'blob' })
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(content)
       const label = committeeFilter === 'all' ? 'all' : t(`committee.${committeeFilter}Short`)
-      link.download = `receipts_${label}_${new Date().toISOString().slice(0, 10)}.zip`
-      link.click()
-      URL.revokeObjectURL(link.href)
+      saveBlob(content, `receipts_${label}_${new Date().toISOString().slice(0, 10)}.zip`)
     } catch (err) {
       console.error('Download failed:', err)
       toast({ variant: 'danger', message: t('receipts.downloadFailed') })
@@ -216,50 +244,32 @@ export default function ReceiptsPage() {
     <Layout>
       <PageHeader title={t('receipts.title')} />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        {(['all', 'operations', 'preparation'] as const).map((f) => (
-          <button
-            key={f}
-            onClick={() => handleFilterChange(f)}
-            className={`px-3 py-1 rounded text-sm font-semibold border transition-colors ${
-              committeeFilter === f
-                ? 'finance-tab-active'
-                : 'bg-white text-finance-muted border-finance-border hover:text-finance-primary hover:bg-finance-primary-subtle'
-            }`}
-          >
-            {f === 'all' ? t('status.all') : t(`committee.${f}Short`)}
-          </button>
-        ))}
-
-        {someSelected && (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={handleDownload}
-            disabled={downloading}
-            className="flex w-full items-center justify-center gap-1.5 sm:ml-auto sm:w-auto"
-          >
-            <DownloadIcon className="w-4 h-4" />
-            {downloading
-              ? t('receipts.downloading')
-              : selected.size === 1
-                ? t('receipts.download')
-                : t('receipts.downloadZip', { count: selected.size })}
-          </Button>
-        )}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <CommitteeFilter value={committeeFilter} onChange={handleFilterChange} />
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={handleDownload}
+          disabled={!someSelected}
+          loading={downloading}
+          startIcon={<DownloadIcon className="h-4 w-4" />}
+        >
+          {selected.size > 1
+            ? t('receipts.downloadZip', { count: selected.size })
+            : t('receipts.download')}
+        </Button>
       </div>
 
-      <p className="text-xs text-finance-muted mb-4">
+      <p className="mb-4 text-xs text-finance-muted">
         {t('receipts.totalCount', { count: filtered.length })}
       </p>
 
       {loading ? (
-        <Spinner />
+        <TableSkeleton rows={8} columns={5} />
       ) : filtered.length === 0 ? (
         <EmptyState title={t('receipts.noReceipts')} />
       ) : (
         <>
-          {/* Desktop table view */}
           <div className="hidden sm:block">
             <FinanceTable>
               <FinanceTable.Head>
@@ -284,39 +294,23 @@ export default function ReceiptsPage() {
                         <Checkbox checked={selected.has(key)} onChange={() => toggleOne(key)} />
                       </FinanceTable.Td>
                       <FinanceTable.Td>
-                        <div className="flex items-center gap-3">
-                          {imgUrl && (
-                            <a href={imgUrl} target="_blank" rel="noopener noreferrer">
-                              {isPdf(row.receipt.fileName) ? (
-                                <object
-                                  data={imgUrl}
-                                  type="application/pdf"
-                                  className="w-10 h-10 rounded border border-finance-border bg-white pointer-events-none"
-                                >
-                                  <PdfIcon className="w-10 h-10 rounded border border-finance-border" />
-                                </object>
-                              ) : (
-                                <img
-                                  src={imgUrl}
-                                  alt={row.receipt.fileName}
-                                  className="w-10 h-10 object-cover rounded border border-finance-border bg-finance-surface"
-                                />
-                              )}
-                            </a>
-                          )}
+                        <div className="flex min-w-0 items-center gap-3">
                           <a
                             href={imgUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-finance-primary hover:underline text-xs truncate max-w-[200px]"
+                            className="flex min-w-0 items-center gap-3 text-xs text-finance-primary hover:underline"
                           >
-                            {row.receipt.fileName}
+                            <ReceiptThumb row={row} size="sm" />
+                            <span className="max-w-[240px] truncate">{row.receipt.fileName}</span>
                           </a>
                         </div>
                       </FinanceTable.Td>
-                      <FinanceTable.Td className="text-gray-700">{row.payee}</FinanceTable.Td>
-                      <FinanceTable.Td className="text-gray-500">{row.requestDate}</FinanceTable.Td>
-                      <FinanceTable.Td className="text-gray-500">
+                      <FinanceTable.Td className="text-finance-text">{row.payee}</FinanceTable.Td>
+                      <FinanceTable.Td className="tabular-nums text-finance-muted">
+                        {row.requestDate}
+                      </FinanceTable.Td>
+                      <FinanceTable.Td className="text-finance-muted">
                         {t(`committee.${row.committee}Short`)}
                       </FinanceTable.Td>
                       <FinanceTable.Td align="center">
@@ -334,15 +328,15 @@ export default function ReceiptsPage() {
             </FinanceTable>
           </div>
 
-          {/* Mobile card view */}
           <div className="sm:hidden space-y-2">
             {filtered.map((row) => {
               const key = getRowKey(row)
-              const imgUrl = row.receipt.url || row.receipt.driveUrl
               return (
                 <div
                   key={key}
-                  className={`finance-panel rounded-lg p-3 flex items-center gap-3 ${selected.has(key) ? 'ring-2 ring-finance-selected-ring' : ''}`}
+                  className={`finance-panel flex cursor-pointer items-center gap-3 rounded-lg p-3 ${
+                    selected.has(key) ? 'bg-finance-primary-surface' : ''
+                  }`}
                   onClick={() => toggleOne(key)}
                 >
                   <Checkbox
@@ -350,30 +344,15 @@ export default function ReceiptsPage() {
                     onChange={() => toggleOne(key)}
                     onClick={(e) => e.stopPropagation()}
                   />
-                  {imgUrl &&
-                    (isPdf(row.receipt.fileName) ? (
-                      <object
-                        data={imgUrl}
-                        type="application/pdf"
-                        className="w-12 h-12 rounded border border-finance-border bg-white pointer-events-none shrink-0"
-                      >
-                        <PdfIcon className="w-12 h-12 rounded border border-finance-border shrink-0" />
-                      </object>
-                    ) : (
-                      <img
-                        src={imgUrl}
-                        alt={row.receipt.fileName}
-                        className="w-12 h-12 object-cover rounded border border-finance-border bg-finance-surface shrink-0"
-                      />
-                    ))}
+                  <ReceiptThumb row={row} size="md" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-gray-900 truncate">
+                    <p className="truncate text-sm font-medium text-finance-text">
                       {row.receipt.fileName}
                     </p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-finance-body">
                       {row.payee} &middot; {row.requestDate}
                     </p>
-                    <p className="text-xs text-gray-400">
+                    <p className="text-xs text-finance-muted">
                       {t(`committee.${row.committee}Short`)}
                       {' · '}
                       <Link

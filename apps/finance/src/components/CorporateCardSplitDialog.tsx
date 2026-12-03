@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dialog, Button, Checkbox } from 'trust-ui-react'
 import type { RequestItem, Receipt } from '../types'
@@ -26,13 +26,14 @@ export default function CorporateCardSplitDialog({
   const { t } = useTranslation()
   const [itemIndexes, setItemIndexes] = useState<Set<number>>(new Set())
   const [receiptPaths, setReceiptPaths] = useState<Set<string>>(new Set())
-
-  useEffect(() => {
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
     if (open) {
       setItemIndexes(new Set())
       setReceiptPaths(new Set())
     }
-  }, [open])
+  }
 
   const toggleItem = (i: number) =>
     setItemIndexes((prev) => {
@@ -57,20 +58,22 @@ export default function CorporateCardSplitDialog({
   const corporateReceiptCount = receipts.filter((r) => receiptPaths.has(r.storagePath)).length
   const originalReceiptCount = receipts.length - corporateReceiptCount
 
-  // 항목이 있고, 전부 차량 이동비는 아니며, 배정된 영수증이 0개인 쪽이 있으면 막는다.
-  // 신청서 전체에 영수증이 하나도 없다면(옮길 대상 자체가 없으므로) 양쪽 다 면제한다.
+  // A side needs at least one receipt unless it holds only car-transport items. When the
+  // request has no receipts at all there is nothing to move, so both sides are exempt.
   const missingReceipts =
     receipts.length > 0 &&
     ((corporateItems.length > 0 && !isCarOnly(corporateItems) && corporateReceiptCount === 0) ||
       (originalItems.length > 0 && !isCarOnly(originalItems) && originalReceiptCount === 0))
 
-  // 최소 1개는 선택해야 하고, 전부 선택하면 원본이 비게 되므로 둘 다 막는다.
   const selectionValid = itemIndexes.size > 0 && itemIndexes.size < items.length
-  const canConfirm = selectionValid && !missingReceipts && !submitting
+  const canConfirm = selectionValid && !missingReceipts
+  const closeUnlessSubmitting = () => {
+    if (!submitting) onCancel()
+  }
 
   return (
-    <Dialog open={open} onClose={onCancel} size="md">
-      <Dialog.Title onClose={onCancel}>{t('corporateCardSplit.title')}</Dialog.Title>
+    <Dialog open={open} onClose={closeUnlessSubmitting} size="md">
+      <Dialog.Title onClose={closeUnlessSubmitting}>{t('corporateCardSplit.title')}</Dialog.Title>
       <Dialog.Content>
         <p className="mb-3 text-sm text-finance-muted">{t('corporateCardSplit.description')}</p>
 
@@ -178,6 +181,7 @@ export default function CorporateCardSplitDialog({
             )
           }
           disabled={!canConfirm}
+          loading={submitting}
         >
           {t('corporateCardSplit.confirm')}
         </Button>

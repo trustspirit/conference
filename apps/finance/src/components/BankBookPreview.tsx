@@ -18,12 +18,9 @@ function isPdfUrl(url: string): boolean {
 }
 
 function PdfPreview({ url, alt, maxHeight, className }: Omit<Props, 'isPdf'>) {
-  const [blobUrl, setBlobUrl] = useState<string | null>(null)
-  const [error, setError] = useState(false)
+  const [loaded, setLoaded] = useState<{ url: string; blobUrl: string | null } | null>(null)
 
   useEffect(() => {
-    setBlobUrl(null)
-    setError(false)
     const controller = new AbortController()
     let objectUrl: string | null = null
 
@@ -35,10 +32,10 @@ function PdfPreview({ url, alt, maxHeight, className }: Omit<Props, 'isPdf'>) {
       .then((blob) => {
         if (controller.signal.aborted) return
         objectUrl = URL.createObjectURL(blob)
-        setBlobUrl(objectUrl)
+        setLoaded({ url, blobUrl: objectUrl })
       })
       .catch((e) => {
-        if (e.name !== 'AbortError') setError(true)
+        if (e.name !== 'AbortError') setLoaded({ url, blobUrl: null })
       })
 
     return () => {
@@ -46,6 +43,10 @@ function PdfPreview({ url, alt, maxHeight, className }: Omit<Props, 'isPdf'>) {
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [url])
+
+  const current = loaded?.url === url ? loaded : null
+  const error = current !== null && current.blobUrl === null
+  const blobUrl = current?.blobUrl ?? null
 
   if (error) {
     return (

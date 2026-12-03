@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { buildSettlementDocs, type BuildSettlementDocsInput } from './settlementBuilder'
+import {
+  buildSettlementDocs,
+  batchCurrency,
+  itemsForCurrency,
+  type BuildSettlementDocsInput
+} from './settlementBuilder'
 import type { PaymentRequest, RequestItem } from '../types'
 
 const item = (over: Partial<RequestItem> = {}): RequestItem => ({
@@ -114,5 +119,25 @@ describe('buildSettlementDocs', () => {
     const docs = buildSettlementDocs(baseInput({ empty: [], a: [req()] }))
     expect(docs).toHaveLength(1)
     expect(docs[0].batchId).toBe('reg:KRW')
+  })
+})
+
+describe('batchCurrency / itemsForCurrency', () => {
+  it('returns the shared currency of a per-currency batch', () => {
+    expect(batchCurrency([{ currency: 'USD' }, { currency: 'USD' }])).toBe('USD')
+  })
+  it('returns undefined for legacy or mixed batches', () => {
+    expect(batchCurrency([{ currency: undefined }])).toBeUndefined()
+    expect(batchCurrency([{ currency: 'KRW' }, { currency: 'USD' }])).toBeUndefined()
+  })
+  it("keeps only the batch currency's items of a mixed request", () => {
+    const items = [
+      { currency: 'KRW' as const, amount: 1000 },
+      { currency: 'USD' as const, amount: 20 },
+      { amount: 500 }
+    ]
+    expect(itemsForCurrency(items, 'KRW').map((i) => i.amount)).toEqual([1000, 500])
+    expect(itemsForCurrency(items, 'USD').map((i) => i.amount)).toEqual([20])
+    expect(itemsForCurrency(items, undefined)).toHaveLength(3)
   })
 })

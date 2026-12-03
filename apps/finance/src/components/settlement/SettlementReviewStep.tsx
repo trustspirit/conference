@@ -1,5 +1,6 @@
-import { Button } from 'trust-ui-react'
+import { Button, Progress } from 'trust-ui-react'
 import { useTranslation } from 'react-i18next'
+import TextLink from '../TextLink'
 import { PaymentRequest, AppUser } from '../../types'
 import InfoGrid from '../InfoGrid'
 import ItemsTable from '../ItemsTable'
@@ -43,7 +44,6 @@ export default function SettlementReviewStep({
 
   return (
     <>
-      {/* Mobile: collapsible checklist banner */}
       <div className="sm:hidden mb-4 max-w-3xl mx-auto">
         <ReviewChecklist
           items={SETTLEMENT_CHECKLIST}
@@ -54,29 +54,23 @@ export default function SettlementReviewStep({
 
       <div className="flex gap-6 justify-center">
         <div className="flex-1 min-w-0 max-w-3xl">
-          {/* Progress header */}
-          <div className="flex flex-col gap-2 mb-6 sm:flex-row sm:items-center sm:justify-between">
-            <button
-              onClick={onBack}
-              className="text-sm text-finance-muted hover:text-finance-primary"
-            >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <TextLink back onClick={onBack}>
               {t('settlement.backToSelect')}
-            </button>
-            <span className="text-sm font-medium text-finance-muted">
+            </TextLink>
+            <span className="text-sm font-medium tabular-nums text-finance-muted">
               {t('settlement.reviewProgress', { current: reviewIndex + 1, total })}
             </span>
           </div>
 
-          {/* Progress bar */}
-          <div className="w-full bg-finance-muted-surface rounded-full h-1.5 mb-6">
-            <div
-              className="finance-primary-button h-1.5 rounded-full transition-all"
-              style={{ width: `${((reviewIndex + 1) / total) * 100}%` }}
-            />
-          </div>
+          <Progress
+            value={((reviewIndex + 1) / total) * 100}
+            size="sm"
+            aria-label={t('settlement.reviewProgress', { current: reviewIndex + 1, total })}
+            className="mb-6"
+          />
 
-          {/* Request detail card */}
-          <div className="finance-panel rounded-lg p-4 mb-6 sm:p-6">
+          <div className="finance-panel mb-6 rounded-lg p-4 sm:p-6">
             <h3 className="text-lg font-bold text-finance-primary mb-4">{req.payee}</h3>
 
             <InfoGrid
@@ -112,13 +106,12 @@ export default function SettlementReviewStep({
 
             <ReceiptGallery receipts={req.receipts} />
 
-            {/* Bank Book */}
             {bankBookUrl && !req.isCorporateCard && (
               <div className="mb-6">
                 <h3 className="text-sm font-medium text-finance-primary mb-3">
                   {t('field.bankBook')}
                 </h3>
-                <div className="border border-finance-border rounded-lg overflow-hidden inline-block">
+                <div className="inline-block max-w-full overflow-hidden rounded-lg border border-finance-border">
                   <a href={bankBookUrl} target="_blank" rel="noopener noreferrer">
                     <BankBookPreview
                       url={bankBookUrl}
@@ -141,7 +134,6 @@ export default function SettlementReviewStep({
               </div>
             )}
 
-            {/* Meta info */}
             <InfoGrid
               className="border-t border-finance-border pt-4"
               items={[
@@ -165,21 +157,16 @@ export default function SettlementReviewStep({
             />
           </div>
 
-          {/* Action buttons */}
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <button
-              onClick={() => onReject(req.id)}
-              className="finance-danger-button flex-1 px-4 py-2 rounded text-sm font-medium"
-            >
+          <div className="flex items-center justify-between gap-3">
+            <Button variant="danger" size="sm" shape="pill" onClick={() => onReject(req.id)}>
               {t('approval.reject')}
-            </button>
-            <Button variant="primary" size="sm" onClick={onInclude} className="flex-1">
+            </Button>
+            <Button variant="primary" size="sm" shape="pill" onClick={onInclude}>
               {t('settlement.confirmInclude')}
             </Button>
           </div>
         </div>
 
-        {/* Desktop: sticky sidebar checklist */}
         <div className="hidden sm:block shrink-0">
           <ReviewChecklist
             items={SETTLEMENT_CHECKLIST}

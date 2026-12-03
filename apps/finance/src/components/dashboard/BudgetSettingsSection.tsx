@@ -1,14 +1,75 @@
-import { Button, TextField } from 'trust-ui-react'
-import { useState } from 'react'
+import { Button, TextField, useToast } from 'trust-ui-react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { UNIQUE_BUDGET_CODES } from '../../constants/budgetCodes'
 import { useUpdateProject } from '../../hooks/queries/useProjects'
 import { useProjectRole } from '../../hooks/useProjectRole'
 import FinanceTable from '../table/FinanceTable'
+import { krw } from './moneyFormat'
 
 interface BudgetConfig {
   totalBudget: number
   byCode: Record<number, number>
+}
+
+type SettingField = 'budget' | 'docNo' | 'rate'
+
+function SettingPanel({
+  title,
+  editing,
+  canEdit = true,
+  saving,
+  onEdit,
+  onCancel,
+  onSave,
+  children
+}: {
+  title: string
+  editing: boolean
+  canEdit?: boolean
+  saving: boolean
+  onEdit: () => void
+  onCancel: () => void
+  onSave: () => void
+  children: ReactNode
+}) {
+  const { t } = useTranslation()
+  return (
+    <form
+      className="finance-panel mt-6 rounded-lg p-4 first:mt-0 sm:p-6"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (editing) onSave()
+      }}
+      onKeyDown={(e) => {
+        if (editing && e.key === 'Escape') onCancel()
+      }}
+    >
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold text-finance-primary">{title}</h3>
+        {canEdit &&
+          (editing ? (
+            <div className="flex gap-2">
+              <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+                {t('common.cancel')}
+              </Button>
+              <Button type="submit" variant="primary" size="sm" loading={saving}>
+                {t('common.save')}
+              </Button>
+            </div>
+          ) : (
+            <Button type="button" variant="ghost" size="sm" onClick={onEdit}>
+              {t('common.edit')}
+            </Button>
+          ))}
+      </div>
+      {children}
+    </form>
+  )
+}
+
+function parseWholeNumber(raw: string): number {
+  return parseInt(raw) || 0
 }
 
 export default function BudgetSettingsSection({
@@ -17,139 +78,88 @@ export default function BudgetSettingsSection({
   project: { id: string; budgetConfig: BudgetConfig; documentNo: string; usdToKrwRate?: number }
 }) {
   const { t } = useTranslation()
+  const { toast } = useToast()
   const updateProject = useUpdateProject()
-  const projectRole = useProjectRole()
-  const canEditRate = projectRole === 'admin'
+  const canEditRate = useProjectRole() === 'admin'
   const budget = project.budgetConfig ?? { totalBudget: 0, byCode: {} }
   const docNo = project.documentNo ?? ''
   const usdToKrwRate = project.usdToKrwRate ?? 0
 
-  const [editingBudget, setEditingBudget] = useState(false)
+  const [editing, setEditing] = useState<Record<SettingField, boolean>>({
+    budget: false,
+    docNo: false,
+    rate: false
+  })
+  const [saving, setSaving] = useState<SettingField | null>(null)
   const [tempBudget, setTempBudget] = useState<BudgetConfig>(budget)
-  const [savingBudget, setSavingBudget] = useState(false)
-  const [editingDocNo, setEditingDocNo] = useState(false)
   const [tempDocNo, setTempDocNo] = useState(docNo)
-  const [savingDocNo, setSavingDocNo] = useState(false)
-  const [editingRate, setEditingRate] = useState(false)
   const [tempRate, setTempRate] = useState<number>(usdToKrwRate)
-  const [savingRate, setSavingRate] = useState(false)
 
-  const handleSaveBudget = () => {
-    setSavingBudget(true)
+  const setFieldEditing = (field: SettingField, value: boolean) =>
+    setEditing((prev) => ({ ...prev, [field]: value }))
+
+  const save = (field: SettingField, data: Record<string, unknown>) => {
+    setSaving(field)
     updateProject.mutate(
-      { projectId: project.id, data: { budgetConfig: tempBudget } },
+      { projectId: project.id, data },
       {
         onSuccess: () => {
-          setEditingBudget(false)
-          setSavingBudget(false)
+          setFieldEditing(field, false)
+          setSaving(null)
         },
         onError: () => {
-          setSavingBudget(false)
+          setSaving(null)
+          toast({ variant: 'danger', message: t('common.saveError') })
         }
       }
     )
   }
 
-  const handleSaveDocNo = () => {
-    setSavingDocNo(true)
-    updateProject.mutate(
-      { projectId: project.id, data: { documentNo: tempDocNo } },
-      {
-        onSuccess: () => {
-          setEditingDocNo(false)
-          setSavingDocNo(false)
-        },
-        onError: () => {
-          setSavingDocNo(false)
-        }
-      }
-    )
-  }
-
-  const handleSaveRate = () => {
-    const safeRate = Math.max(0, Math.floor(Number(tempRate)) || 0)
-    setSavingRate(true)
-    updateProject.mutate(
-      { projectId: project.id, data: { usdToKrwRate: safeRate } },
-      {
-        onSuccess: () => {
-          setEditingRate(false)
-          setSavingRate(false)
-        },
-        onError: () => {
-          setSavingRate(false)
-        }
-      }
-    )
-  }
+  const shownBudget = editing.budget ? tempBudget : budget
+  const codeTotal = Object.values(shownBudget.byCode).reduce((s, v) => s + (v || 0), 0)
+  const diff = codeTotal - shownBudget.totalBudget
+  const hasTotal = shownBudget.totalBudget > 0
 
   return (
-    <>
-      <div className="finance-panel rounded-lg p-4 sm:p-6">
-        <div className="flex flex-col gap-3 mb-4 sm:flex-row sm:items-center sm:justify-between">
-          <h3 className="text-sm font-semibold text-finance-primary">
-            {t('dashboard.budgetSettings')}
-          </h3>
-          {!editingBudget ? (
-            <button
-              onClick={() => {
-                setTempBudget(budget)
-                setEditingBudget(true)
-              }}
-              className="text-sm text-finance-primary hover:text-finance-primary-hover"
-            >
-              {t('common.edit')}
-            </button>
-          ) : (
-            <div className="flex gap-2">
-              <button
-                onClick={() => setEditingBudget(false)}
-                className="text-sm text-finance-muted hover:text-finance-text"
-              >
-                {t('common.cancel')}
-              </button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleSaveBudget}
-                disabled={savingBudget}
-              >
-                {savingBudget ? t('common.saving') : t('common.save')}
-              </Button>
-            </div>
-          )}
-        </div>
+    <div>
+      <SettingPanel
+        title={t('dashboard.budgetSettings')}
+        editing={editing.budget}
+        saving={saving === 'budget'}
+        onEdit={() => {
+          setTempBudget(budget)
+          setFieldEditing('budget', true)
+        }}
+        onCancel={() => setFieldEditing('budget', false)}
+        onSave={() => save('budget', { budgetConfig: tempBudget })}
+      >
         <div className="mb-4">
-          <label className="block text-sm text-finance-muted mb-1">
-            {t('dashboard.totalBudget')}
-          </label>
-          {editingBudget ? (
+          {editing.budget ? (
             <TextField
               size="sm"
-              fullWidth
               type="number"
+              inputMode="numeric"
+              label={t('dashboard.totalBudget')}
               value={tempBudget.totalBudget || ''}
               onChange={(e) =>
-                setTempBudget({
-                  ...tempBudget,
-                  totalBudget: parseInt(e.target.value) || 0
-                })
+                setTempBudget({ ...tempBudget, totalBudget: parseWholeNumber(e.target.value) })
               }
-              className="sm:w-48"
+              className="w-full sm:w-48"
               placeholder="0"
             />
           ) : (
-            <p className="text-sm font-medium">
-              {'\u20A9'}
-              {budget.totalBudget.toLocaleString('en-US')}
-            </p>
+            <>
+              <p className="mb-1 text-sm text-finance-muted">{t('dashboard.totalBudget')}</p>
+              <p className="text-sm font-medium tabular-nums">{krw(budget.totalBudget)}</p>
+            </>
           )}
         </div>
-        <FinanceTable variant="embedded" minWidthClassName="min-w-[520px]">
+        <FinanceTable variant="embedded">
           <FinanceTable.Head>
             <tr>
-              <FinanceTable.Th size="compact">Code</FinanceTable.Th>
-              <FinanceTable.Th size="compact">{t('field.comments')}</FinanceTable.Th>
+              <FinanceTable.Th size="compact">
+                {t('dashboard.opsBudget.colBudgetCode')}
+              </FinanceTable.Th>
               <FinanceTable.Th size="compact" align="right">
                 {t('dashboard.allocatedBudget')}
               </FinanceTable.Th>
@@ -158,208 +168,138 @@ export default function BudgetSettingsSection({
           <FinanceTable.Body>
             {UNIQUE_BUDGET_CODES.map((code) => (
               <FinanceTable.Row key={code} hover={false}>
-                <FinanceTable.Td size="compact" className="font-mono">
-                  {code}
+                <FinanceTable.Td size="compact">
+                  <span className="font-mono">{code}</span>{' '}
+                  <span className="text-finance-muted">{t(`budgetCode.${code}`)}</span>
                 </FinanceTable.Td>
-                <FinanceTable.Td size="compact" className="text-finance-muted">
-                  {t(`budgetCode.${code}`)}
-                </FinanceTable.Td>
-                <FinanceTable.Td size="compact" align="right">
-                  {editingBudget ? (
+                <FinanceTable.Td size="compact" align="right" className="tabular-nums">
+                  {editing.budget ? (
                     <TextField
                       size="sm"
-                      fullWidth
                       type="number"
+                      inputMode="numeric"
+                      aria-label={`${code} ${t('dashboard.allocatedBudget')}`}
                       value={tempBudget.byCode[code] || ''}
                       onChange={(e) =>
                         setTempBudget({
                           ...tempBudget,
-                          byCode: {
-                            ...tempBudget.byCode,
-                            [code]: parseInt(e.target.value) || 0
-                          }
+                          byCode: { ...tempBudget.byCode, [code]: parseWholeNumber(e.target.value) }
                         })
                       }
-                      className="sm:w-36 text-right"
+                      className="ml-auto w-32 text-right sm:w-36"
                       placeholder="0"
                     />
+                  ) : budget.byCode[code] ? (
+                    krw(budget.byCode[code])
                   ) : (
-                    <span>
-                      {budget.byCode[code]
-                        ? `\u20A9${budget.byCode[code].toLocaleString('en-US')}`
-                        : '-'}
-                    </span>
+                    '-'
                   )}
                 </FinanceTable.Td>
               </FinanceTable.Row>
             ))}
           </FinanceTable.Body>
-          {(() => {
-            const cb = editingBudget ? tempBudget : budget
-            const codeTotal = Object.values(cb.byCode).reduce((s, v) => s + (v || 0), 0)
-            const diff = codeTotal - cb.totalBudget
-            const hasTotal = cb.totalBudget > 0
-            return (
-              <FinanceTable.Footer>
-                <tr>
-                  <FinanceTable.Td size="compact" colSpan={2} align="right" className="font-medium">
-                    {t('dashboard.codeTotal')}
-                  </FinanceTable.Td>
-                  <FinanceTable.Td size="compact" align="right" className="font-bold">
-                    {'\u20A9'}
-                    {codeTotal.toLocaleString('en-US')}
-                  </FinanceTable.Td>
-                </tr>
-                {hasTotal && diff !== 0 && (
-                  <tr>
-                    <FinanceTable.Td
-                      size="compact"
-                      colSpan={2}
-                      align="right"
-                      className="font-medium"
-                    >
-                      {t('dashboard.difference')}
-                    </FinanceTable.Td>
-                    <FinanceTable.Td
-                      size="compact"
-                      align="right"
-                      className={`font-bold ${diff > 0 ? 'text-finance-danger' : 'text-finance-accent'}`}
-                    >
-                      {diff > 0 ? '+' : ''}
-                      {`\u20A9${diff.toLocaleString('en-US')}`}
-                    </FinanceTable.Td>
-                  </tr>
-                )}
-                {hasTotal && diff === 0 && (
-                  <tr>
-                    <FinanceTable.Td
-                      size="compact"
-                      colSpan={2}
-                      align="right"
-                      className="font-medium"
-                    >
-                      {t('dashboard.difference')}
-                    </FinanceTable.Td>
-                    <FinanceTable.Td
-                      size="compact"
-                      align="right"
-                      className="font-bold text-finance-accent"
-                    >
-                      {'\u20A9'}0
-                    </FinanceTable.Td>
-                  </tr>
-                )}
-              </FinanceTable.Footer>
-            )
-          })()}
+          <FinanceTable.Footer>
+            <tr>
+              <FinanceTable.Td size="compact" align="right" className="font-medium">
+                {t('dashboard.codeTotal')}
+              </FinanceTable.Td>
+              <FinanceTable.Td size="compact" align="right" className="font-bold tabular-nums">
+                {krw(codeTotal)}
+              </FinanceTable.Td>
+            </tr>
+            {hasTotal && (
+              <tr>
+                <FinanceTable.Td size="compact" align="right" className="font-medium">
+                  {t('dashboard.difference')}
+                </FinanceTable.Td>
+                <FinanceTable.Td
+                  size="compact"
+                  align="right"
+                  className={`font-bold tabular-nums ${diff > 0 ? 'text-finance-danger' : 'text-finance-accent'}`}
+                >
+                  {diff > 0 ? '+' : ''}
+                  {krw(diff)}
+                </FinanceTable.Td>
+              </tr>
+            )}
+          </FinanceTable.Footer>
         </FinanceTable>
-      </div>
-      <div className="finance-panel rounded-lg p-4 mt-6 sm:p-6">
-        <div className="flex flex-col gap-3 mb-4 sm:flex-row sm:items-center sm:justify-between">
-          <h3 className="text-sm font-semibold text-finance-primary">
-            {t('dashboard.documentNoSettings')}
-          </h3>
-          {!editingDocNo ? (
-            <button
-              onClick={() => {
-                setTempDocNo(docNo)
-                setEditingDocNo(true)
-              }}
-              className="text-sm text-finance-primary hover:text-finance-primary-hover"
-            >
-              {t('common.edit')}
-            </button>
-          ) : (
-            <div className="flex gap-2">
-              <button
-                onClick={() => setEditingDocNo(false)}
-                className="text-sm text-finance-muted hover:text-finance-text"
-              >
-                {t('common.cancel')}
-              </button>
-              <Button variant="primary" size="sm" onClick={handleSaveDocNo} disabled={savingDocNo}>
-                {savingDocNo ? t('common.saving') : t('common.save')}
-              </Button>
-            </div>
-          )}
-        </div>
-        <div>
-          <label className="block text-sm text-finance-muted mb-1">
-            {t('dashboard.documentNo')}
-          </label>
-          {editingDocNo ? (
+      </SettingPanel>
+
+      <SettingPanel
+        title={t('dashboard.documentNoSettings')}
+        editing={editing.docNo}
+        saving={saving === 'docNo'}
+        onEdit={() => {
+          setTempDocNo(docNo)
+          setFieldEditing('docNo', true)
+        }}
+        onCancel={() => setFieldEditing('docNo', false)}
+        onSave={() => save('docNo', { documentNo: tempDocNo })}
+      >
+        {editing.docNo ? (
+          <TextField
+            size="sm"
+            fullWidth
+            autoFocus
+            label={t('dashboard.documentNo')}
+            value={tempDocNo}
+            onChange={(e) => setTempDocNo(e.target.value)}
+            className="font-mono"
+            placeholder="KOR01-6762808-5xxx-KYSA2025KOR"
+            autoComplete="off"
+          />
+        ) : (
+          <>
+            <p className="mb-1 text-sm text-finance-muted">{t('dashboard.documentNo')}</p>
+            <p className="break-all font-mono text-sm font-medium">
+              {docNo || t('dashboard.notSet')}
+            </p>
+          </>
+        )}
+        <p className="mt-1 text-xs text-finance-muted">{t('dashboard.documentNoHint')}</p>
+      </SettingPanel>
+
+      <SettingPanel
+        title={t('dashboard.opsBudget.usdRateLabel')}
+        editing={editing.rate}
+        canEdit={canEditRate}
+        saving={saving === 'rate'}
+        onEdit={() => {
+          setTempRate(usdToKrwRate)
+          setFieldEditing('rate', true)
+        }}
+        onCancel={() => setFieldEditing('rate', false)}
+        onSave={() =>
+          save('rate', { usdToKrwRate: Math.max(0, Math.floor(Number(tempRate)) || 0) })
+        }
+      >
+        <p className="text-sm font-medium text-finance-text">
+          {usdToKrwRate > 0
+            ? `1 USD = ${krw(usdToKrwRate)}`
+            : t('dashboard.opsBudget.usdRateNotSet')}
+        </p>
+        {canEditRate && editing.rate && (
+          <div className="mt-2 flex items-center gap-2">
+            <span className="text-sm text-finance-muted">1 USD =</span>
             <TextField
               size="sm"
-              fullWidth
-              value={tempDocNo}
-              onChange={(e) => setTempDocNo(e.target.value)}
-              className="font-mono"
-              placeholder="KOR01-6762808-5xxx-KYSA2025KOR"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              step="1"
+              aria-label={t('dashboard.opsBudget.usdRateLabel')}
+              value={tempRate || ''}
+              onChange={(e) => setTempRate(Number(e.target.value) || 0)}
+              autoFocus
+              className="w-36"
+              placeholder="0"
             />
-          ) : (
-            <p className="text-sm font-mono font-medium">{docNo || t('dashboard.notSet')}</p>
-          )}
-          <p className="text-xs text-finance-muted mt-1">{t('dashboard.documentNoHint')}</p>
-        </div>
-      </div>
-      <div className="finance-panel rounded-lg p-4 mt-6 sm:p-6">
-        <div className="flex flex-col gap-3 mb-4 sm:flex-row sm:items-center sm:justify-between">
-          <h3 className="text-sm font-semibold text-finance-primary">
-            {t('dashboard.opsBudget.usdRateLabel')}
-          </h3>
-          {canEditRate &&
-            (!editingRate ? (
-              <button
-                onClick={() => {
-                  setTempRate(usdToKrwRate)
-                  setEditingRate(true)
-                }}
-                className="text-sm text-finance-primary hover:text-finance-primary-hover"
-              >
-                {t('common.edit')}
-              </button>
-            ) : (
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setEditingRate(false)}
-                  className="text-sm text-finance-muted hover:text-finance-text"
-                >
-                  {t('common.cancel')}
-                </button>
-                <Button variant="primary" size="sm" onClick={handleSaveRate} disabled={savingRate}>
-                  {savingRate ? t('common.saving') : t('common.save')}
-                </Button>
-              </div>
-            ))}
-        </div>
-        <div>
-          <div className="flex items-center gap-3 mt-1">
-            <span className="text-sm font-medium text-finance-text">
-              {usdToKrwRate > 0
-                ? `1 USD = ₩${usdToKrwRate.toLocaleString('en-US')}`
-                : t('dashboard.opsBudget.usdRateNotSet')}
-            </span>
+            <span className="text-sm text-finance-muted">KRW</span>
           </div>
-          {canEditRate && editingRate && (
-            <div className="flex items-center gap-2 mt-2">
-              <span className="text-sm text-finance-muted">1 USD =</span>
-              <TextField
-                size="sm"
-                type="number"
-                min={0}
-                step="1"
-                value={tempRate || ''}
-                onChange={(e) => setTempRate(Number(e.target.value) || 0)}
-                autoFocus
-                className="w-36"
-                placeholder="0"
-              />
-              <span className="text-sm text-finance-muted">KRW</span>
-            </div>
-          )}
-          <p className="text-xs text-finance-muted mt-1">{t('dashboard.opsBudget.usdRateHint')}</p>
-        </div>
-      </div>
-    </>
+        )}
+        <p className="mt-1 text-xs text-finance-muted">{t('dashboard.opsBudget.usdRateHint')}</p>
+      </SettingPanel>
+    </div>
   )
 }
