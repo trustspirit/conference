@@ -672,7 +672,7 @@
     "valueRequired": "Enter a value.",
     "namePlaceholder": "e.g. 2027 Seoul Youth Conference",
     "descriptionPlaceholder": "e.g. Expense requests and settlements for the Aug 2027 Seoul Youth Conference",
-    "documentNoPlaceholder": "e.g. AO-FIN-2027-001",
+    "documentNoPlaceholder": "e.g. KOR01-6762808-5xxx-YSA2026KOR",
     "documentNoHint": "Shown as the document number in the Finance Verification block of settlement report PDFs."
   },
   "budget": {
