@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { countAssignedProjects, changedMemberUids } from './assignedProjectCount'
+import { FieldValue } from 'firebase-admin/firestore'
+import { countAssignedProjects, changedMemberUids, assignmentPatch } from './assignedProjectCount'
 
 describe('countAssignedProjects', () => {
   it('counts every project that lists the uid', () => {
@@ -25,5 +26,18 @@ describe('changedMemberUids', () => {
 
   it('returns nothing when membership is unchanged', () => {
     expect(changedMemberUids({ a: 'user' }, { a: 'finance_prep' })).toEqual([])
+  })
+})
+
+describe('assignmentPatch', () => {
+  it('clears the join request once the user has a project', () => {
+    const patch = assignmentPatch(2)
+    expect(patch.assignedProjectCount).toBe(2)
+    expect((patch.requestedProjectId as FieldValue).isEqual(FieldValue.delete())).toBe(true)
+    expect((patch.requestedAt as FieldValue).isEqual(FieldValue.delete())).toBe(true)
+  })
+
+  it('only sets the count when the user has no project', () => {
+    expect(assignmentPatch(0)).toEqual({ assignedProjectCount: 0 })
   })
 })

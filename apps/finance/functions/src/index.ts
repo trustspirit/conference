@@ -13,6 +13,7 @@ import { randomUUID } from 'node:crypto'
 import { splitCorporateCard, canSplitRequest, SplitValidationError } from './lib/splitCorporateCard'
 import { canReadStoragePath, isValidUploadTarget } from './lib/storageAccess'
 import { resolvePendingSignupRecipients } from './lib/pendingSignupRecipients'
+import { newJoinRequest } from './lib/joinRequest'
 import { computeProjectStats, archiveProjectSummary } from './lib/projectSummary'
 import { isOwnBankBookPath, routeMapPathsOf, purgeablePathsOf } from './lib/storagePaths'
 import { totalsCorrection } from './lib/requestTotals'
@@ -1117,71 +1118,60 @@ export const onRequestCreated = onDocumentCreated(
   }
 )
 
-// 신규 가입 → default 대회의 admin 에게 승인 대기 알림
-export const onUserCreatedNotifyAdmins = onDocumentCreated(
+// 대기 사용자가 프로젝트 가입을 요청하면 그 프로젝트의 admin 에게 알림
+export const onJoinRequestChanged = onDocumentUpdated(
   {
     document: 'users/{uid}',
     secrets: [gmailUser, gmailAppPassword]
   },
   async (event) => {
-    const data = event.data?.data()
-    if (!data) return
-
-    // 정상 가입은 항상 assignedProjectCount: 0 으로 생성된다(AuthContext.tsx:110).
-    // 필드 자체가 없는 문서(레거시/시드 등)도 안전한 기본값으로 간주해 대기 상태로 처리한다.
-    // 이미 0이 아닌 값을 가진 문서만 건너뛴다.
-    const assigned = data.assignedProjectCount
-    if (assigned !== 0 && assigned !== undefined && assigned !== null) return
+    const before = event.data?.before.data()
+    const after = event.data?.after.data()
+    const projectId = newJoinRequest(before, after)
+    if (!projectId || !after) return
 
     const db = admin.firestore()
-
-    const settingsSnap = await db.doc('settings/global').get()
-    const defaultProjectId = (settingsSnap.data()?.defaultProjectId as string | undefined) ?? null
-
-    let memberRoles: Record<string, string> | null = null
-    if (defaultProjectId) {
-      const projSnap = await db.doc(`projects/${defaultProjectId}`).get()
-      memberRoles = projSnap.exists
-        ? ((projSnap.data()?.memberRoles ?? {}) as Record<string, string>)
-        : null
+    const projSnap = await db.doc(`projects/${projectId}`).get()
+    const project = projSnap.data()
+    if (!projSnap.exists || !project || project.isActive === false || project.deletedAt) {
+      console.log('Join request notification skipped: project missing or deleted', {
+        uid: event.params.uid,
+        projectId
+      })
+      return
+    }
+    if (isProjectClosedData(project)) {
+      console.log('Join request notification skipped: project closed', {
+        uid: event.params.uid,
+        projectId
+      })
+      return
     }
 
     const superAdminSnap = await db
       .collection('users')
       .where('systemRole', '==', 'super_admin')
       .get()
-    const superAdminUids = superAdminSnap.docs.map((d) => d.id)
-
     const recipientUids = resolvePendingSignupRecipients(
-      defaultProjectId,
-      memberRoles,
-      superAdminUids
+      projectId,
+      (project.memberRoles ?? {}) as Record<string, string>,
+      superAdminSnap.docs.map((d) => d.id)
     )
 
-    if (recipientUids.length === 0) {
-      console.error('No recipient for pending signup notification', {
-        newUserUid: event.params.uid,
-        defaultProjectId
-      })
-      return
-    }
-
-    // 신규 가입자 본인이 수신자 목록에 있으면 제외한다(첫 super_admin 시딩 등).
+    // 요청자 본인은 수신자에서 제외한다.
     const targets = recipientUids.filter((uid) => uid !== event.params.uid)
     if (targets.length === 0) {
-      console.log('Pending signup notification skipped: new user is the only recipient', {
-        newUserUid: event.params.uid
+      console.error('No recipient for join request notification', {
+        uid: event.params.uid,
+        projectId
       })
       return
     }
 
     const transporter = createTransporter()
-
-    // AppUser 에는 createdAt 필드가 없다(AuthContext.tsx:100-111). 문서에서 읽으면
-    // 항상 비므로 이벤트 발생 시각을 쓴다.
-    const signedUpAt = formatDate(new Date(event.time))
-    const name = (data.displayName as string) || (data.name as string) || '(이름 미입력)'
-    const email = (data.email as string) || '-'
+    const projectName = (project.name as string) || '(이름 없음)'
+    const name = (after.displayName as string) || (after.name as string) || '(이름 미입력)'
+    const email = (after.email as string) || '-'
 
     const recipientDocs = await Promise.all(targets.map((uid) => db.doc(`users/${uid}`).get()))
     for (const userDoc of recipientDocs) {
@@ -1192,23 +1182,23 @@ export const onUserCreatedNotifyAdmins = onDocumentCreated(
         await transporter.sendMail({
           from: `지불/환불 시스템 <${gmailUser.value()}>`,
           to,
-          subject: '[지불/환불] 새 사용자 가입 승인 대기',
+          subject: `[지불/환불] ${projectName} 가입 요청`,
           html: `
             <div style="font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
-              <h2 style="color: #2563eb; margin-bottom: 16px;">새 사용자가 가입해 배정을 기다리고 있습니다</h2>
+              <h2 style="color: #002c5f; margin-bottom: 16px;">${escapeHtml(projectName)} 프로젝트에 가입을 요청했습니다</h2>
               <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                <tr><td style="padding: 8px 0; color: #6b7280;">프로젝트</td><td style="padding: 8px 0;">${escapeHtml(projectName)}</td></tr>
                 <tr><td style="padding: 8px 0; color: #6b7280;">이름</td><td style="padding: 8px 0;">${escapeHtml(name)}</td></tr>
                 <tr><td style="padding: 8px 0; color: #6b7280;">이메일</td><td style="padding: 8px 0;">${escapeHtml(email)}</td></tr>
-                <tr><td style="padding: 8px 0; color: #6b7280;">가입 시각</td><td style="padding: 8px 0;">${signedUpAt}</td></tr>
               </table>
-              <p style="color: #6b7280; font-size: 13px;">설정 화면의 <strong>멤버 관리</strong> 탭에서 이 사용자를 프로젝트에 추가할 수 있습니다.</p>
-              <p style="margin-top: 20px;"><a href="${APP_URL}/settings" style="display: inline-block; padding: 10px 20px; background-color: #2563eb; color: white; text-decoration: none; border-radius: 6px; font-size: 14px;">멤버 관리로 이동</a></p>
+              <p style="color: #6b7280; font-size: 13px;">사용자 관리 화면에서 이 요청을 승인하면 프로젝트 멤버로 추가됩니다.</p>
+              <p style="margin-top: 20px;"><a href="${APP_URL}/admin/users" style="display: inline-block; padding: 10px 20px; background-color: #002c5f; color: white; text-decoration: none; border-radius: 6px; font-size: 14px;">가입 요청 확인</a></p>
             </div>
           `
         })
-        console.log(`Pending signup notification sent to ${to}`)
+        console.log(`Join request notification sent to ${to}`)
       } catch (error) {
-        console.error(`Failed to send pending signup notification to ${to}:`, error)
+        console.error(`Failed to send join request notification to ${to}:`, error)
       }
     }
   }

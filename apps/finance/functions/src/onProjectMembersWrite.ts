@@ -1,6 +1,10 @@
 import { onDocumentWritten } from 'firebase-functions/v2/firestore'
 import { getFirestore } from 'firebase-admin/firestore'
-import { changedMemberUids, countAssignedProjects } from './lib/assignedProjectCount'
+import {
+  assignmentPatch,
+  changedMemberUids,
+  countAssignedProjects
+} from './lib/assignedProjectCount'
 
 const NOT_FOUND = 5
 
@@ -27,7 +31,7 @@ export const onProjectMembersWrite = onDocumentWritten('projects/{projectId}', a
         // doc holding nothing but a counter.
         await db
           .doc(`users/${uid}`)
-          .update({ assignedProjectCount: countAssignedProjects(allMemberRoles, uid) })
+          .update(assignmentPatch(countAssignedProjects(allMemberRoles, uid)))
       } catch (err) {
         if ((err as { code?: number }).code !== NOT_FOUND) throw err
       }
