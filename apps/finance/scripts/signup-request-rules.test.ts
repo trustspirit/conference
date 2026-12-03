@@ -184,6 +184,44 @@ describe('users self-update: requestedProjectId', () => {
   })
 })
 
+describe('users create: no join request at creation', () => {
+  it('a new account may create its plain users doc', async () => {
+    await assertSucceeds(
+      setDoc(doc(db('newbie'), 'users/newbie'), { systemRole: 'member', assignedProjectCount: 0 })
+    )
+  })
+
+  it('a new account may create its doc with requestedProjectId null', async () => {
+    await assertSucceeds(
+      setDoc(doc(db('newbie'), 'users/newbie'), {
+        systemRole: 'member',
+        assignedProjectCount: 0,
+        requestedProjectId: null
+      })
+    )
+  })
+
+  it('a new account may not create its doc already requesting a hidden project', async () => {
+    await assertFails(
+      setDoc(doc(db('newbie'), 'users/newbie'), {
+        systemRole: 'member',
+        assignedProjectCount: 0,
+        requestedProjectId: 'hidden'
+      })
+    )
+  })
+
+  it('a new account may not create its doc already requesting a public project', async () => {
+    await assertFails(
+      setDoc(doc(db('newbie'), 'users/newbie'), {
+        systemRole: 'member',
+        assignedProjectCount: 0,
+        requestedProjectId: 'pub'
+      })
+    )
+  })
+})
+
 describe('projects read: visibility', () => {
   it('pending user may list active public projects', async () => {
     await assertSucceeds(

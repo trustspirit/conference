@@ -163,7 +163,9 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.auth.uid == userId
         && request.resource.data.systemRole == 'member'
-        && request.resource.data.get('assignedProjectCount', 0) == 0;
+        && request.resource.data.get('assignedProjectCount', 0) == 0
+        // A join request goes through the update rule, which checks the target.
+        && request.resource.data.get('requestedProjectId', null) == null;
       // A join request may only name a project the account could pick in the
       // signup picker; clearing it (null) is always allowed.
       allow update: if (
