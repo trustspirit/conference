@@ -25,7 +25,7 @@
     "loginFailed": "Login failed",
     "signingIn": "Signing in...",
     "loading": "Loading...",
-    "loginNote": "First-time users can start once an admin assigns them to a project."
+    "loginNote": "First-time users choose a project to join and can start once its admin approves."
   },
   "setup": {
     "title": "Initial Setup",
@@ -879,8 +879,8 @@
   },
   "awaiting": {
     "title": "Waiting for approval",
-    "description": "This screen updates on its own once an admin assigns you to a project.",
-    "status": "Your account is ready. You can start as soon as an admin assigns you to a project.",
+    "description": "Request to join a project. Once its admin approves, this screen updates on its own.",
+    "status": "Your account is ready. You can start as soon as a project admin approves your membership.",
     "profileHint": "While you wait, fill in your name, phone and bank details to speed up your first request.",
     "profileAction": "Fill in my settings",
     "pickTitle": "Choose a project to join",

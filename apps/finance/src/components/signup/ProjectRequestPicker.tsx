@@ -116,24 +116,28 @@ export default function ProjectRequestPicker() {
           direction="vertical"
           disabled={requestProject.isPending}
         >
-          {ordered.map((p) => (
-            <div
-              key={p.id}
-              data-testid={`signup-project-${p.id}`}
-              className="flex min-h-11 w-full items-center gap-2 border-b border-finance-border-soft py-2 last:border-b-0"
-            >
-              <div className="min-w-0">
-                <Radio value={p.id} label={p.name} />
-              </div>
-              {p.id === defaultProjectId && (
-                <div className="shrink-0">
-                  <Badge variant="subtle" color="secondary" size="sm">
-                    {t('awaiting.defaultBadge')}
-                  </Badge>
+          {/* One child only: the group's own gap (larger under pointer: coarse) would
+              otherwise sit between our divided rows and make them uneven. */}
+          <div data-testid="signup-project-rows" className="flex flex-col">
+            {ordered.map((p) => (
+              <div
+                key={p.id}
+                data-testid={`signup-project-${p.id}`}
+                className="flex min-h-11 w-full items-center gap-2 border-b border-finance-border-soft py-2 last:border-b-0"
+              >
+                <div className="min-w-0">
+                  <Radio value={p.id} label={p.name} />
                 </div>
-              )}
-            </div>
-          ))}
+                {p.id === defaultProjectId && (
+                  <div className="shrink-0">
+                    <Badge variant="subtle" color="secondary" size="sm">
+                      {t('awaiting.defaultBadge')}
+                    </Badge>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         </RadioGroup>
       </div>
       <div className="mt-4">
