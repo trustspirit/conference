@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Badge, Button, Skeleton, useToast } from 'trust-ui-react'
+import { Badge, Button, SegmentedControl, Skeleton, useToast } from 'trust-ui-react'
 import { useProject } from '../contexts/ProjectContext'
 import { useAuth } from '../contexts/AuthContext'
 import Layout from '../components/Layout'
@@ -15,11 +15,12 @@ import { useGlobalSettings, useUpdateGlobalSettings } from '../hooks/queries/use
 import {
   useSoftDeleteProject,
   useCloseProject,
-  useReopenProject
+  useReopenProject,
+  useSetProjectVisibility
 } from '../hooks/queries/useProjects'
 import { isProjectClosed } from '../lib/projectClosed'
 import { effectiveSystemRole, useProjectRole } from '../hooks/useProjectRole'
-import type { Project } from '../types'
+import type { Project, ProjectVisibility } from '../types'
 
 function SettingsRow({ hint, children }: { hint: string; children: React.ReactNode }) {
   return (
@@ -40,6 +41,7 @@ function ProjectManagement({ project }: { project: Project }) {
   const softDelete = useSoftDeleteProject()
   const closeProject = useCloseProject()
   const reopenProject = useReopenProject()
+  const setVisibility = useSetProjectVisibility()
   const [pendingAction, setPendingAction] = useState<ConfirmAction | null>(null)
 
   const projectId = project.id
@@ -50,6 +52,18 @@ function ProjectManagement({ project }: { project: Project }) {
     try {
       await updateSettings.mutateAsync({ defaultProjectId: projectId })
       toast({ variant: 'success', message: t('project.defaultSet', { name: project.name }) })
+    } catch {
+      toast({ variant: 'danger', message: t('common.saveError') })
+    }
+  }
+
+  const visibility: ProjectVisibility = project.visibility ?? 'hidden'
+
+  const handleVisibilityChange = async (next: ProjectVisibility) => {
+    if (next === visibility) return
+    try {
+      await setVisibility.mutateAsync({ projectId, visibility: next })
+      toast({ variant: 'success', message: t('project.visibilityChanged') })
     } catch {
       toast({ variant: 'danger', message: t('common.saveError') })
     }
@@ -147,6 +161,23 @@ function ProjectManagement({ project }: { project: Project }) {
           )}
         </div>
         <ProjectGeneralSettings key={projectId} project={project} />
+      </section>
+
+      <section className="finance-panel rounded-lg p-4 sm:p-6">
+        <h3 className="mb-3 text-sm font-semibold text-finance-text">
+          {t('project.visibilityTitle')}
+        </h3>
+        <SettingsRow hint={t('project.visibilityHint')}>
+          <SegmentedControl<ProjectVisibility>
+            aria-label={t('project.visibilityTitle')}
+            value={visibility}
+            onChange={handleVisibilityChange}
+            options={[
+              { value: 'public', label: t('project.visibilityPublic') },
+              { value: 'hidden', label: t('project.visibilityHidden') }
+            ]}
+          />
+        </SettingsRow>
       </section>
 
       <section className="finance-panel rounded-lg p-4 sm:p-6">
