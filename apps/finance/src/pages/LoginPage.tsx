@@ -3,7 +3,6 @@ import { Button } from 'trust-ui-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../contexts/AuthContext'
 import { Navigate } from 'react-router-dom'
-import Spinner from '../components/Spinner'
 import BrandShell from '../components/BrandShell'
 
 const LOGIN_TIMEOUT_MS = 30_000
@@ -28,14 +27,6 @@ function GoogleMark() {
         d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
       />
     </svg>
-  )
-}
-
-function FullScreenSpinner({ text }: { text: string }) {
-  return (
-    <div className="finance-app-bg flex min-h-dvh items-center justify-center">
-      <Spinner text={text} />
-    </div>
   )
 }
 
@@ -68,9 +59,8 @@ export default function LoginPage() {
     }
   }
 
-  if (loading) return <FullScreenSpinner text={t('auth.loading')} />
   if (user) return <Navigate to="/my-requests" replace />
-  if (signingIn) return <FullScreenSpinner text={t('auth.signingIn')} />
+  const busy = loading || signingIn
 
   return (
     <BrandShell title={t('auth.loginTitle')} description={t('auth.loginSubtitle')}>
@@ -80,13 +70,15 @@ export default function LoginPage() {
         size="lg"
         fullWidth
         onClick={handleSignIn}
+        loading={busy}
+        aria-busy={busy}
         startIcon={
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white">
             <GoogleMark />
           </span>
         }
       >
-        {t('auth.googleLogin')}
+        {loading ? t('auth.loading') : signingIn ? t('auth.signingIn') : t('auth.googleLogin')}
       </Button>
       <p className="mt-4 text-xs leading-relaxed text-finance-muted">{t('auth.loginNote')}</p>
     </BrandShell>

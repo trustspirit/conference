@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Badge, Button, useToast } from 'trust-ui-react'
+import { Badge, Button, Skeleton, useToast } from 'trust-ui-react'
 import { useProject } from '../contexts/ProjectContext'
 import { useAuth } from '../contexts/AuthContext'
 import Layout from '../components/Layout'
@@ -133,6 +133,7 @@ function ProjectManagement({ project }: { project: Project }) {
               </Badge>
             )}
           </div>
+          {settingsLoading && <Skeleton width={120} height="var(--tui-control-sm)" shape="rect" />}
           {!settingsLoading && !isDefault && (
             <Button
               variant="outline"

@@ -1,5 +1,6 @@
 import { Skeleton } from 'trust-ui-react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router-dom'
 
 // Each skeleton must occupy the same box as the UI it replaces, or the page shifts on load.
 
@@ -101,10 +102,19 @@ export function DetailSkeleton() {
   return (
     <Busy className="finance-panel rounded-lg p-4 sm:p-6">
       <Skeleton width={72} height={14} />
-      <Skeleton className="mt-4" width={220} height={26} shape="rect" />
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Skeleton width={120} height={14} />
+          <Skeleton className="mt-2" width={140} height={30} shape="rect" />
+        </div>
+        <Skeleton width={160} height={30} shape="rect" />
+      </div>
+      <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-3">
         {Array.from({ length: 6 }, (_, i) => (
-          <Skeleton key={i} width="60%" height={16} />
+          <div key={i}>
+            <Skeleton width={48} height={12} />
+            <Skeleton className="mt-1.5" width="70%" height={16} />
+          </div>
         ))}
       </div>
       <div className="mt-6 space-y-2">
@@ -121,13 +131,48 @@ export function DetailSkeleton() {
   )
 }
 
+const ENTRY_PATHS = ['/login', '/awaiting-assignment', '/no-projects']
+
+function RouteBodySkeleton({ pathname }: { pathname: string }) {
+  if (pathname === '/settings') return <FormSkeleton fields={7} />
+  if (
+    pathname === '/profile' ||
+    pathname === '/request/new' ||
+    pathname.startsWith('/request/resubmit/')
+  )
+    return <FormSkeleton fields={8} columns={2} />
+  if (/^\/request\/[^/]+$/.test(pathname) || /^\/admin\/settlement\/(?!new$)[^/]+$/.test(pathname))
+    return <DetailSkeleton />
+  if (pathname === '/admin/dashboard')
+    return (
+      <>
+        <PageHeaderSkeleton withAction={false} />
+        <StatGridSkeleton />
+      </>
+    )
+  return (
+    <>
+      <PageHeaderSkeleton />
+      <TableSkeleton />
+    </>
+  )
+}
+
+/** Shell-level placeholder shown before a route's own data loads, shaped like that route. */
 export function PageSkeleton() {
+  const { pathname } = useLocation()
+  if (ENTRY_PATHS.includes(pathname)) {
+    return (
+      <div className="finance-app-bg min-h-dvh">
+        <div className="finance-masthead h-64 sm:h-80" />
+      </div>
+    )
+  }
   return (
     <div className="min-h-screen finance-app-bg">
       <div className="finance-masthead h-14 print:hidden" />
-      <div className="mx-auto max-w-6xl px-3 py-4 sm:px-4 sm:py-6">
-        <PageHeaderSkeleton />
-        <TableSkeleton />
+      <div className="mx-auto max-w-6xl px-3 pb-24 pt-4 sm:px-4 sm:pt-6">
+        <RouteBodySkeleton pathname={pathname} />
       </div>
     </div>
   )

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Banner, Button, Dialog, useToast } from 'trust-ui-react'
+import { Banner, Button, Dialog, Skeleton, useToast } from 'trust-ui-react'
 import { useProject } from '../contexts/ProjectContext'
 import { useAuth } from '../contexts/AuthContext'
 import { formatFirestoreTime } from '../lib/utils'
@@ -35,7 +35,10 @@ function ResubmitAction({ requestId, uid }: { requestId: string; uid: string | u
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { data: resubmissionId, isLoading } = useOwnResubmission(requestId, uid)
-  if (isLoading) return null
+  if (isLoading)
+    return (
+      <Skeleton width={72} height="var(--tui-control-sm)" shape="rect" className="inline-block" />
+    )
   if (resubmissionId)
     return (
       <Link
