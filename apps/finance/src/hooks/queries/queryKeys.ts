@@ -30,7 +30,9 @@ export const queryKeys = {
     all: (uid: string) => ['projects', uid] as const,
     deleted: () => ['projects', 'deleted'] as const,
     detail: (projectId: string) => ['projects', 'detail', projectId] as const,
-    members: (projectId: string) => ['projects', projectId, 'members'] as const
+    members: (projectId: string) => ['projects', projectId, 'members'] as const,
+    public: () => ['projects', 'public'] as const,
+    joinRequests: (projectId: string) => ['projects', projectId, 'joinRequests'] as const
   },
   settlements: {
     all: (projectId: string) => ['settlements', projectId] as const,

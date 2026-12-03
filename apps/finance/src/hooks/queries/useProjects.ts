@@ -12,12 +12,15 @@ import {
 } from 'firebase/firestore'
 import { db } from '@conference/firebase'
 import { queryKeys } from './queryKeys'
-import type { AppUser, Project, ProjectRole } from '../../types'
+import type { AppUser, Project, ProjectRole, ProjectVisibility } from '../../types'
 import type { DashboardStats } from './useCloudFunctions'
 import { effectiveSystemRole } from '../useProjectRole'
 
 async function fetchProjects(appUser: AppUser): Promise<Project[]> {
   const sys = effectiveSystemRole(appUser)
+  // Pending signups may only list public projects (see usePublicProjects); rules
+  // deny any other project query, so do not issue one.
+  if (sys === 'member' && (appUser.assignedProjectCount ?? 0) === 0) return []
   const q = query(collection(db, 'projects'), where('isActive', '==', true))
   const snap = await getDocs(q)
   const all = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Project)
@@ -137,6 +140,19 @@ export function useAddProjectMember() {
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.root() })
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.members(p.projectId) })
       queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
+    }
+  })
+}
+
+/** Show or hide a project on the signup picker. Writes ONLY `visibility` (rules require it). */
+export function useSetProjectVisibility() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (p: { projectId: string; visibility: ProjectVisibility }) => {
+      await updateDoc(doc(db, 'projects', p.projectId), { visibility: p.visibility })
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.projects.root() })
     }
   })
 }

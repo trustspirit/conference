@@ -45,7 +45,8 @@ export default function ProjectCreateForm({
           directorApprovalThreshold: 600000,
           budgetWarningThreshold: 85,
           memberRoles: { [appUser.uid]: 'admin' as const },
-          isActive: true
+          isActive: true,
+          visibility: 'hidden'
         } as unknown as Omit<Project, 'id'>
       })
       await onCreated(newDocRef.id)
