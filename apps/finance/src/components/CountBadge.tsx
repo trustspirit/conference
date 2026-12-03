@@ -1,3 +1,5 @@
+import { Badge } from 'trust-ui-react'
+
 export default function CountBadge({
   count,
   className = ''
@@ -7,8 +9,8 @@ export default function CountBadge({
 }) {
   if (!count) return null
   return (
-    <span className={`finance-count-badge ${className}`}>
-      <span>{count > 99 ? '99+' : count}</span>
-    </span>
+    <Badge variant="solid" color="danger" size="sm" className={`finance-count-badge ${className}`}>
+      {count > 99 ? '99+' : count}
+    </Badge>
   )
 }

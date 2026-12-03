@@ -36,7 +36,7 @@ export default function ChatInput({ onSend, disabled, busy = false, autoFocus }:
   }
 
   return (
-    <div className="flex items-end gap-2 border-t border-finance-border p-3">
+    <div className="finance-chat-input flex items-end gap-2 border-t border-finance-border px-3 py-2.5">
       <div className="min-w-0 flex-1">
         <TextArea
           label={t('chat.placeholder')}
@@ -50,6 +50,7 @@ export default function ChatInput({ onSend, disabled, busy = false, autoFocus }:
           autoResize
           maxRows={4}
           autoFocus={autoFocus}
+          size="sm"
           fullWidth
         />
       </div>
@@ -58,6 +59,7 @@ export default function ChatInput({ onSend, disabled, busy = false, autoFocus }:
         label={t('chat.send')}
         icon={<SendIcon />}
         variant="primary"
+        size="md"
         onClick={handleSend}
         disabled={!canSend}
         loading={busy}

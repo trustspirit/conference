@@ -68,7 +68,7 @@ function MemberControls({
   isMe: boolean
   onRoleChange: (member: ProjectMember, role: ProjectRole) => void
   onRemove: (member: ProjectMember) => void
-  onDeleteAccount: (member: ProjectMember) => void
+  onDeleteAccount?: (member: ProjectMember) => void
 }) {
   const { t } = useTranslation()
   const roleOptions = useAssignableRoleOptions()
@@ -98,14 +98,14 @@ function MemberControls({
         </Menu.Trigger>
         <Menu.Content>
           <Menu.Item onClick={() => onRemove(member)}>{t('members.remove')}</Menu.Item>
-          <Menu.Divider />
-          <Menu.Item
-            onClick={() => onDeleteAccount(member)}
-            disabled={member.projectRole === 'admin'}
-            danger
-          >
-            {t('members.deleteAccount')}
-          </Menu.Item>
+          {onDeleteAccount && (
+            <>
+              <Menu.Divider />
+              <Menu.Item onClick={() => onDeleteAccount(member)} danger>
+                {t('members.deleteAccount')}
+              </Menu.Item>
+            </>
+          )}
         </Menu.Content>
       </Menu>
     </div>
@@ -124,6 +124,8 @@ export default function AdminUsersPage() {
   const deleteUser = useDeleteUser()
   // One layout at a time: a hidden duplicate would also own a Menu anchored to nothing.
   const isWide = useMediaQuery('(min-width: 640px)')
+  const sysRole = effectiveSystemRole(currentUser)
+  const canDeleteAccounts = sysRole === 'admin' || sysRole === 'super_admin'
   const [search, setSearch] = useState('')
   const [pendingAction, setPendingAction] = useState<ConfirmAction | null>(null)
 
@@ -204,14 +206,7 @@ export default function AdminUsersPage() {
           await deleteUser.mutateAsync(member.uid)
           toast({ variant: 'success', message: t('members.accountDeleted', { name }) })
         } catch (err) {
-          const code = (err as { message?: string }).message
-          toast({
-            variant: 'danger',
-            message:
-              code === 'outside_admin_scope'
-                ? t('members.deleteAccountOtherProjects', { name })
-                : t('superAdmin.deleteFailed')
-          })
+          toast({ variant: 'danger', message: t('superAdmin.deleteFailed') })
           throw err
         }
       }
@@ -257,7 +252,7 @@ export default function AdminUsersPage() {
                     isMe={isMe(m)}
                     onRoleChange={handleRoleChange}
                     onRemove={handleRemove}
-                    onDeleteAccount={handleDeleteAccount}
+                    onDeleteAccount={canDeleteAccounts ? handleDeleteAccount : undefined}
                   />
                 </FinanceTable.Td>
               </FinanceTable.Row>
@@ -281,7 +276,7 @@ export default function AdminUsersPage() {
               isMe={isMe(m)}
               onRoleChange={handleRoleChange}
               onRemove={handleRemove}
-              onDeleteAccount={handleDeleteAccount}
+              onDeleteAccount={canDeleteAccounts ? handleDeleteAccount : undefined}
             />
           </li>
         ))}

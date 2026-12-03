@@ -1,6 +1,10 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
-import { onDocumentUpdated, onDocumentCreated } from 'firebase-functions/v2/firestore'
+import {
+  onDocumentUpdated,
+  onDocumentCreated,
+  onDocumentUpdatedWithAuthContext
+} from 'firebase-functions/v2/firestore'
 import { defineSecret } from 'firebase-functions/params'
 import * as admin from 'firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
@@ -447,6 +451,41 @@ export const onProjectDeletionChange = onDocumentUpdated('projects/{projectId}',
   }
 })
 
+// Project admins can both edit memberRoles and soft-delete their project, so neither
+// field can decide whose account the purge removes. Only a deletion made by a system
+// admin records the member list, server-side, in a collection clients cannot write.
+export const recordProjectPurgeScope = onDocumentUpdatedWithAuthContext(
+  'projects/{projectId}',
+  async (event) => {
+    const before = event.data?.before.data()
+    const after = event.data?.after.data()
+    if (!before || !after) return
+    const wasDeleted = before.isActive === false && !!before.deletedAt
+    const isDeleted = after.isActive === false && !!after.deletedAt
+    const ref = admin.firestore().doc(`projectPurgeScopes/${event.params.projectId}`)
+
+    if (wasDeleted && !isDeleted) {
+      await ref.delete()
+      return
+    }
+    if (wasDeleted || !isDeleted) return
+
+    // Client SDK writes carry the user's uid as authId; anything else has no users doc.
+    const deleterUid = event.authId
+    const deleter =
+      deleterUid && !deleterUid.includes('/')
+        ? await admin.firestore().doc(`users/${deleterUid}`).get()
+        : null
+    const role = getSystemRole(deleter?.data())
+    if (role !== 'admin' && role !== 'super_admin') return
+    await ref.set({
+      memberUids: Object.keys(before.memberRoles ?? {}),
+      deletedBy: deleterUid,
+      recordedAt: FieldValue.serverTimestamp()
+    })
+  }
+)
+
 // 삭제 후 이 기간(일)이 지나면 상세 데이터를 영구 삭제한다. 프론트의 PROJECT_DELETION_GRACE_DAYS와 같아야 한다.
 const PROJECT_PURGE_GRACE_DAYS = 10
 
@@ -558,8 +597,11 @@ export const cleanupDeletedProjects = onSchedule(
         )
       )
 
-      // Members who exist only for this project leave with it (system admins stay).
-      const memberUids = Object.keys(projectDoc.data().memberRoles ?? {})
+      // Members who exist only for this project leave with it (system admins stay), but
+      // only those recorded when a system admin deleted it — see recordProjectPurgeScope.
+      const scopeRef = db.doc(`projectPurgeScopes/${projectId}`)
+      const scope = await scopeRef.get()
+      const memberUids: string[] = scope.exists ? (scope.data()?.memberUids ?? []) : []
       const [allProjects, memberDocs] = await Promise.all([
         db.collection('projects').select('memberRoles').get(),
         Promise.all(memberUids.map((uid) => db.doc(`users/${uid}`).get()))
@@ -578,6 +620,7 @@ export const cleanupDeletedProjects = onSchedule(
 
       // Delete the project document together with its subcollections (opsBudgetInclusions)
       await db.recursiveDelete(projectDoc.ref)
+      await scopeRef.delete()
       for (const uid of accounts) {
         try {
           await purgeUserAccount(uid)
@@ -648,7 +691,7 @@ function isSafeUid(uid: unknown): uid is string {
   return typeof uid === 'string' && /^[A-Za-z0-9_-]+$/.test(uid)
 }
 
-// 계정 삭제: super_admin, 시스템 admin, 또는 대상의 모든 프로젝트를 운영하는 프로젝트 admin
+// 계정 삭제: super_admin 또는 시스템 admin
 export const deleteUserAccount = onCall(async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Must be logged in')
@@ -659,17 +702,15 @@ export const deleteUserAccount = onCall(async (request) => {
   }
 
   const db = admin.firestore()
-  const [callerDoc, targetDoc, projects] = await Promise.all([
+  const [callerDoc, targetDoc] = await Promise.all([
     db.doc(`users/${request.auth.uid}`).get(),
-    db.doc(`users/${uid}`).get(),
-    db.collection('projects').select('memberRoles').get()
+    db.doc(`users/${uid}`).get()
   ])
   const denial = accountDeletionDenial({
     callerUid: request.auth.uid,
     callerRole: getSystemRole(callerDoc.data()) as SystemRole,
     targetUid: uid,
-    targetRole: getSystemRole(targetDoc.data()) as SystemRole,
-    projects: projects.docs.map((d) => ({ projectId: d.id, memberRoles: d.data().memberRoles }))
+    targetRole: getSystemRole(targetDoc.data()) as SystemRole
   })
   if (denial) {
     throw new HttpsError('permission-denied', denial)

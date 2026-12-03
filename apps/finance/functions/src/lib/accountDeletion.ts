@@ -7,32 +7,25 @@ export interface ProjectMembership {
   memberRoles: Record<string, unknown> | null | undefined
 }
 
-export type DeleteDenial = 'self' | 'protected_target' | 'not_admin' | 'outside_admin_scope'
+export type DeleteDenial = 'self' | 'protected_target' | 'not_admin'
 
 /**
- * Who may delete whose account. A project admin can only remove someone whose every
- * membership is in a project that admin runs, so no other project loses a member.
+ * Only system admins and super_admin delete accounts. Project admins can add any account
+ * to their own project, so project membership cannot be what grants this power.
  */
 export function accountDeletionDenial(params: {
   callerUid: string
   callerRole: SystemRole
   targetUid: string
   targetRole: SystemRole
-  projects: ProjectMembership[]
 }): DeleteDenial | null {
-  const { callerUid, callerRole, targetUid, targetRole, projects } = params
+  const { callerUid, callerRole, targetUid, targetRole } = params
   if (callerUid === targetUid) return 'self'
   if (targetRole === 'super_admin') return 'protected_target'
   if (callerRole === 'super_admin') return null
+  if (callerRole !== 'admin') return 'not_admin'
   if (PROTECTED_FROM_ADMINS.includes(targetRole)) return 'protected_target'
-  if (callerRole === 'admin') return null
-
-  const targetProjects = projects.filter((p) => p.memberRoles?.[targetUid] !== undefined)
-  if (targetProjects.length === 0) return 'not_admin'
-  const runsAll = targetProjects.every(
-    (p) => p.memberRoles?.[callerUid] === 'admin' && p.memberRoles?.[targetUid] !== 'admin'
-  )
-  return runsAll ? null : 'outside_admin_scope'
+  return null
 }
 
 /**

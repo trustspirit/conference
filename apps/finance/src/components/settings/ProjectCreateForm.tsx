@@ -78,7 +78,7 @@ export default function ProjectCreateForm({
         autoComplete="off"
       />
       {error && <Banner status="danger" role="alert" title={error} />}
-      <div className="flex justify-end gap-2 pt-1">
+      <div className="flex justify-end gap-2 pt-2">
         {onCancel && (
           <Button
             shape="pill"

@@ -13,6 +13,7 @@ import { queryKeys } from '../hooks/queries/queryKeys'
 import { getRemainingDeletionDays } from '../lib/projectDeletion'
 import { isProjectClosed } from '../lib/projectClosed'
 import type { Project } from '../types'
+import { createPortal } from 'react-dom'
 
 const MENU_ITEM_CLASS =
   'flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-finance-primary-subtle focus-visible:bg-finance-primary-subtle focus-visible:outline-none'
@@ -225,14 +226,23 @@ export default function ProjectSelector({ onMasthead = false }: { onMasthead?: b
         )}
       </div>
 
-      <Dialog open={showCreate} onClose={() => setShowCreate(false)} size="sm">
-        <Dialog.Title onClose={() => setShowCreate(false)}>{t('project.create')}</Dialog.Title>
-        <Dialog.Content>
-          {showCreate && (
-            <ProjectCreateForm onCreated={handleCreated} onCancel={() => setShowCreate(false)} />
-          )}
-        </Dialog.Content>
-      </Dialog>
+      {/* Portaled out of the masthead, whose token overrides would turn the dialog white-on-white. */}
+      {createPortal(
+        <Dialog open={showCreate} onClose={() => setShowCreate(false)} size="sm">
+          <Dialog.Title onClose={() => setShowCreate(false)}>{t('project.create')}</Dialog.Title>
+          <Dialog.Content>
+            {showCreate && (
+              <div className="pb-5">
+                <ProjectCreateForm
+                  onCreated={handleCreated}
+                  onCancel={() => setShowCreate(false)}
+                />
+              </div>
+            )}
+          </Dialog.Content>
+        </Dialog>,
+        document.body
+      )}
     </>
   )
 }

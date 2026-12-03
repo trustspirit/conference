@@ -838,8 +838,7 @@
     "deleteAccount": "Delete account",
     "deleteAccountTitle": "Permanently delete this account?",
     "deleteAccountConfirm": "{{name}} ({{email}})'s account and uploaded personal files such as bank book copies will be permanently deleted. This can't be undone. Requests they filed stay on record.",
-    "accountDeleted": "Deleted {{name}}'s account.",
-    "deleteAccountOtherProjects": "{{name}} also belongs to another project, so the account can't be deleted. You can remove them from this project instead."
+    "accountDeleted": "Deleted {{name}}'s account."
   },
   "noProjects": {
     "title": "No projects yet",

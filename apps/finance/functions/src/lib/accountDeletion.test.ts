@@ -4,7 +4,7 @@ import { accountDeletionDenial, accountsToPurgeWithProject } from './accountDele
 const p = (projectId: string, memberRoles: Record<string, string>) => ({ projectId, memberRoles })
 
 describe('accountDeletionDenial', () => {
-  const base = { callerUid: 'c', targetUid: 't', projects: [] }
+  const base = { callerUid: 'c', targetUid: 't' }
 
   it('never allows deleting yourself or a super_admin', () => {
     expect(
@@ -30,37 +30,13 @@ describe('accountDeletionDenial', () => {
     )
   })
 
-  it('lets a project admin delete a member only inside projects they run', () => {
-    const projects = [p('a', { c: 'admin', t: 'member' })]
-    expect(
-      accountDeletionDenial({ ...base, callerRole: 'member', targetRole: 'member', projects })
-    ).toBeNull()
-  })
-
-  it('refuses a project admin when the member also belongs elsewhere', () => {
-    const projects = [p('a', { c: 'admin', t: 'member' }), p('b', { t: 'member' })]
-    expect(
-      accountDeletionDenial({ ...base, callerRole: 'member', targetRole: 'member', projects })
-    ).toBe('outside_admin_scope')
-  })
-
-  it('refuses a project admin deleting a fellow project admin or a non-member', () => {
-    expect(
-      accountDeletionDenial({
-        ...base,
-        callerRole: 'member',
-        targetRole: 'member',
-        projects: [p('a', { c: 'admin', t: 'admin' })]
-      })
-    ).toBe('outside_admin_scope')
-    expect(
-      accountDeletionDenial({
-        ...base,
-        callerRole: 'member',
-        targetRole: 'member',
-        projects: [p('a', { c: 'admin' })]
-      })
-    ).toBe('not_admin')
+  it('refuses everyone else, including project admins', () => {
+    expect(accountDeletionDenial({ ...base, callerRole: 'member', targetRole: 'member' })).toBe(
+      'not_admin'
+    )
+    expect(accountDeletionDenial({ ...base, callerRole: null, targetRole: 'member' })).toBe(
+      'not_admin'
+    )
   })
 })
 

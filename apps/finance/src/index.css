@@ -308,27 +308,17 @@ input[type='radio'] {
   border-radius: 2px;
 }
 
-.finance-count-badge {
-  display: inline-flex;
+/* trust-ui Badge sized down to a 16px count chip; doubled class beats its unlayered sm size. */
+.finance-count-badge.finance-count-badge {
   flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  min-width: 16px;
   height: 16px;
-  border-radius: 9999px;
+  min-width: 16px;
   padding: 0 4px;
   background-color: var(--finance-danger);
   color: #ffffff;
   font-size: 11px;
   font-weight: 700;
-  line-height: 1;
   font-variant-numeric: tabular-nums;
-}
-
-/* Trim the line box to the digits' cap height so flex centering centers the ink, not the font's ascent/descent. */
-.finance-count-badge > span {
-  display: block;
-  text-box: trim-both cap alphabetic;
 }
 
 /* Destructive outline: red text and border, so it never reads as a neutral action. */
@@ -478,4 +468,26 @@ input[type='radio'] {
     --tui-pad-4: 14px;
     --tui-font-size-base: 0.875rem;
   }
+}
+
+/* Chat composer: one-line field exactly as tall as the send button. It has no counter,
+   so trust-ui's footer row (and its gap) only pushes the field off the button's baseline. */
+.finance-chat-input [class*='_footer_'] {
+  display: none;
+}
+.finance-chat-input [class*='_container_'] {
+  gap: 0;
+}
+.finance-chat-input.finance-chat-input {
+  --chat-control: 36px;
+}
+.finance-chat-input.finance-chat-input textarea {
+  min-height: calc(var(--chat-control) - 2px);
+  padding-block: calc((var(--chat-control) - 2px - 1.25rem) / 2);
+  line-height: 1.25rem;
+}
+.finance-chat-input.finance-chat-input > button {
+  width: var(--chat-control);
+  height: var(--chat-control);
+  min-width: var(--chat-control);
 }
