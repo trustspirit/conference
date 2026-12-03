@@ -75,6 +75,7 @@ export default function ProjectSetupGuidePage() {
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                   <TextLink to={item.to}>{t('setupGuide.goToSetting')}</TextLink>
+                  {/* trust-ui CSS is unlayered, so layout classes must live on this wrapper */}
                   <div>
                     <Button
                       variant="ghost"

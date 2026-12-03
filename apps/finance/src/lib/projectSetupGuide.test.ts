@@ -32,7 +32,8 @@ describe('SETUP_GUIDE_ITEMS', () => {
   it('links to the right pages', () => {
     const to = Object.fromEntries(SETUP_GUIDE_ITEMS.map((i) => [i.id, i.to]))
     expect(to.members).toBe('/admin/users')
-    for (const id of ['budget', 'usdRate', 'opsBudget']) expect(to[id]).toBe('/admin/dashboard')
+    for (const id of ['budget', 'usdRate']) expect(to[id]).toBe('/admin/dashboard')
+    expect(to.opsBudget).toBe('/admin/dashboard?tab=opsBudget')
     for (const id of ['basics', 'documentNo', 'threshold', 'warning', 'perKm', 'cardTitle']) {
       expect(to[id]).toBe('/settings')
     }

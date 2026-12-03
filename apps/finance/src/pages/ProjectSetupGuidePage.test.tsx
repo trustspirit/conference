@@ -106,5 +106,7 @@ describe('ProjectSetupGuidePage', () => {
     roles.project = null
     renderPage()
     expect(screen.queryByText('home')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: ko.setupGuide.title })).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: ko.setupGuide.title })).not.toBeInTheDocument()
   })
 })

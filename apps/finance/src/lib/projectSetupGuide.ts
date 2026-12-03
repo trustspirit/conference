@@ -25,7 +25,7 @@ export const SETUP_GUIDE_ITEMS: readonly SetupGuideItem[] = [
   { id: 'warning', to: '/settings' },
   { id: 'perKm', to: '/settings' },
   { id: 'cardTitle', to: '/settings' },
-  { id: 'opsBudget', to: '/admin/dashboard' },
+  { id: 'opsBudget', to: '/admin/dashboard?tab=opsBudget' },
   { id: 'members', to: '/admin/users' }
 ]
 

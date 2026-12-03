@@ -55,6 +55,14 @@ describe('ChatContext askAssistant', () => {
     expect(chatState.current.sendMessage).toHaveBeenCalledWith('질문')
   })
 
+  it('sends again without clearing when the panel is already open', () => {
+    renderProbe()
+    fireEvent.click(screen.getByText('ask'))
+    expect(screen.getByTestId('open')).toHaveTextContent('true')
+    expect(chatState.current.sendMessage).toHaveBeenCalledTimes(2)
+    expect(chatState.current.clearMessages).not.toHaveBeenCalled()
+  })
+
   it('opens the panel but does not send while a reply is loading', () => {
     chatState.current = makeChat({ isLoading: true })
     renderProbe()
