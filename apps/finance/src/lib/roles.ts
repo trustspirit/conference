@@ -1,5 +1,10 @@
-import { ProjectRole, Committee, RequestStatus } from '../types'
+import { AppUser, ProjectRole, Committee, RequestStatus, SystemRole } from '../types'
 import { ACTION_PERMISSIONS } from './permissions'
+
+export function effectiveSystemRole(appUser: AppUser | null | undefined): SystemRole | null {
+  if (!appUser) return null
+  return appUser.systemRole ?? null
+}
 
 /** Default amount threshold: requests above this require director/executive/admin approval */
 export const DEFAULT_APPROVAL_THRESHOLD = 600000

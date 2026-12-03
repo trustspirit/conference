@@ -1,5 +1,5 @@
 import type { AppUser } from '../types'
-import { effectiveSystemRole } from '../hooks/useProjectRole'
+import { effectiveSystemRole } from './roles'
 
 export type OnboardingStep = 'basics' | 'bank' | 'bankbook' | 'signature' | 'project'
 

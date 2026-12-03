@@ -1,12 +1,10 @@
 import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
-import { AppUser, Project, ProjectRole, SystemRole } from '../types'
+import { AppUser, Project, ProjectRole } from '../types'
 import { Action, can } from '../lib/permissions'
+import { effectiveSystemRole } from '../lib/roles'
 
-export function effectiveSystemRole(appUser: AppUser | null | undefined): SystemRole | null {
-  if (!appUser) return null
-  return appUser.systemRole ?? null
-}
+export { effectiveSystemRole }
 
 export function effectiveProjectRole(
   appUser: AppUser | null | undefined,

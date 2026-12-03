@@ -1,10 +1,5 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import type { AppUser } from '../types'
-// useProjectRole imports the contexts, which initialise Firebase; stub them so the real
-// effectiveSystemRole is exercised without a Firebase app.
-vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({}) }))
-vi.mock('../contexts/ProjectContext', () => ({ useProject: () => ({}) }))
-
 import { missingPaymentInfo, onboardingStart, onboardingSteps } from './onboarding'
 
 function user(over: Partial<AppUser> = {}): AppUser {
