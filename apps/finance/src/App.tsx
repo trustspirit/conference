@@ -31,6 +31,7 @@ const AdminRequestsPage = lazy(() => import('./pages/AdminRequestsPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+const ProjectSetupGuidePage = lazy(() => import('./pages/ProjectSetupGuidePage'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
 const SettlementPage = lazy(() => import('./pages/SettlementPage'))
 const SettlementListPage = lazy(() => import('./pages/SettlementListPage'))
@@ -123,6 +124,14 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute>
             <SettingsPage />
+          </ProtectedRoute>
+        )
+      },
+      {
+        path: '/settings/guide',
+        element: (
+          <ProtectedRoute>
+            <ProjectSetupGuidePage />
           </ProtectedRoute>
         )
       },

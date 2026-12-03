@@ -213,7 +213,10 @@ export default function SettingsPage() {
   return (
     <Layout>
       <div className="mx-auto max-w-2xl">
-        <PageHeader title={t('project.projectSettings')} />
+        <PageHeader
+          title={t('project.projectSettings')}
+          action={{ label: t('setupGuide.openGuide'), to: '/settings/guide', variant: 'link' }}
+        />
         <ProjectManagement project={currentProject} />
       </div>
     </Layout>

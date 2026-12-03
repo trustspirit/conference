@@ -710,7 +710,7 @@
       "usdRate": {
         "title": "USD exchange rate",
         "owner": "Agree with Management HQ (finance team)",
-        "body": "The reference rate used to convert USD expenses into KRW. Agree on which rate to use with the Management HQ finance team. Enter it under Budget settings on the dashboard.",
+        "body": "The reference rate used to convert USD expenses into KRW. Agree on which rate to use with the Management HQ finance team. Enter it in the 'Approved budget exchange rate' field under Budget settings on the dashboard.",
         "ask": "How do I decide the USD exchange rate and where do I enter it?"
       },
       "threshold": {
@@ -734,7 +734,7 @@
       "cardTitle": {
         "title": "Corporate card report title",
         "owner": "Project admin (match the card issuer)",
-        "body": "The title shown at the top of the corporate card report. The default is \"신한카드 보고서\". Change it to match the card issuer you use.",
+        "body": "The title shown at the top of the corporate card report. The default is \"신한카드 보고서\". Change it to match the card issuer you use, in the 'Corporate Card Report Title' field in Settings.",
         "ask": "Where do I change the corporate card report title?"
       },
       "opsBudget": {

@@ -135,6 +135,13 @@ const ENTRY_PATHS = ['/login', '/awaiting-assignment', '/no-projects']
 
 function RouteBodySkeleton({ pathname }: { pathname: string }) {
   if (pathname === '/settings') return <FormSkeleton fields={7} />
+  if (pathname === '/settings/guide')
+    return (
+      <>
+        <PageHeaderSkeleton withAction={false} />
+        <FormSkeleton fields={6} />
+      </>
+    )
   if (
     pathname === '/profile' ||
     pathname === '/request/new' ||

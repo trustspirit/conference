@@ -7,6 +7,8 @@ interface ChatContextValue {
   chat: UseChatReturn
   isOpen: boolean
   setOpen: (open: boolean) => void
+  /** Opens the chat panel and sends `question`, unless a reply is pending or the limit is hit. */
+  askAssistant: (question: string) => void
 }
 
 const ChatContext = createContext<ChatContextValue | null>(null)
@@ -23,8 +25,15 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [isOpen, setOpen] = useState(false)
   const open = isOpen && user != null
 
+  const askAssistant = (question: string) => {
+    setOpen(true)
+    if (!chat.isLoading && !chat.isLimitReached) chat.sendMessage(question)
+  }
+
   return (
-    <ChatContext.Provider value={{ chat, isOpen: open, setOpen }}>{children}</ChatContext.Provider>
+    <ChatContext.Provider value={{ chat, isOpen: open, setOpen, askAssistant }}>
+      {children}
+    </ChatContext.Provider>
   )
 }
 
