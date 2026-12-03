@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Button, Checkbox, Dialog } from 'trust-ui-react'
+import TextLink from '../../TextLink'
 
 interface Props {
   showBankBookToggle: boolean
@@ -34,9 +34,9 @@ export default function ReportToolbar({
 
   return (
     <div className="mb-4 flex flex-col gap-3 print:hidden sm:flex-row sm:items-center sm:justify-between">
-      <Link to="/admin/settlements" className="text-sm text-finance-primary hover:underline">
+      <TextLink to="/admin/settlements" back>
         {t('settlement.backToList')}
-      </Link>
+      </TextLink>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {showBankBookToggle && (
           <Checkbox
@@ -45,14 +45,16 @@ export default function ReportToolbar({
             label={t('settlement.includeBankBooks')}
           />
         )}
-        <Button variant="primary" size="sm" onClick={onExportPdf} loading={exporting}>
+        <Button variant="primary" size="sm" shape="pill" onClick={onExportPdf} loading={exporting}>
           {t('settlement.exportPdf')}
         </Button>
         {canRevert && (
           <div className="sm:border-l sm:border-finance-border sm:pl-3">
             <Button
-              variant="danger"
+              variant="outline"
               size="sm"
+              shape="pill"
+              className="finance-danger-outline"
               onClick={() => setConfirmOpen(true)}
               loading={reverting}
             >

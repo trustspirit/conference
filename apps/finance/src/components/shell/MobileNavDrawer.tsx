@@ -4,6 +4,7 @@ import { Button, Drawer } from 'trust-ui-react'
 import ProjectSelector from '../ProjectSelector'
 import { RoleBadge } from './UserMenu'
 import type { Navigation, NavItem } from './navigation'
+import CountBadge from '../CountBadge'
 
 function DrawerLink({
   item,
@@ -26,7 +27,7 @@ function DrawerLink({
       }`}
     >
       {item.label}
-      {item.badge ? <span className="finance-count-badge">{item.badge}</span> : null}
+      <CountBadge count={item.badge} />
     </Link>
   )
 }

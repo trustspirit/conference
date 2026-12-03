@@ -386,7 +386,7 @@ export default function RequestFormPage() {
         />
       )}
 
-      <div className="mx-auto mb-4 max-w-4xl sm:hidden">
+      <div className="mx-auto mb-4 max-w-4xl lg:hidden">
         <ReviewChecklist
           items={SUBMISSION_CHECKLIST}
           stage="submission"
@@ -402,7 +402,7 @@ export default function RequestFormPage() {
           className="finance-panel min-w-0 max-w-4xl flex-1 rounded-lg p-4 sm:p-6"
         >
           <h1 className="mb-1 finance-page-title">{t('form.title')}</h1>
-          <p className="mb-6 text-sm text-finance-muted">{t('form.subtitle')}</p>
+          <p className="mb-6 hidden text-sm text-finance-muted sm:block">{t('form.subtitle')}</p>
 
           {showRequestTypeDropdown && (
             <div className="mb-4">
@@ -512,7 +512,7 @@ export default function RequestFormPage() {
           />
         </form>
 
-        <div className="hidden shrink-0 sm:block">
+        <div className="hidden shrink-0 lg:block">
           <ReviewChecklist
             items={SUBMISSION_CHECKLIST}
             stage="submission"

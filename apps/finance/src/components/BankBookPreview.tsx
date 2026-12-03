@@ -96,5 +96,28 @@ export default function BankBookPreview({
     return <PdfPreview url={url} alt={alt} maxHeight={maxHeight} className={className} />
   }
 
-  return <img src={url} alt={alt} className={`${maxHeight} ${className}`} />
+  return <ImagePreview url={url} alt={alt} maxHeight={maxHeight} className={className} />
+}
+
+function ImagePreview({ url, alt, maxHeight, className }: Omit<Props, 'isPdf'>) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  if (failedUrl === url) {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`flex items-center justify-center bg-finance-muted-surface text-xs text-finance-muted ${maxHeight} ${className}`}
+      >
+        {alt}
+      </div>
+    )
+  }
+  return (
+    <img
+      src={url}
+      alt={alt}
+      onError={() => setFailedUrl(url)}
+      className={`${maxHeight} ${className}`}
+    />
+  )
 }

@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, IconButton, Menu } from 'trust-ui-react'
 import type { RequestPermissions } from './requestPermissions'
@@ -13,8 +12,6 @@ interface Props {
   onReject: () => void
   onOpen: (dialog: DecisionDialog) => void
 }
-
-const dangerOutline = { '--tui-ink': 'var(--finance-danger)' } as CSSProperties
 
 function MoreIcon() {
   return (
@@ -82,7 +79,12 @@ export default function RequestActionBar({
         </Menu>
       )}
       {canReject && (
-        <Button shape="pill" variant="outline" style={dangerOutline} onClick={onReject}>
+        <Button
+          shape="pill"
+          variant="outline"
+          className="finance-danger-outline"
+          onClick={onReject}
+        >
           {t('approval.reject')}
         </Button>
       )}

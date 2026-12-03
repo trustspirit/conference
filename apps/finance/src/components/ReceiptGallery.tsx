@@ -109,6 +109,7 @@ export default function ReceiptGallery({
                   <BankBookPreview
                     url={thumbUrl || fileUrl}
                     alt={r.fileName}
+                    isPdf={/\.pdf$/i.test(r.fileName) || undefined}
                     maxHeight=""
                     className="absolute inset-0 w-full h-full object-contain"
                   />
@@ -124,18 +125,20 @@ export default function ReceiptGallery({
                   </Badge>
                 )}
                 {canToggle && (
-                  <IconButton
-                    shape="pill"
-                    label={isLarge ? t('receipts.markNormal') : t('receipts.markLarge')}
-                    tooltip
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => handleToggle(e, r.storagePath, isLarge)}
-                    disabled={isPending}
-                    pressed={isLarge}
-                    className="absolute right-1 top-1 bg-white"
-                    icon={isLarge ? <ShrinkIcon /> : <ExpandIcon />}
-                  />
+                  <div className="absolute right-1.5 top-1.5">
+                    <IconButton
+                      shape="pill"
+                      label={isLarge ? t('receipts.markNormal') : t('receipts.markLarge')}
+                      tooltip
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => handleToggle(e, r.storagePath, isLarge)}
+                      disabled={isPending}
+                      pressed={isLarge}
+                      className="bg-white"
+                      icon={isLarge ? <ShrinkIcon /> : <ExpandIcon />}
+                    />
+                  </div>
                 )}
               </div>
               <span className="block truncate border-t border-finance-border bg-finance-surface px-2 py-1 text-[11px] text-finance-body">

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Banner, Skeleton } from 'trust-ui-react'
+import { Banner, Button, Skeleton } from 'trust-ui-react'
 import { useProject } from '../contexts/ProjectContext'
 import { useProjectRole } from '../hooks/useProjectRole'
 import Layout from '../components/Layout'
@@ -43,7 +43,13 @@ function OverviewTab() {
   const budget = currentProject?.budgetConfig ?? { totalBudget: 0, byCode: {} }
   const projectRole = useProjectRole()
 
-  const { data: stats, isLoading, error } = useDashboardStats(currentProject?.id)
+  const {
+    data: stats,
+    isLoading,
+    error,
+    refetch,
+    isFetching
+  } = useDashboardStats(currentProject?.id)
   const budgetUsage = useBudgetUsage()
   const { data: requests = [] } = useRequestsByStatus(currentProject?.id, BUDGET_COUNTED_STATUSES)
   const usdToKrwRate = resolveUsdToKrwRate(currentProject)
@@ -66,7 +72,19 @@ function OverviewTab() {
   )
 
   if (isLoading) return <OverviewSkeleton />
-  if (error) return <Banner status="danger" role="alert" title={t('common.loadError')} />
+  if (error)
+    return (
+      <Banner
+        status="danger"
+        role="alert"
+        title={t('common.loadError')}
+        actions={
+          <Button variant="outline" size="sm" onClick={() => refetch()} loading={isFetching}>
+            {t('common.retry')}
+          </Button>
+        }
+      />
+    )
   if (!stats) return <EmptyState title={t('common.noData')} />
 
   return (

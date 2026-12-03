@@ -45,10 +45,10 @@ html {
   --finance-chart-muted: #d1d5db;
   --finance-warning: #9a6b00;
   --finance-warning-hover: #7f5700;
-  --finance-danger: #a43f3f;
-  --finance-danger-hover: #8f3434;
-  --finance-danger-bg: #f8ecec;
-  --finance-danger-border: #e2b9b9;
+  --finance-danger: #c2262e;
+  --finance-danger-hover: #a11e25;
+  --finance-danger-bg: #fdeeee;
+  --finance-danger-border: #eeb4b6;
   --finance-success-bg: #e7f3f5;
   --finance-success-border: #b8d8dd;
   --finance-warning-bg: #fff7e0;
@@ -310,17 +310,40 @@ input[type='radio'] {
 
 .finance-count-badge {
   display: inline-flex;
-  min-width: 1.125rem;
-  height: 1.125rem;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
+  min-width: 16px;
+  height: 16px;
   border-radius: 9999px;
-  padding: 0 0.3125rem;
-  background-color: var(--finance-seal);
-  color: var(--finance-primary);
-  font-size: 0.6875rem;
+  padding: 0 4px;
+  background-color: var(--finance-danger);
+  color: #ffffff;
+  font-size: 11px;
   font-weight: 700;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+
+/* Trim the line box to the digits' cap height so flex centering centers the ink, not the font's ascent/descent. */
+.finance-count-badge > span {
+  display: block;
+  text-box: trim-both cap alphabetic;
+}
+
+/* Destructive outline: red text and border, so it never reads as a neutral action. */
+.finance-danger-outline {
+  --tui-ink: var(--finance-danger);
+  --tui-rule-strong: var(--finance-danger-border);
+}
+
+.finance-danger-outline:hover:not(:disabled) {
+  background-color: var(--finance-danger-bg);
+}
+
+/* trust-ui banners carry a thick start-edge rule; keep them as plain bordered notices. */
+[class*='_banner_'] {
+  border-inline-start: 1px solid var(--tui-rule) !important;
 }
 
 .finance-tab-active {

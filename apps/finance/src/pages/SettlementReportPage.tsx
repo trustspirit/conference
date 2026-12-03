@@ -263,13 +263,13 @@ export default function SettlementReportPage() {
           <>
             <div className="mb-6 flex items-end justify-between gap-4 border-t border-finance-border pt-4">
               <SignatureBlock
-                label="Requested by"
+                label={t('field.requestedBy')}
                 signature={creatorSignature}
                 signatureAlt="creator signature"
                 name={creatorName}
               />
               <SignatureBlock
-                label="Approved by"
+                label={t('field.approvedBy')}
                 signature={settlements[0]?.approvalSignature}
                 signatureAlt="signature"
                 name={settlements[0]?.approvedBy?.name}

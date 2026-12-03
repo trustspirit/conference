@@ -19,9 +19,13 @@ export default function ItemsTable({ items, totalAmount, totalAmountUsd }: Props
     <FinanceTable variant="embedded" wrapperClassName="mb-6">
       <FinanceTable.Head>
         <tr>
-          <FinanceTable.Th size="compact">#</FinanceTable.Th>
+          <FinanceTable.Th size="compact" className="hidden sm:table-cell">
+            #
+          </FinanceTable.Th>
           <FinanceTable.Th size="compact">{t('field.comments')}</FinanceTable.Th>
-          <FinanceTable.Th size="compact">{t('field.budgetCode')}</FinanceTable.Th>
+          <FinanceTable.Th size="compact" className="hidden sm:table-cell">
+            {t('field.budgetCode')}
+          </FinanceTable.Th>
           <FinanceTable.Th size="compact" align="right">
             {t('field.totalAmount')}
           </FinanceTable.Th>
@@ -30,11 +34,14 @@ export default function ItemsTable({ items, totalAmount, totalAmountUsd }: Props
       <FinanceTable.Body>
         {items.map((item, i) => (
           <FinanceTable.Row key={i} hover={false}>
-            <FinanceTable.Td size="compact" className="align-top">
+            <FinanceTable.Td size="compact" className="hidden align-top sm:table-cell">
               {i + 1}
             </FinanceTable.Td>
             <FinanceTable.Td size="compact">
               <div>{item.description}</div>
+              <div className="mt-0.5 text-xs text-finance-muted sm:hidden">
+                {item.budgetCode} {t(`budgetCode.${item.budgetCode}`)}
+              </div>
               {item.transportDetail && (
                 <div className="mt-1 text-xs text-finance-primary bg-finance-primary-surface rounded px-2 py-1.5 space-y-0.5">
                   <div>
@@ -76,13 +83,13 @@ export default function ItemsTable({ items, totalAmount, totalAmountUsd }: Props
                 </div>
               )}
             </FinanceTable.Td>
-            <FinanceTable.Td size="compact" className="align-top">
+            <FinanceTable.Td size="compact" className="hidden align-top sm:table-cell">
               {item.budgetCode}
               <span className="ml-1 text-xs text-finance-muted">
                 {t(`budgetCode.${item.budgetCode}`)}
               </span>
             </FinanceTable.Td>
-            <FinanceTable.Td size="compact" align="right" className="align-top">
+            <FinanceTable.Td size="compact" align="right" className="whitespace-nowrap align-top">
               {formatAmount(item.amount, getItemCurrency(item))}
             </FinanceTable.Td>
           </FinanceTable.Row>
@@ -90,10 +97,11 @@ export default function ItemsTable({ items, totalAmount, totalAmountUsd }: Props
       </FinanceTable.Body>
       <FinanceTable.Footer className="font-medium">
         <tr>
-          <FinanceTable.Td size="compact" colSpan={3} align="right">
+          <FinanceTable.Td size="compact" colSpan={2} className="hidden sm:table-cell" />
+          <FinanceTable.Td size="compact" align="right">
             {t('field.totalAmount')}
           </FinanceTable.Td>
-          <FinanceTable.Td size="compact" align="right">
+          <FinanceTable.Td size="compact" align="right" className="whitespace-nowrap">
             {formatTotals(totalAmount, usdTotal)}
           </FinanceTable.Td>
         </tr>

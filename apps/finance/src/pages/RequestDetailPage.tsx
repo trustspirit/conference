@@ -143,7 +143,7 @@ export default function RequestDetailPage() {
 
   return (
     <Layout>
-      {checklist && <div className="mb-4 sm:hidden">{checklist}</div>}
+      {checklist && <div className="mb-4 lg:hidden">{checklist}</div>}
 
       <div className="flex justify-center gap-6">
         <div className="min-w-0 max-w-4xl flex-1 overflow-x-clip">
@@ -154,13 +154,23 @@ export default function RequestDetailPage() {
               nextId={queue.nextId}
               onNext={queue.leaveTo}
             />
-            <div className="mb-4 flex items-start justify-between gap-3">
+            <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
               <div className="min-w-0">
-                <h2 className="text-xl font-bold text-finance-text">{t('detail.title')}</h2>
-                <p className="text-sm text-finance-muted">{t('detail.subtitle')}</p>
+                <p className="text-sm text-finance-muted">
+                  {t('detail.title')}
+                  <span className="hidden sm:inline"> ({t('detail.subtitle')})</span>
+                </p>
+                <h1 className="mt-1 truncate text-2xl font-bold tracking-[-0.02em] text-finance-text sm:text-[1.75rem]">
+                  {request.payee}
+                </h1>
               </div>
-              <StatusBadge status={request.status} />
-            </div>
+              <div className="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-1.5">
+                <StatusBadge status={request.status} />
+                <p className="text-2xl font-bold tabular-nums tracking-[-0.01em] text-finance-primary sm:text-[1.75rem]">
+                  {formatTotals(request.totalAmount, request.totalAmountUsd || 0)}
+                </p>
+              </div>
+            </header>
 
             <StatusProgress status={request.status} signoff={request} />
 
@@ -245,7 +255,7 @@ export default function RequestDetailPage() {
           </div>
         </div>
 
-        {checklist && <div className="hidden shrink-0 sm:block">{checklist}</div>}
+        {checklist && <div className="hidden shrink-0 lg:block">{checklist}</div>}
       </div>
 
       <Dialog open={dialog === 'review'} onClose={close} size="md">

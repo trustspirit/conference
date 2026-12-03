@@ -10,12 +10,15 @@ interface Props {
 
 export default function InfoGrid({ items, className = '' }: Props) {
   return (
-    <div className={`grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 ${className}`}>
+    <dl className={`grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-3 ${className}`}>
       {items.map((item, i) => (
-        <div key={i} className="min-w-0 break-words text-finance-text">
-          <span className="text-finance-muted">{item.label}:</span> {item.value}
+        <div key={i} className="min-w-0">
+          <dt className="text-xs text-finance-muted">{item.label}</dt>
+          <dd className="mt-0.5 break-words text-sm font-medium text-finance-text">
+            {item.value || '-'}
+          </dd>
         </div>
       ))}
-    </div>
+    </dl>
   )
 }

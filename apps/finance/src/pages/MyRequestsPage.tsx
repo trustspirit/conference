@@ -26,8 +26,6 @@ type MyFilter = 'all' | 'pending' | 'reviewed' | 'approved' | 'rejected' | 'sett
 const FILTERS: MyFilter[] = ['all', 'pending', 'reviewed', 'approved', 'settled', 'rejected']
 const CLOSED_STATUSES: RequestStatus[] = ['cancelled', 'rejected', 'force_rejected']
 
-const dangerOutline = { '--tui-ink': 'var(--finance-danger)' } as React.CSSProperties
-
 /**
  * Resubmit entry for a closed request. The list only sees loaded pages, so it asks
  * once per closed row whether a resubmission already exists and links to it instead
@@ -71,7 +69,7 @@ function RowAction({
       <Button
         variant="outline"
         size="sm"
-        style={dangerOutline}
+        className="finance-danger-outline"
         disabled={cancelDisabled}
         onClick={() => onCancel(request.id)}
       >

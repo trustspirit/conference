@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next'
-import { Badge } from 'trust-ui-react'
 import type { AppUser } from '../../types'
 import { userDisplayName } from './userHelpers'
 
@@ -25,9 +24,9 @@ export default function UserIdentity({
         )}
         {isMe && <span className="shrink-0 text-xs text-finance-primary">{t('users.me')}</span>}
         {pending && (
-          <Badge variant="subtle" color="warning" size="sm" className="shrink-0">
+          <span className="shrink-0 rounded-sm bg-finance-warning-bg px-1.5 text-[0.6875rem] font-medium leading-[1.125rem] text-finance-warning">
             {t('members.pendingBadge')}
-          </Badge>
+          </span>
         )}
       </p>
       <p className="truncate text-xs text-finance-muted">

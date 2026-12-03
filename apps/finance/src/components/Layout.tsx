@@ -9,15 +9,11 @@ import ProjectSelector from './ProjectSelector'
 import ProjectClosedNotice from './ProjectClosedNotice'
 import DeletedProjectsBanner from './DeletedProjectsBanner'
 import { GearIcon, MenuIcon, ChevronDownIcon } from './Icons'
+import CountBadge from './CountBadge'
 import FloatingChatButton from './chat/FloatingChatButton'
 import UserMenu from './shell/UserMenu'
 import MobileNavDrawer from './shell/MobileNavDrawer'
 import { useNavigation, type NavItem } from './shell/navigation'
-
-function CountBadge({ count }: { count?: number }) {
-  if (!count) return null
-  return <span className="finance-count-badge ml-1.5">{count > 99 ? '99+' : count}</span>
-}
 
 function NavLinks({ items, isActive }: { items: NavItem[]; isActive: (path: string) => boolean }) {
   return items.map((item) => (
@@ -28,7 +24,7 @@ function NavLinks({ items, isActive }: { items: NavItem[]; isActive: (path: stri
       className="finance-masthead-link flex items-center whitespace-nowrap rounded-md px-3 py-1.5 text-sm"
     >
       {item.label}
-      <CountBadge count={item.badge} />
+      <CountBadge count={item.badge} className="ml-1.5" />
     </Link>
   ))
 }
@@ -56,7 +52,7 @@ function NavMenu({
           endIcon={<ChevronDownIcon className="h-3.5 w-3.5" />}
         >
           {label}
-          <CountBadge count={pending} />
+          <CountBadge count={pending} className="ml-1.5" />
         </Button>
       </Menu.Trigger>
       <Menu.Content>
@@ -68,7 +64,7 @@ function NavMenu({
           >
             <span className="flex w-full items-center justify-between gap-3">
               {item.label}
-              <CountBadge count={item.badge} />
+              <CountBadge count={item.badge} className="ml-1.5" />
             </span>
           </Menu.Item>
         ))}
@@ -100,7 +96,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="hidden items-center gap-1 md:flex">
+          <div className="hidden items-center gap-1 lg:flex">
             <NavLinks items={nav.requests} isActive={nav.isActive} />
             {nav.admin.length > 0 && (
               <>
@@ -113,7 +109,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             )}
           </div>
 
-          <div className="hidden items-center gap-1 md:flex">
+          <div className="hidden items-center gap-1 lg:flex">
             {nav.canAccessSettings && (
               <Link
                 to="/settings"
@@ -130,7 +126,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <UserMenu userName={nav.userName} role={nav.displayRole} onLogout={logout} />
           </div>
 
-          <div className="flex shrink-0 items-center gap-1 md:hidden">
+          <div className="flex shrink-0 items-center gap-1 lg:hidden">
             <CountBadge
               count={[...nav.admin, ...nav.management].reduce((n, i) => n + (i.badge ?? 0), 0)}
             />
@@ -150,7 +146,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         nav={nav}
         onLogout={logout}
       />
-      <main className="mx-auto mt-14 max-w-6xl px-3 py-4 sm:px-4 sm:py-6 print:mt-0">
+      <main className="mx-auto mt-14 max-w-6xl px-3 pb-24 pt-4 sm:px-4 sm:pt-6 print:mt-0 print:pb-0">
         <DeletedProjectsBanner className="mb-4" />
         {isProjectClosed(currentProject) && <ProjectClosedNotice className="mb-4" />}
         {children}

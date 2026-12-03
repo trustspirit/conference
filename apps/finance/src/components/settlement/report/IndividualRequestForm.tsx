@@ -58,13 +58,13 @@ export default function IndividualRequestForm({
 
       <div className="mt-4 flex items-end justify-between gap-4 border-t border-finance-border pt-4">
         <SignatureBlock
-          label="Requested by"
+          label={t('field.requestedBy')}
           signature={requesterSignature}
           signatureAlt="signature"
           name={req.payee}
         />
         <SignatureBlock
-          label="Approved by"
+          label={t('field.approvedBy')}
           signature={req.approvalSignature}
           signatureAlt="signature"
           name={req.approvedBy?.name}

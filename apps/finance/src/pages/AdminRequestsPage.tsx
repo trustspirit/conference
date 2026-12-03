@@ -394,7 +394,7 @@ export default function AdminRequestsPage() {
           options={FILTERS.map((f) => ({ value: f, label: t(`status.${f}`, f) }))}
         />
         {!corporateCardOnly && (
-          <div className="sm:hidden">
+          <div className="md:hidden">
             <Select
               size="sm"
               fullWidth
@@ -420,7 +420,7 @@ export default function AdminRequestsPage() {
         <EmptyState title={t('common.noData')} />
       ) : (
         <>
-          <div className="hidden sm:block">
+          <div className="hidden md:block [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
             <FinanceTable>
               <FinanceTable.Head>
                 <tr>
@@ -509,7 +509,7 @@ export default function AdminRequestsPage() {
             </FinanceTable>
           </div>
 
-          <div className="sm:hidden">
+          <div className="md:hidden">
             <div className={`space-y-3 transition-opacity ${refetching ? 'opacity-40' : ''}`}>
               {accessible.map((req) => {
                 const remarks = renderRemarks(req)

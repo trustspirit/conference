@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Banner } from 'trust-ui-react'
 import { useRequest } from '../../hooks/queries/useRequests'
 import type { PaymentRequest } from '../../types'
+import TextLink from '../TextLink'
 
 /** Where this request came from (resubmission, corporate-card split) and why it was turned down. */
 export default function RequestNotices({ request }: { request: PaymentRequest }) {
@@ -23,12 +24,9 @@ export default function RequestNotices({ request }: { request: PaymentRequest })
               : undefined
           }
           actions={
-            <Link
-              to={`/request/${request.originalRequestId}`}
-              className="text-sm text-finance-primary hover:underline"
-            >
+            <TextLink to={`/request/${request.originalRequestId}`}>
               {t('approval.originalRequest')}
-            </Link>
+            </TextLink>
           }
         />
       )}
