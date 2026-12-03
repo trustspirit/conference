@@ -12,6 +12,11 @@ import { resolvePendingSignupRecipients } from './lib/pendingSignupRecipients'
 import { computeProjectStats, archiveProjectSummary } from './lib/projectSummary'
 import { isOwnBankBookPath, routeMapPathsOf, purgeablePathsOf } from './lib/storagePaths'
 import { totalsCorrection } from './lib/requestTotals'
+import {
+  accountDeletionDenial,
+  accountsToPurgeWithProject,
+  type SystemRole
+} from './lib/accountDeletion'
 
 admin.initializeApp()
 
@@ -553,63 +558,124 @@ export const cleanupDeletedProjects = onSchedule(
         )
       )
 
+      // Members who exist only for this project leave with it (system admins stay).
+      const memberUids = Object.keys(projectDoc.data().memberRoles ?? {})
+      const [allProjects, memberDocs] = await Promise.all([
+        db.collection('projects').select('memberRoles').get(),
+        Promise.all(memberUids.map((uid) => db.doc(`users/${uid}`).get()))
+      ])
+      const accounts = accountsToPurgeWithProject({
+        projectId,
+        memberUids,
+        roles: Object.fromEntries(
+          memberDocs.map((d) => [d.id, getSystemRole(d.data()) as SystemRole])
+        ),
+        otherProjects: allProjects.docs.map((d) => ({
+          projectId: d.id,
+          memberRoles: d.data().memberRoles
+        }))
+      })
+
       // Delete the project document together with its subcollections (opsBudgetInclusions)
       await db.recursiveDelete(projectDoc.ref)
+      for (const uid of accounts) {
+        try {
+          await purgeUserAccount(uid)
+        } catch (err) {
+          console.error(`Failed to purge account ${uid} of project ${projectId}`, err)
+        }
+      }
       console.log(
-        `Deleted project ${projectId}: ${requests.size} requests, ${settlements.size} settlements, ${storagePaths.length + orphanedFiles.length + orphanedRouteMaps.length} files`
+        `Deleted project ${projectId}: ${requests.size} requests, ${settlements.size} settlements, ${storagePaths.length + orphanedFiles.length + orphanedRouteMaps.length} files, ${accounts.length} accounts`
       )
     }
   }
 )
 
-// 사용자 삭제 (Firestore 문서 + Firebase Auth 계정)
+async function deleteStoragePrefix(prefix: string, keep: (path: string) => boolean = () => false) {
+  const [files] = await bucket.getFiles({ prefix })
+  await Promise.all(
+    files
+      .filter((f) => !keep(f.name))
+      .map((f) =>
+        f.delete().catch(() => {
+          /* ignore missing */
+        })
+      )
+  )
+}
+
+/**
+ * Removes an account and everything that is only theirs: user doc, Auth user, project
+ * memberships, personal bank book, and vendor bank books no remaining request uses.
+ */
+async function purgeUserAccount(uid: string) {
+  const db = admin.firestore()
+  const projects = await db.collection('projects').select('memberRoles').get()
+  await Promise.all(
+    projects.docs
+      .filter((d) => (d.data().memberRoles ?? {})[uid] !== undefined)
+      .map((d) => d.ref.update({ [`memberRoles.${uid}`]: FieldValue.delete() }))
+  )
+
+  const stillReferenced = new Set<string>()
+  const ownRequests = await db
+    .collection('requests')
+    .where('requestedBy.uid', '==', uid)
+    .select('vendorBankBookPath')
+    .get()
+  for (const r of ownRequests.docs) {
+    const path = r.data().vendorBankBookPath
+    if (typeof path === 'string') stillReferenced.add(path)
+  }
+
+  if (isSafeUid(uid)) {
+    await deleteStoragePrefix(`bankbook/${uid}/`)
+    await deleteStoragePrefix(`vendor-bankbook/${uid}/`, (path) => stillReferenced.has(path))
+  }
+
+  await db.doc(`users/${uid}`).delete()
+  try {
+    await admin.auth().deleteUser(uid)
+  } catch (error) {
+    if ((error as { code?: string }).code !== 'auth/user-not-found') {
+      console.warn(`Auth account deletion failed for ${uid}:`, error)
+    }
+  }
+}
+
+function isSafeUid(uid: unknown): uid is string {
+  return typeof uid === 'string' && /^[A-Za-z0-9_-]+$/.test(uid)
+}
+
+// 계정 삭제: super_admin, 시스템 admin, 또는 대상의 모든 프로젝트를 운영하는 프로젝트 admin
 export const deleteUserAccount = onCall(async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Must be logged in')
   }
-
-  // 호출자가 admin 또는 super_admin인지 확인
-  const callerDoc = await admin.firestore().doc(`users/${request.auth.uid}`).get()
-  const callerRole = getSystemRole(callerDoc.data())
-  if (callerRole !== 'super_admin') {
-    throw new HttpsError('permission-denied', 'Only super_admin can delete users')
-  }
-
   const { uid } = request.data as { uid: string }
-  if (!uid) {
+  if (!isSafeUid(uid)) {
     throw new HttpsError('invalid-argument', 'User UID is required')
   }
 
-  // super_admin은 삭제 불가
-  const targetDoc = await admin.firestore().doc(`users/${uid}`).get()
-  if (targetDoc.exists && getSystemRole(targetDoc.data()) === 'super_admin') {
-    throw new HttpsError('permission-denied', 'Cannot delete super_admin')
+  const db = admin.firestore()
+  const [callerDoc, targetDoc, projects] = await Promise.all([
+    db.doc(`users/${request.auth.uid}`).get(),
+    db.doc(`users/${uid}`).get(),
+    db.collection('projects').select('memberRoles').get()
+  ])
+  const denial = accountDeletionDenial({
+    callerUid: request.auth.uid,
+    callerRole: getSystemRole(callerDoc.data()) as SystemRole,
+    targetUid: uid,
+    targetRole: getSystemRole(targetDoc.data()) as SystemRole,
+    projects: projects.docs.map((d) => ({ projectId: d.id, memberRoles: d.data().memberRoles }))
+  })
+  if (denial) {
+    throw new HttpsError('permission-denied', denial)
   }
 
-  // 본인 삭제 불가
-  if (uid === request.auth.uid) {
-    throw new HttpsError('permission-denied', 'Cannot delete yourself')
-  }
-
-  // Firestore 문서 삭제
-  await admin.firestore().doc(`users/${uid}`).delete()
-
-  // Firebase Auth 계정 삭제
-  try {
-    await admin.auth().deleteUser(uid)
-  } catch (error) {
-    console.warn(`Auth account deletion failed for ${uid}:`, error)
-  }
-
-  // 프로젝트 memberRoles에서 제거
-  const projectsSnapshot = await admin.firestore().collection('projects').get()
-  for (const projectDoc of projectsSnapshot.docs) {
-    const memberRoles = (projectDoc.data()?.memberRoles ?? {}) as Record<string, unknown>
-    if (memberRoles[uid] !== undefined) {
-      await projectDoc.ref.update({ [`memberRoles.${uid}`]: FieldValue.delete() })
-    }
-  }
-
+  await purgeUserAccount(uid)
   console.log(`User ${uid} deleted by ${request.auth.uid}`)
   return { success: true }
 })

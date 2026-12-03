@@ -631,7 +631,7 @@
     "memberCount": "{{count}} members",
     "personalSettings": "Personal Settings",
     "projectSettings": "Project Settings",
-    "deleteConfirm": "Are you sure you want to delete \"{{name}}\"? Its budget report is preserved immediately and you can restore it within 10 days. After 10 days, all requests, receipts and other data are permanently deleted.",
+    "deleteConfirm": "Delete \"{{name}}\"? The budget report is kept right away and the project can be restored within 10 days. After 10 days all data — requests, receipts — is permanently deleted, along with the accounts and bank book copies of members (except admins) who belong to no other project.",
     "recentlyDeleted": "Recently Deleted",
     "restore": "Restore",
     "closeProject": "Close project",
@@ -834,7 +834,12 @@
     "roleChangeAction": "Change",
     "roleChangeConfirm": "Change {{name}}’s role to {{role}}?",
     "roleChangeTitle": "Change role",
-    "roleChanged": "Changed {{name}}’s role."
+    "roleChanged": "Changed {{name}}’s role.",
+    "deleteAccount": "Delete account",
+    "deleteAccountTitle": "Permanently delete this account?",
+    "deleteAccountConfirm": "{{name}} ({{email}})'s account and uploaded personal files such as bank book copies will be permanently deleted. This can't be undone. Requests they filed stay on record.",
+    "accountDeleted": "Deleted {{name}}'s account.",
+    "deleteAccountOtherProjects": "{{name}} also belongs to another project, so the account can't be deleted. You can remove them from this project instead."
   },
   "noProjects": {
     "title": "No projects yet",
@@ -861,7 +866,7 @@
     "promoteConfirm": "Make {{name}} a system admin?",
     "promoted": "{{name}} is now a system admin.",
     "deleteTitle": "Delete account",
-    "deleteConfirm": "Delete the account {{name}} ({{email}})? This cannot be undone.",
+    "deleteConfirm": "{{name}} ({{email}})'s account and personal files such as bank book copies will be permanently deleted. This can't be undone.",
     "deleted": "Deleted the account {{name}}.",
     "deleteFailed": "Failed to delete the account."
   }

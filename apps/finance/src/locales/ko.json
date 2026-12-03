@@ -631,7 +631,7 @@
     "memberCount": "{{count}}명",
     "personalSettings": "내 설정",
     "projectSettings": "프로젝트 설정",
-    "deleteConfirm": "\"{{name}}\" 프로젝트를 삭제하시겠습니까? 삭제하면 버짓 리포트가 즉시 보존되고, 10일 이내에는 복원할 수 있습니다. 10일이 지나면 신청서·영수증 등 모든 데이터가 영구 삭제됩니다.",
+    "deleteConfirm": "\"{{name}}\" 프로젝트를 삭제하시겠습니까? 삭제하면 버짓 리포트가 즉시 보존되고, 10일 이내에는 복원할 수 있습니다. 10일이 지나면 신청서·영수증 등 모든 데이터와 함께, 다른 프로젝트에 속하지 않은 멤버(관리자 제외)의 계정과 통장사본도 영구 삭제됩니다.",
     "recentlyDeleted": "최근 삭제됨",
     "restore": "복원",
     "closeProject": "프로젝트 닫기",
@@ -834,7 +834,12 @@
     "roleChangeAction": "변경",
     "roleChangeConfirm": "{{name}} 님의 역할을 {{role}}(으)로 변경할까요?",
     "roleChangeTitle": "역할 변경",
-    "roleChanged": "{{name}} 님의 역할을 변경했습니다."
+    "roleChanged": "{{name}} 님의 역할을 변경했습니다.",
+    "deleteAccount": "계정 삭제",
+    "deleteAccountTitle": "계정을 영구 삭제할까요?",
+    "deleteAccountConfirm": "{{name}} ({{email}}) 님의 계정과 통장사본 등 업로드한 개인 파일이 영구 삭제되며 되돌릴 수 없습니다. 이미 작성한 신청서 기록은 남습니다.",
+    "accountDeleted": "{{name}} 님의 계정을 삭제했습니다.",
+    "deleteAccountOtherProjects": "{{name}} 님은 다른 프로젝트에도 속해 있어 계정을 삭제할 수 없습니다. 이 프로젝트에서 제거만 할 수 있습니다."
   },
   "noProjects": {
     "title": "아직 프로젝트가 없습니다",
@@ -861,7 +866,7 @@
     "promoteConfirm": "{{name}} 님을 시스템 관리자로 지정할까요?",
     "promoted": "{{name}} 님을 시스템 관리자로 지정했습니다.",
     "deleteTitle": "계정 삭제",
-    "deleteConfirm": "{{name}} ({{email}}) 계정을 삭제할까요? 되돌릴 수 없습니다.",
+    "deleteConfirm": "{{name}} ({{email}}) 계정과 통장사본 등 개인 파일이 영구 삭제되며 되돌릴 수 없습니다.",
     "deleted": "{{name}} 계정을 삭제했습니다.",
     "deleteFailed": "계정 삭제에 실패했습니다."
   }

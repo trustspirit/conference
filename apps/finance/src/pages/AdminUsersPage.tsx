@@ -1,18 +1,23 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate } from 'react-router-dom'
-import { Banner, IconButton, Popover, Select, TextField, useToast } from 'trust-ui-react'
+import { Banner, IconButton, Menu, Popover, Select, TextField, useToast } from 'trust-ui-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
 import { effectiveSystemRole, useProjectRole } from '../hooks/useProjectRole'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useProjectMembers, ProjectMember } from '../hooks/queries/useProjectMembers'
-import { useUpdateProjectMemberRole, useRemoveProjectMember } from '../hooks/queries/useUsers'
+import {
+  useUpdateProjectMemberRole,
+  useRemoveProjectMember,
+  useDeleteUser
+} from '../hooks/queries/useUsers'
 import { ProjectRole } from '../types'
 import Layout from '../components/Layout'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 import { TableSkeleton } from '../components/skeletons'
-import { TrashIcon } from '../components/Icons'
+import { MoreIcon } from '../components/Icons'
 import FinanceTable from '../components/table/FinanceTable'
 import AddMemberPanel from '../components/settings/AddMemberPanel'
 import MemberBankInfo from '../components/settings/MemberBankInfo'
@@ -56,12 +61,14 @@ function MemberControls({
   member,
   isMe,
   onRoleChange,
-  onRemove
+  onRemove,
+  onDeleteAccount
 }: {
   member: ProjectMember
   isMe: boolean
   onRoleChange: (member: ProjectMember, role: ProjectRole) => void
   onRemove: (member: ProjectMember) => void
+  onDeleteAccount: (member: ProjectMember) => void
 }) {
   const { t } = useTranslation()
   const roleOptions = useAssignableRoleOptions()
@@ -78,16 +85,29 @@ function MemberControls({
           fullWidth
         />
       </div>
-      <IconButton
-        shape="pill"
-        label={t('members.remove')}
-        tooltip
-        size="sm"
-        variant="ghost"
-        disabled={isMe}
-        onClick={() => onRemove(member)}
-        icon={<TrashIcon className="h-4 w-4" />}
-      />
+      <Menu>
+        <Menu.Trigger>
+          <IconButton
+            shape="pill"
+            label={t('common.more')}
+            size="sm"
+            variant="ghost"
+            disabled={isMe}
+            icon={<MoreIcon />}
+          />
+        </Menu.Trigger>
+        <Menu.Content>
+          <Menu.Item onClick={() => onRemove(member)}>{t('members.remove')}</Menu.Item>
+          <Menu.Divider />
+          <Menu.Item
+            onClick={() => onDeleteAccount(member)}
+            disabled={member.projectRole === 'admin'}
+            danger
+          >
+            {t('members.deleteAccount')}
+          </Menu.Item>
+        </Menu.Content>
+      </Menu>
     </div>
   )
 }
@@ -101,6 +121,9 @@ export default function AdminUsersPage() {
   const { data: members = [], isLoading, error } = useProjectMembers()
   const updateRole = useUpdateProjectMemberRole()
   const removeMember = useRemoveProjectMember()
+  const deleteUser = useDeleteUser()
+  // One layout at a time: a hidden duplicate would also own a Menu anchored to nothing.
+  const isWide = useMediaQuery('(min-width: 640px)')
   const [search, setSearch] = useState('')
   const [pendingAction, setPendingAction] = useState<ConfirmAction | null>(null)
 
@@ -168,6 +191,33 @@ export default function AdminUsersPage() {
     })
   }
 
+  const handleDeleteAccount = (member: ProjectMember) => {
+    if (member.uid === currentUser?.uid) return
+    const name = userDisplayName(member)
+    setPendingAction({
+      title: t('members.deleteAccountTitle'),
+      message: t('members.deleteAccountConfirm', { name, email: member.email }),
+      confirmLabel: t('members.deleteAccount'),
+      tone: 'danger',
+      run: async () => {
+        try {
+          await deleteUser.mutateAsync(member.uid)
+          toast({ variant: 'success', message: t('members.accountDeleted', { name }) })
+        } catch (err) {
+          const code = (err as { message?: string }).message
+          toast({
+            variant: 'danger',
+            message:
+              code === 'outside_admin_scope'
+                ? t('members.deleteAccountOtherProjects', { name })
+                : t('superAdmin.deleteFailed')
+          })
+          throw err
+        }
+      }
+    })
+  }
+
   const isMe = (m: ProjectMember) => m.uid === currentUser?.uid
 
   const renderList = () => {
@@ -182,60 +232,60 @@ export default function AdminUsersPage() {
       )
     }
     if (visibleMembers.length === 0) return <EmptyState title={t('members.noMatch')} />
-    return (
-      <>
-        <div className="hidden sm:block">
-          <FinanceTable>
-            <FinanceTable.Head>
-              <tr>
-                <FinanceTable.Th>{t('field.displayName')}</FinanceTable.Th>
-                <FinanceTable.Th>{t('field.email')}</FinanceTable.Th>
-                <FinanceTable.Th>{t('field.phone')}</FinanceTable.Th>
-                <FinanceTable.Th className="w-[15rem]">{t('role.label')}</FinanceTable.Th>
-              </tr>
-            </FinanceTable.Head>
-            <FinanceTable.Body>
-              {visibleMembers.map((m) => (
-                <FinanceTable.Row key={m.uid}>
-                  <FinanceTable.Td>
-                    <MemberName member={m} isMe={isMe(m)} />
-                  </FinanceTable.Td>
-                  <FinanceTable.Td className="text-finance-muted">{m.email}</FinanceTable.Td>
-                  <FinanceTable.Td className="text-finance-muted">{m.phone || '-'}</FinanceTable.Td>
-                  <FinanceTable.Td>
-                    <MemberControls
-                      member={m}
-                      isMe={isMe(m)}
-                      onRoleChange={handleRoleChange}
-                      onRemove={handleRemove}
-                    />
-                  </FinanceTable.Td>
-                </FinanceTable.Row>
-              ))}
-            </FinanceTable.Body>
-          </FinanceTable>
-        </div>
-
-        <ul className="finance-panel divide-y divide-finance-border-soft rounded-lg sm:hidden">
-          {visibleMembers.map((m) => (
-            <li key={m.uid} className="space-y-2 px-3 py-3">
-              <div className="min-w-0">
-                <MemberName member={m} isMe={isMe(m)} />
-                <p className="truncate text-xs text-finance-muted">
-                  {m.email}
-                  {m.phone ? ` · ${m.phone}` : ''}
-                </p>
-              </div>
-              <MemberControls
-                member={m}
-                isMe={isMe(m)}
-                onRoleChange={handleRoleChange}
-                onRemove={handleRemove}
-              />
-            </li>
-          ))}
-        </ul>
-      </>
+    return isWide ? (
+      <div>
+        <FinanceTable>
+          <FinanceTable.Head>
+            <tr>
+              <FinanceTable.Th>{t('field.displayName')}</FinanceTable.Th>
+              <FinanceTable.Th>{t('field.email')}</FinanceTable.Th>
+              <FinanceTable.Th>{t('field.phone')}</FinanceTable.Th>
+              <FinanceTable.Th className="w-[15rem]">{t('role.label')}</FinanceTable.Th>
+            </tr>
+          </FinanceTable.Head>
+          <FinanceTable.Body>
+            {visibleMembers.map((m) => (
+              <FinanceTable.Row key={m.uid}>
+                <FinanceTable.Td>
+                  <MemberName member={m} isMe={isMe(m)} />
+                </FinanceTable.Td>
+                <FinanceTable.Td className="text-finance-muted">{m.email}</FinanceTable.Td>
+                <FinanceTable.Td className="text-finance-muted">{m.phone || '-'}</FinanceTable.Td>
+                <FinanceTable.Td>
+                  <MemberControls
+                    member={m}
+                    isMe={isMe(m)}
+                    onRoleChange={handleRoleChange}
+                    onRemove={handleRemove}
+                    onDeleteAccount={handleDeleteAccount}
+                  />
+                </FinanceTable.Td>
+              </FinanceTable.Row>
+            ))}
+          </FinanceTable.Body>
+        </FinanceTable>
+      </div>
+    ) : (
+      <ul className="finance-panel divide-y divide-finance-border-soft rounded-lg">
+        {visibleMembers.map((m) => (
+          <li key={m.uid} className="space-y-2 px-3 py-3">
+            <div className="min-w-0">
+              <MemberName member={m} isMe={isMe(m)} />
+              <p className="truncate text-xs text-finance-muted">
+                {m.email}
+                {m.phone ? ` · ${m.phone}` : ''}
+              </p>
+            </div>
+            <MemberControls
+              member={m}
+              isMe={isMe(m)}
+              onRoleChange={handleRoleChange}
+              onRemove={handleRemove}
+              onDeleteAccount={handleDeleteAccount}
+            />
+          </li>
+        ))}
+      </ul>
     )
   }
 
