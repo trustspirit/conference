@@ -28,6 +28,24 @@ service cloud.firestore {
         );
     }
 
+    // Same test as isActiveCaller() for an arbitrary user doc's data.
+    function isActiveUserData(u) {
+      return u.get('systemRole', null) in ['admin', 'super_admin']
+        || u.get('assignedProjectCount', 0) > 0;
+    }
+
+    // A project a pending account may ask to join: public, active, open, not deleted.
+    // A missing visibility means hidden.
+    function requestableProject(projectId) {
+      let path = /databases/$(database)/documents/projects/$(projectId);
+      return projectId is string
+        && exists(path)
+        && get(path).data.get('visibility', 'hidden') == 'public'
+        && get(path).data.get('isActive', false) == true
+        && get(path).data.get('closedAt', null) == null
+        && get(path).data.get('deletedAt', null) == null;
+    }
+
     function projectDoc(projectId) {
       return get(/databases/$(database)/documents/projects/$(projectId)).data;
     }
@@ -146,10 +164,17 @@ service cloud.firestore {
         && request.auth.uid == userId
         && request.resource.data.systemRole == 'member'
         && request.resource.data.get('assignedProjectCount', 0) == 0;
+      // A join request may only name a project the account could pick in the
+      // signup picker; clearing it (null) is always allowed.
       allow update: if (
           request.auth.uid == userId
           && !('systemRole' in request.resource.data.diff(resource.data).affectedKeys())
           && !('assignedProjectCount' in request.resource.data.diff(resource.data).affectedKeys())
+          && (
+            !('requestedProjectId' in request.resource.data.diff(resource.data).affectedKeys())
+            || request.resource.data.requestedProjectId == null
+            || requestableProject(request.resource.data.requestedProjectId)
+          )
         ) || isSuperAdmin();
       allow delete: if isSuperAdmin();
     }
@@ -363,13 +388,59 @@ service cloud.firestore {
         && (isSuperAdmin() || request.auth.uid in resource.data.memberAdminUids);
       allow write: if false;
     }
+    // memberRoles keys this write adds (list, so the single key can be indexed).
+    function addedMemberUids() {
+      return request.resource.data.get('memberRoles', {}).keys()
+        .removeAll(resource.data.get('memberRoles', {}).keys());
+    }
+
+    // A pending account may be placed only in the project it asked to join,
+    // except by super_admin. One added key per write so a single user-doc get
+    // covers the whole write. Role changes and removals are unaffected.
+    function addsOnlyAllowedMember(projectId) {
+      let added = addedMemberUids();
+      return added.size() == 0
+        || isSuperAdmin()
+        || (
+          added.size() == 1
+          && exists(/databases/$(database)/documents/users/$(added[0]))
+          && (
+            isActiveUserData(get(/databases/$(database)/documents/users/$(added[0])).data)
+            || get(/databases/$(database)/documents/users/$(added[0])).data
+                 .get('requestedProjectId', null) == projectId
+          )
+        );
+    }
+
     match /projects/{projectId} {
-      allow read: if request.auth != null;
+      // Pending accounts see only public, active projects (the signup picker
+      // queries isActive == true && visibility == 'public'), so hidden project
+      // names do not leak. Active callers keep full read access.
+      allow read: if request.auth != null
+        && (
+          isActiveCaller()
+          || (
+            resource.data.get('visibility', 'hidden') == 'public'
+            && resource.data.get('isActive', false) == true
+          )
+        );
       allow update: if request.auth != null
         && (
-          effectiveProjectRole(projectId, request.auth.uid) == 'admin'
-          || isSuperAdmin()
-          || (canManageOpsBudget(projectId) && diffOnlyTouches(['opsBudget']))
+          (
+            (
+              effectiveProjectRole(projectId, request.auth.uid) == 'admin'
+              || isSuperAdmin()
+              || (canManageOpsBudget(projectId) && diffOnlyTouches(['opsBudget']))
+            )
+            && addsOnlyAllowedMember(projectId)
+          )
+          // System admins create projects without being members, so they may
+          // flip visibility (and nothing else) on any project.
+          || (
+            systemRole() in ['admin', 'super_admin']
+            && diffOnlyTouches(['visibility'])
+            && request.resource.data.visibility in ['public', 'hidden']
+          )
         );
       allow create: if request.auth != null && systemRole() in ['admin', 'super_admin'];
       allow delete: if request.auth != null && systemRole() in ['admin', 'super_admin'];

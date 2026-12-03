@@ -128,6 +128,13 @@ describe('Post-migration rules behave correctly', () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await seedPostMig(ctx.firestore())
     })
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      // Added accounts must be active (or have requested the project).
+      await setDoc(doc(ctx.firestore(), 'users/newuser'), {
+        systemRole: 'member',
+        assignedProjectCount: 1
+      })
+    })
     const ctx = env.authenticatedContext('mock-admin-001')
     await assertSucceeds(
       updateDoc(doc(ctx.firestore(), 'projects/finance-default'), {

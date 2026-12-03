@@ -85,7 +85,11 @@ export interface Project {
   usdToKrwRate?: number
   /** 영수증 PDF 기본 표시 크기. undefined = 'normal' (하위 호환). */
   defaultReceiptDisplaySize?: ReceiptDisplaySize
+  /** 'public' = listed in the signup project picker. Missing = 'hidden'. */
+  visibility?: ProjectVisibility
 }
+
+export type ProjectVisibility = 'public' | 'hidden'
 
 export interface GlobalSettings {
   defaultProjectId: string
@@ -114,6 +118,9 @@ export interface AppUser {
   // role: UserRole       — removed in Phase H
   // projectIds: string[] — removed in Phase H
   consentAgreedAt?: string
+  /** Project a pending account asked to join. Cleared server-side on assignment. */
+  requestedProjectId?: string | null
+  requestedAt?: Date | null
 }
 
 export type Committee = 'operations' | 'preparation'

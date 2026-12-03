@@ -128,6 +128,8 @@ describe('firestore.rules — new-shape', () => {
     await seed(env, async (db) => {
       await setDoc(doc(db, 'users/adminA'), { systemRole: 'admin' })
       await setDoc(doc(db, 'users/adminB'), { systemRole: 'admin' })
+      // Added accounts must be active (or have requested the project).
+      await setDoc(doc(db, 'users/someuser'), { systemRole: 'member', assignedProjectCount: 1 })
       await setDoc(doc(db, 'projects/projA'), { memberRoles: { adminA: 'admin' } })
       await setDoc(doc(db, 'projects/projB'), { memberRoles: { adminB: 'admin' } })
     })
