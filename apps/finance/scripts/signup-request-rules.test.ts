@@ -16,7 +16,8 @@ import {
   collection,
   query,
   where,
-  deleteField
+  deleteField,
+  serverTimestamp
 } from 'firebase/firestore'
 
 let env: RulesTestEnvironment
@@ -182,6 +183,14 @@ describe('users self-update: requestedProjectId', () => {
 
   it('a user cannot set requestedProjectId on someone else', async () => {
     await assertFails(updateDoc(doc(db('active'), 'users/pending'), { requestedProjectId: 'pub' }))
+  })
+})
+
+describe('users self-update: onboardingCompletedAt', () => {
+  it('a user may set their own onboardingCompletedAt', async () => {
+    await assertSucceeds(
+      updateDoc(doc(db('pending'), 'users/pending'), { onboardingCompletedAt: serverTimestamp() })
+    )
   })
 })
 

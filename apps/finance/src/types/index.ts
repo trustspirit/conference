@@ -118,6 +118,8 @@ export interface AppUser {
   // role: UserRole       — removed in Phase H
   // projectIds: string[] — removed in Phase H
   consentAgreedAt?: string
+  /** Set once the first-run guide has been shown; it never re-triggers after. */
+  onboardingCompletedAt?: string | Date | null
   /** Project a pending account asked to join. Cleared server-side on assignment. */
   requestedProjectId?: string | null
   requestedAt?: Date | null
