@@ -89,6 +89,7 @@ export default function ProjectGeneralSettings({ project }: { project: Project }
         autoComplete="off"
         value={values.name}
         onChange={(e) => set('name', e.target.value)}
+        placeholder={t('project.namePlaceholder')}
         error={!!errors.name}
         errorMessage={errors.name}
       />
@@ -99,6 +100,7 @@ export default function ProjectGeneralSettings({ project }: { project: Project }
         autoComplete="off"
         value={values.description}
         onChange={(e) => set('description', e.target.value)}
+        placeholder={t('project.descriptionPlaceholder')}
       />
       <TextField
         label={t('dashboard.documentNo')}
@@ -107,6 +109,8 @@ export default function ProjectGeneralSettings({ project }: { project: Project }
         autoComplete="off"
         value={values.documentNo}
         onChange={(e) => set('documentNo', e.target.value)}
+        placeholder={t('project.documentNoPlaceholder')}
+        helperText={t('project.documentNoHint')}
         className="font-mono"
       />
 

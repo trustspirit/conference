@@ -669,7 +669,11 @@
     "nameRequired": "프로젝트 이름을 입력하세요.",
     "percentRange": "0에서 100 사이로 입력하세요.",
     "switchTitle": "프로젝트 전환",
-    "valueRequired": "값을 입력하세요."
+    "valueRequired": "값을 입력하세요.",
+    "namePlaceholder": "예: 2027 서울 청년 대회",
+    "descriptionPlaceholder": "예: 2027년 8월 서울 청년 대회 경비 신청·정산",
+    "documentNoPlaceholder": "예: AO-FIN-2027-001",
+    "documentNoHint": "정산 보고서 PDF의 Finance Verification 블록에 표시되는 문서 번호입니다."
   },
   "budget": {
     "warning": "예산의 {{percent}}%를 사용했습니다. (경고 기준: {{threshold}}%)",

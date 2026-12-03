@@ -669,7 +669,11 @@
     "nameRequired": "Enter a project name.",
     "percentRange": "Enter a value between 0 and 100.",
     "switchTitle": "Switch project",
-    "valueRequired": "Enter a value."
+    "valueRequired": "Enter a value.",
+    "namePlaceholder": "e.g. 2027 Seoul Youth Conference",
+    "descriptionPlaceholder": "e.g. Expense requests and settlements for the Aug 2027 Seoul Youth Conference",
+    "documentNoPlaceholder": "e.g. AO-FIN-2027-001",
+    "documentNoHint": "Shown as the document number in the Finance Verification block of settlement report PDFs."
   },
   "budget": {
     "warning": "{{percent}}% of the budget has been used. (Warning threshold: {{threshold}}%)",

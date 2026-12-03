@@ -66,6 +66,7 @@ export default function ProjectCreateForm({
         fullWidth
         value={name}
         onChange={(e) => setName(e.target.value)}
+        placeholder={t('project.namePlaceholder')}
         autoComplete="off"
         autoFocus
       />
@@ -75,6 +76,7 @@ export default function ProjectCreateForm({
         fullWidth
         value={desc}
         onChange={(e) => setDesc(e.target.value)}
+        placeholder={t('project.descriptionPlaceholder')}
         autoComplete="off"
       />
       {error && <Banner status="danger" role="alert" title={error} />}
