@@ -753,6 +753,12 @@
         "owner": "Project admin",
         "body": "Add the finance officers who review and the approvers, chairs and event chair who approve, and assign their roles. Members sign up on their own; an admin picks their account under Add members and assigns the role. Make sure no review or approval role is left unfilled.",
         "ask": "How do I add members and assign roles?"
+      },
+      "visibility": {
+        "title": "Visibility",
+        "owner": "Project admin",
+        "body": "New projects start as hidden. To let people choose this project and request to join when they sign up, switch it to public under Settings → Visibility. This project's admins approve requests under Members → Join requests.",
+        "ask": "Where do I change visibility, and how do I approve join requests?"
       }
     }
   },

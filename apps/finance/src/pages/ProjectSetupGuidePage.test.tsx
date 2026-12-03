@@ -65,7 +65,7 @@ describe('ProjectSetupGuidePage', () => {
     const items = within(screen.getByRole('list', { name: ko.setupGuide.title })).getAllByRole(
       'listitem'
     )
-    expect(items).toHaveLength(10)
+    expect(items).toHaveLength(11)
     SETUP_GUIDE_ITEMS.forEach((item, i) => {
       expect(
         within(items[i]).getByRole('heading', { name: koText(guideKey(item.id, 'title')) })

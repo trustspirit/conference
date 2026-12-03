@@ -24,7 +24,8 @@ describe('SETUP_GUIDE_ITEMS', () => {
       'perKm',
       'cardTitle',
       'opsBudget',
-      'members'
+      'members',
+      'visibility'
     ])
     expect(new Set(ids).size).toBe(ids.length)
   })
@@ -34,7 +35,15 @@ describe('SETUP_GUIDE_ITEMS', () => {
     expect(to.members).toBe('/admin/users')
     for (const id of ['budget', 'usdRate']) expect(to[id]).toBe('/admin/dashboard')
     expect(to.opsBudget).toBe('/admin/dashboard?tab=opsBudget')
-    for (const id of ['basics', 'documentNo', 'threshold', 'warning', 'perKm', 'cardTitle']) {
+    for (const id of [
+      'basics',
+      'documentNo',
+      'threshold',
+      'warning',
+      'perKm',
+      'cardTitle',
+      'visibility'
+    ]) {
       expect(to[id]).toBe('/settings')
     }
   })

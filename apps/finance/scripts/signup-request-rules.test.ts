@@ -44,7 +44,10 @@ beforeEach(async () => {
     await setDoc(doc(db, 'users/projAdmin'), { systemRole: 'member', assignedProjectCount: 1 })
     await setDoc(doc(db, 'users/plainUser'), { systemRole: 'member', assignedProjectCount: 1 })
     await setDoc(doc(db, 'users/sysAdmin'), { systemRole: 'admin', assignedProjectCount: 0 })
-    await setDoc(doc(db, 'users/superAdmin'), { systemRole: 'super_admin', assignedProjectCount: 0 })
+    await setDoc(doc(db, 'users/superAdmin'), {
+      systemRole: 'super_admin',
+      assignedProjectCount: 0
+    })
     await setDoc(doc(db, 'projects/pub'), {
       name: 'Public',
       isActive: true,
@@ -178,9 +181,7 @@ describe('users self-update: requestedProjectId', () => {
   })
 
   it('a user cannot set requestedProjectId on someone else', async () => {
-    await assertFails(
-      updateDoc(doc(db('active'), 'users/pending'), { requestedProjectId: 'pub' })
-    )
+    await assertFails(updateDoc(doc(db('active'), 'users/pending'), { requestedProjectId: 'pub' }))
   })
 })
 

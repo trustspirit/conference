@@ -9,6 +9,7 @@ export type SetupGuideItemId =
   | 'cardTitle'
   | 'opsBudget'
   | 'members'
+  | 'visibility'
 
 export interface SetupGuideItem {
   id: SetupGuideItemId
@@ -26,7 +27,8 @@ export const SETUP_GUIDE_ITEMS: readonly SetupGuideItem[] = [
   { id: 'perKm', to: '/settings' },
   { id: 'cardTitle', to: '/settings' },
   { id: 'opsBudget', to: '/admin/dashboard?tab=opsBudget' },
-  { id: 'members', to: '/admin/users' }
+  { id: 'members', to: '/admin/users' },
+  { id: 'visibility', to: '/settings' }
 ]
 
 export function guideKey(id: SetupGuideItemId, part: 'title' | 'owner' | 'body' | 'ask'): string {
