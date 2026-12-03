@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../contexts/AuthContext'
 import { useProjectRole, effectiveSystemRole } from '../../hooks/useProjectRole'
 import { canOpenRoute, type GuardedRoute } from '../../lib/roles'
+import { useProject } from '../../contexts/ProjectContext'
 import { usePendingSignupCount } from '../../hooks/queries/useUsers'
+import { useJoinRequests } from '../../hooks/queries/useSignupRequest'
 
 export interface NavItem {
   to: string
@@ -67,10 +69,20 @@ export function useNavigation(): Navigation {
   const projectRole = useProjectRole()
   const sys = effectiveSystemRole(appUser)
 
-  // Super admins approve signups on their own page; project admins do it under members.
-  const signupApprovalPath =
-    sys === 'super_admin' ? '/super-admin/users' : projectRole === 'admin' ? '/admin/users' : null
-  const { data: pendingSignups = 0 } = usePendingSignupCount(signupApprovalPath !== null)
+  const { currentProject } = useProject()
+
+  // Super admins assign every signup on their own page; project admins approve
+  // only the requests made for their current project, under members.
+  const isSuperAdmin = sys === 'super_admin'
+  const isProjectAdmin = !isSuperAdmin && projectRole === 'admin'
+  const signupApprovalPath = isSuperAdmin
+    ? '/super-admin/users'
+    : isProjectAdmin
+      ? '/admin/users'
+      : null
+  const { data: globalPending = 0 } = usePendingSignupCount(isSuperAdmin)
+  const { data: joinRequests } = useJoinRequests(isProjectAdmin ? currentProject?.id : undefined)
+  const pendingSignups = isSuperAdmin ? globalPending : (joinRequests?.length ?? 0)
 
   const visible = NAV_ITEMS.filter((item) => {
     if (item.superAdminOnly) return sys === 'super_admin'

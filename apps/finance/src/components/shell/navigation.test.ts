@@ -1,0 +1,85 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { renderHook } from '@testing-library/react'
+import { useNavigation } from './navigation'
+
+const state = vi.hoisted(() => ({
+  systemRole: 'member' as string,
+  projectRole: 'admin' as string | null,
+  globalCount: 0,
+  joinRequests: [] as unknown[],
+  joinRequestsProjectId: undefined as string | undefined,
+  globalEnabled: undefined as boolean | undefined
+}))
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (k: string) => k })
+}))
+vi.mock('react-router-dom', () => ({
+  useLocation: () => ({ pathname: '/' })
+}))
+vi.mock('../../contexts/AuthContext', () => ({
+  useAuth: () => ({ appUser: { uid: 'me', systemRole: state.systemRole } })
+}))
+vi.mock('../../contexts/ProjectContext', () => ({
+  useProject: () => ({ currentProject: { id: 'p1', memberRoles: {} } })
+}))
+vi.mock('../../hooks/useProjectRole', () => ({
+  useProjectRole: () => state.projectRole,
+  effectiveSystemRole: (u: { systemRole?: string } | null) => u?.systemRole ?? null
+}))
+vi.mock('../../hooks/queries/useUsers', () => ({
+  usePendingSignupCount: (enabled: boolean) => {
+    state.globalEnabled = enabled
+    return { data: enabled ? state.globalCount : undefined }
+  }
+}))
+vi.mock('../../hooks/queries/useSignupRequest', () => ({
+  useJoinRequests: (projectId: string | undefined) => {
+    state.joinRequestsProjectId = projectId
+    return { data: projectId ? state.joinRequests : undefined }
+  }
+}))
+
+beforeEach(() => {
+  state.systemRole = 'member'
+  state.projectRole = 'admin'
+  state.globalCount = 5
+  state.joinRequests = [{ uid: 'a' }, { uid: 'b' }]
+  state.joinRequestsProjectId = undefined
+  state.globalEnabled = undefined
+})
+
+const badgeOf = (to: string) => {
+  const { result } = renderHook(() => useNavigation())
+  return result.current.management.find((i) => i.to === to)?.badge
+}
+
+describe('useNavigation signup badge', () => {
+  it('shows this project’s join requests on the users item for a project admin', () => {
+    expect(badgeOf('/admin/users')).toBe(2)
+    expect(state.joinRequestsProjectId).toBe('p1')
+    expect(state.globalEnabled).toBe(false)
+  })
+
+  it('shows no badge when the project has no requests', () => {
+    state.joinRequests = []
+    expect(badgeOf('/admin/users')).toBeUndefined()
+  })
+
+  it('keeps the global pending count on the super admin page for super_admin', () => {
+    state.systemRole = 'super_admin'
+    const { result } = renderHook(() => useNavigation())
+    const superItem = result.current.management.find((i) => i.to === '/super-admin/users')
+    const usersItem = result.current.management.find((i) => i.to === '/admin/users')
+    expect(superItem?.badge).toBe(5)
+    expect(usersItem?.badge).toBeUndefined()
+    expect(state.joinRequestsProjectId).toBeUndefined()
+  })
+
+  it('shows nothing for non-admins and fetches nothing', () => {
+    state.projectRole = 'user'
+    renderHook(() => useNavigation())
+    expect(state.globalEnabled).toBe(false)
+    expect(state.joinRequestsProjectId).toBeUndefined()
+  })
+})

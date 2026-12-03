@@ -17,7 +17,8 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   }
 })
 
-import { useProjects, useSetProjectVisibility } from './useProjects'
+import { useAddProjectMember, useProjects, useSetProjectVisibility } from './useProjects'
+import { queryKeys } from './queryKeys'
 import { getDocs, updateDoc } from 'firebase/firestore'
 import type { AppUser } from '../../types'
 
@@ -45,5 +46,19 @@ describe('useSetProjectVisibility', () => {
       await result.current.mutateAsync({ projectId: 'p1', visibility: 'public' })
     })
     expect(updateDoc).toHaveBeenCalledWith('docRef', { visibility: 'public' })
+  })
+})
+
+describe('useAddProjectMember', () => {
+  it('invalidates the join requests of the project it added to', async () => {
+    const client = new QueryClient()
+    const spy = vi.spyOn(client, 'invalidateQueries')
+    const w = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client }, children)
+    const { result } = renderHook(() => useAddProjectMember(), { wrapper: w })
+    await act(async () => {
+      await result.current.mutateAsync({ projectId: 'p1', uid: 'u1', role: 'user' })
+    })
+    expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.projects.joinRequests('p1') })
   })
 })

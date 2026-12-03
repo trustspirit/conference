@@ -6,7 +6,7 @@ import { useAddProjectMember } from '../../hooks/queries/useProjects'
 import { useProject } from '../../contexts/ProjectContext'
 import { isProjectClosed } from '../../lib/projectClosed'
 import { useAssignableRoleOptions } from '../../lib/roleOptions'
-import type { ProjectRole } from '../../types'
+import type { AppUser, ProjectRole } from '../../types'
 import EmptyState from '../EmptyState'
 import { CardListSkeleton } from '../skeletons'
 import UserIdentity from '../settings/UserIdentity'
@@ -46,14 +46,23 @@ export default function UnassignedUsersTab() {
   }, [users, projects])
   const visibleUsers = pendingUsers.filter((u) => matchesUserSearch(u, search))
 
-  const defaultProjectId = currentProject?.id ?? projects[0]?.id ?? ''
-  const assignmentFor = (uid: string): Assignment =>
-    assignments[uid] ?? { projectId: defaultProjectId, role: 'user' }
-  const updateAssignment = (uid: string, patch: Partial<Assignment>) =>
-    setAssignments((prev) => ({ ...prev, [uid]: { ...assignmentFor(uid), ...patch } }))
+  const projectById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects])
+  /** The project the signup asked for, if it is still one we can assign to. */
+  const requestedProject = (u: AppUser) =>
+    u.requestedProjectId ? projectById.get(u.requestedProjectId) : undefined
 
-  const handleAssign = (uid: string, name: string) => {
-    const { projectId, role } = assignmentFor(uid)
+  const fallbackProjectId = currentProject?.id ?? projects[0]?.id ?? ''
+  const assignmentFor = (u: AppUser): Assignment =>
+    assignments[u.uid] ?? {
+      projectId: requestedProject(u)?.id ?? fallbackProjectId,
+      role: 'user'
+    }
+  const updateAssignment = (u: AppUser, patch: Partial<Assignment>) =>
+    setAssignments((prev) => ({ ...prev, [u.uid]: { ...assignmentFor(u), ...patch } }))
+
+  const handleAssign = (u: AppUser, name: string) => {
+    const uid = u.uid
+    const { projectId, role } = assignmentFor(u)
     const project = projects.find((p) => p.id === projectId)
     addMember.mutate(
       { projectId, uid, role },
@@ -98,16 +107,25 @@ export default function UnassignedUsersTab() {
       ) : (
         <ul className="mt-3 divide-y divide-finance-border-soft border-t border-finance-border-soft">
           {visibleUsers.map((u) => {
-            const sel = assignmentFor(u.uid)
+            const sel = assignmentFor(u)
+            const requested = requestedProject(u)
             const name = userDisplayName(u)
             const assigning = addMember.isPending && addMember.variables?.uid === u.uid
             return (
               <li
                 key={u.uid}
+                data-testid={`unassigned-${u.uid}`}
                 className="flex flex-col gap-2 py-2.5 lg:flex-row lg:items-center lg:gap-3"
               >
                 <div className="min-w-0 flex-1">
                   <UserIdentity user={u} pending />
+                  <p
+                    className={`mt-0.5 truncate text-xs ${requested ? 'text-finance-text' : 'text-finance-muted'}`}
+                  >
+                    {requested
+                      ? t('superAdmin.requestedProject', { name: requested.name })
+                      : t('superAdmin.requestedNone')}
+                  </p>
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
                   <div className="min-w-0 sm:w-48">
@@ -117,7 +135,7 @@ export default function UnassignedUsersTab() {
                       placeholder={t('project.select')}
                       options={projectOptions}
                       value={sel.projectId}
-                      onChange={(v) => updateAssignment(u.uid, { projectId: v as string })}
+                      onChange={(v) => updateAssignment(u, { projectId: v as string })}
                       fullWidth
                     />
                   </div>
@@ -127,7 +145,7 @@ export default function UnassignedUsersTab() {
                       aria-label={t('role.label')}
                       options={roleOptions}
                       value={sel.role}
-                      onChange={(v) => updateAssignment(u.uid, { role: v as ProjectRole })}
+                      onChange={(v) => updateAssignment(u, { role: v as ProjectRole })}
                       fullWidth
                     />
                   </div>
@@ -135,7 +153,7 @@ export default function UnassignedUsersTab() {
                     variant="outline"
                     size="sm"
                     className="col-span-2 justify-self-end"
-                    onClick={() => handleAssign(u.uid, name)}
+                    onClick={() => handleAssign(u, name)}
                     disabled={!sel.projectId || (addMember.isPending && !assigning)}
                     loading={assigning}
                   >

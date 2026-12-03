@@ -139,6 +139,7 @@ export function useAddProjectMember() {
     onSuccess: (_d, p) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.root() })
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.members(p.projectId) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.projects.joinRequests(p.projectId) })
       queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
     }
   })

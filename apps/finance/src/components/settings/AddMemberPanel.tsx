@@ -1,65 +1,88 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Select, Skeleton, TextField, useToast } from 'trust-ui-react'
+import { useAuth } from '../../contexts/AuthContext'
+import { effectiveSystemRole } from '../../hooks/useProjectRole'
 import { useUsers } from '../../hooks/queries/useUsers'
 import { useAddProjectMember } from '../../hooks/queries/useProjects'
-import type { Project, ProjectRole } from '../../types'
+import { useJoinRequests } from '../../hooks/queries/useSignupRequest'
+import type { AppUser, Project, ProjectRole } from '../../types'
 import { useAssignableRoleOptions } from '../../lib/roleOptions'
 import UserIdentity from './UserIdentity'
 import { isAwaitingAssignment, matchesUserSearch, userDisplayName } from './userHelpers'
 
 /**
  * Adds existing accounts to the current project with a role chosen up front.
- * Signups that belong to no project yet are listed first: they are the people
- * waiting on the "awaiting assignment" screen.
+ * Signups that asked to join this project come first as join requests. Other
+ * signups still waiting for a project are left out unless the viewer is a
+ * super admin: rules refuse a project admin adding an account that asked for a
+ * different project (or none).
  */
 export default function AddMemberPanel({ project }: { project: Project }) {
   const { t } = useTranslation()
   const { toast } = useToast()
+  const { appUser } = useAuth()
+  const isSuperAdmin = effectiveSystemRole(appUser) === 'super_admin'
   const { data: users = [], isLoading } = useUsers()
+  const { data: joinRequestUsers = [] } = useJoinRequests(project.id)
   const addMember = useAddProjectMember()
   const roleOptions = useAssignableRoleOptions()
   const [search, setSearch] = useState('')
   const [roles, setRoles] = useState<Record<string, ProjectRole>>({})
 
+  // assignedProjectCount lags the write (server trigger), so anyone already in
+  // memberRoles is dropped here rather than lingering as a request.
+  const requests = useMemo(() => {
+    const members = project.memberRoles ?? {}
+    return joinRequestUsers
+      .filter((u) => !(u.uid in members))
+      .filter((u) => matchesUserSearch(u, search))
+      .sort((a, b) => (a.email || '').localeCompare(b.email || ''))
+  }, [joinRequestUsers, project.memberRoles, search])
+
   const candidates = useMemo(() => {
     const members = project.memberRoles ?? {}
+    const requested = new Set(joinRequestUsers.map((u) => u.uid))
     return users
       .filter((u) => !(u.uid in members) && u.systemRole !== 'super_admin')
+      .filter((u) => !requested.has(u.uid))
+      .filter((u) => isSuperAdmin || !isAwaitingAssignment(u))
       .filter((u) => matchesUserSearch(u, search))
       .sort((a, b) => {
         const pendingFirst = Number(isAwaitingAssignment(b)) - Number(isAwaitingAssignment(a))
         return pendingFirst || (a.email || '').localeCompare(b.email || '')
       })
-  }, [users, project.memberRoles, search])
+  }, [users, joinRequestUsers, project.memberRoles, search, isSuperAdmin])
 
-  const pendingCount = useMemo(
-    () => candidates.filter((u) => isAwaitingAssignment(u)).length,
-    [candidates]
-  )
-
-  const handleAdd = (uid: string, name: string) => {
+  const handleAdd = (uid: string, name: string, approving: boolean) => {
     addMember.mutate(
       { projectId: project.id, uid, role: roles[uid] ?? 'user' },
       {
-        onSuccess: () => toast({ variant: 'success', message: t('members.added', { name }) }),
+        onSuccess: () =>
+          toast({
+            variant: 'success',
+            message: t(approving ? 'members.joinRequestApproved' : 'members.added', { name })
+          }),
         onError: () => toast({ variant: 'danger', message: t('members.addFailed') })
       }
     )
   }
 
+  const rowProps = (u: AppUser, approving: boolean) => ({
+    role: roles[u.uid] ?? 'user',
+    roleOptions,
+    roleLabel: t('role.label'),
+    onRoleChange: (role: ProjectRole) => setRoles((prev) => ({ ...prev, [u.uid]: role })),
+    onAction: () => handleAdd(u.uid, userDisplayName(u), approving),
+    busy: addMember.isPending && addMember.variables?.uid === u.uid,
+    disabled: addMember.isPending && addMember.variables?.uid !== u.uid
+  })
+
   return (
     <section className="finance-panel-soft rounded-lg p-4 sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h3 className="text-sm font-semibold text-finance-text">
-            {t('members.addTitle')}
-            {pendingCount > 0 && (
-              <span className="ml-2 text-xs font-normal text-finance-warning">
-                {t('members.pendingCount', { count: pendingCount })}
-              </span>
-            )}
-          </h3>
+          <h3 className="text-sm font-semibold text-finance-text">{t('members.addTitle')}</h3>
           <p className="mt-0.5 text-xs text-finance-muted">{t('members.addHint')}</p>
         </div>
         <div className="sm:w-64">
@@ -75,6 +98,38 @@ export default function AddMemberPanel({ project }: { project: Project }) {
         </div>
       </div>
 
+      {requests.length > 0 && (
+        <div
+          data-testid="join-requests"
+          className="mt-4 border-l-2 border-finance-warning pl-3 sm:pl-4"
+        >
+          <h4 className="text-sm font-semibold text-finance-text">
+            {t('members.joinRequestsTitle')}
+            <span className="ml-2 text-xs font-normal tabular-nums text-finance-warning">
+              {t('members.joinRequestsCount', { count: requests.length })}
+            </span>
+          </h4>
+          <p className="mt-0.5 text-xs text-finance-muted">{t('members.joinRequestsHint')}</p>
+          <ul className="mt-2 divide-y divide-finance-border-soft border-t border-finance-border-soft">
+            {requests.map((u) => (
+              <CandidateRow
+                key={u.uid}
+                user={u}
+                pending={false}
+                approve
+                actionLabel={t('members.joinRequestApprove')}
+                {...rowProps(u, true)}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {requests.length > 0 && (
+        <h4 className="mt-5 text-sm font-semibold text-finance-text">
+          {t('members.otherAccountsTitle')}
+        </h4>
+      )}
       {isLoading ? (
         <div aria-busy="true" className="mt-4 space-y-3 border-t border-finance-border-soft pt-3">
           {Array.from({ length: 3 }, (_, i) => (
@@ -88,48 +143,82 @@ export default function AddMemberPanel({ project }: { project: Project }) {
           ))}
         </div>
       ) : candidates.length === 0 ? (
-        <p className="mt-4 text-sm text-finance-muted">
+        <p data-testid="add-candidates" className="mt-4 text-sm text-finance-muted">
           {search ? t('members.noMatch') : t('members.everyoneAdded')}
         </p>
       ) : (
-        <ul className="mt-4 max-h-80 divide-y divide-finance-border-soft overflow-y-auto border-t border-finance-border-soft">
-          {candidates.map((u) => {
-            const name = userDisplayName(u)
-            const adding = addMember.isPending && addMember.variables?.uid === u.uid
-            return (
-              <li
-                key={u.uid}
-                className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:gap-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <UserIdentity user={u} pending={isAwaitingAssignment(u)} />
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="min-w-0 flex-1 sm:w-44 sm:flex-none">
-                    <Select
-                      size="sm"
-                      aria-label={t('role.label')}
-                      options={roleOptions}
-                      value={roles[u.uid] ?? 'user'}
-                      onChange={(v) => setRoles((prev) => ({ ...prev, [u.uid]: v as ProjectRole }))}
-                      fullWidth
-                    />
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleAdd(u.uid, name)}
-                    disabled={addMember.isPending && !adding}
-                    loading={adding}
-                  >
-                    {t('members.add')}
-                  </Button>
-                </div>
-              </li>
-            )
-          })}
+        <ul
+          data-testid="add-candidates"
+          className={`${requests.length > 0 ? 'mt-2' : 'mt-4'} max-h-80 divide-y divide-finance-border-soft overflow-y-auto border-t border-finance-border-soft`}
+        >
+          {candidates.map((u) => (
+            <CandidateRow
+              key={u.uid}
+              user={u}
+              pending={isAwaitingAssignment(u)}
+              actionLabel={t('members.add')}
+              {...rowProps(u, false)}
+            />
+          ))}
         </ul>
       )}
     </section>
+  )
+}
+
+function CandidateRow({
+  user,
+  pending,
+  approve = false,
+  actionLabel,
+  role,
+  roleOptions,
+  roleLabel,
+  onRoleChange,
+  onAction,
+  busy,
+  disabled
+}: {
+  user: AppUser
+  pending: boolean
+  approve?: boolean
+  actionLabel: string
+  role: ProjectRole
+  roleOptions: Array<{ value: string; label: string }>
+  roleLabel: string
+  onRoleChange: (role: ProjectRole) => void
+  onAction: () => void
+  busy: boolean
+  disabled: boolean
+}) {
+  return (
+    <li className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:gap-3">
+      <div className="min-w-0 flex-1">
+        <UserIdentity user={user} pending={pending} />
+      </div>
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1 sm:w-44 sm:flex-none">
+          <Select
+            size="sm"
+            aria-label={roleLabel}
+            options={roleOptions}
+            value={role}
+            onChange={(v) => onRoleChange(v as ProjectRole)}
+            fullWidth
+          />
+        </div>
+        <Button
+          variant={approve ? 'primary' : 'outline'}
+          size="sm"
+          shape={approve ? 'pill' : undefined}
+          className={approve ? 'whitespace-nowrap px-4' : undefined}
+          onClick={onAction}
+          disabled={disabled}
+          loading={busy}
+        >
+          {actionLabel}
+        </Button>
+      </div>
+    </li>
   )
 }
