@@ -681,6 +681,76 @@
     "warningThreshold": "Budget Warning Threshold (%)",
     "warningThresholdHint": "A warning will be shown when budget usage exceeds this percentage."
   },
+  "setupGuide": {
+    "title": "Project setup guide",
+    "intro": "These are the settings worth deciding when you start a project, in a suggested order. For each one, you can see who decides it and where to change it. This page is read-only and does not change any setting.",
+    "openGuide": "Setup guide",
+    "goToSetting": "Go to setting",
+    "askAi": "Ask AI",
+    "owner": "Decided by",
+    "items": {
+      "basics": {
+        "title": "Project name and description",
+        "owner": "Project admin",
+        "body": "The project name and description shown on requests and settlements. Choose a name members will recognize.",
+        "ask": "Where and how do I enter the project name and description?"
+      },
+      "documentNo": {
+        "title": "Document No.",
+        "owner": "Management HQ finance team",
+        "body": "The document number printed in the Finance Verification block of the settlement PDF. The format looks like KOR01-6762808-5xxx-YSA2026KOR. The number comes from the Management HQ finance team, so ask them for it when you start the project.",
+        "ask": "Where do I get the Document No. and what format do I enter?"
+      },
+      "budget": {
+        "title": "Total budget and budget by code",
+        "owner": "Agree with Management HQ (finance team)",
+        "body": "The approved total budget and the amount for each code. The codes are 5862 Lodging/Facilities, 5110 Transportation, 5400 Food/Insurance/Admin, 5200 Materials/Supplies and 4500 Participation Fee. Agree the amounts with Management HQ, then enter them under Budget settings on the dashboard.",
+        "ask": "How do I set the total budget and the budget for each budget code?"
+      },
+      "usdRate": {
+        "title": "USD exchange rate",
+        "owner": "Agree with Management HQ (finance team)",
+        "body": "The reference rate used to convert USD expenses into KRW. Agree on which rate to use with the Management HQ finance team. Enter it under Budget settings on the dashboard.",
+        "ask": "How do I decide the USD exchange rate and where do I enter it?"
+      },
+      "threshold": {
+        "title": "High-amount approval threshold",
+        "owner": "Agree with Management HQ",
+        "body": "The default is 600,000 KRW. Requests above this amount need extra approval from the committee chair, the event chair or a system admin. Agree on the threshold with Management HQ, then change it in Settings.",
+        "ask": "What is the high-amount approval threshold and how do I set it?"
+      },
+      "warning": {
+        "title": "Budget warning threshold",
+        "owner": "Project admin",
+        "body": "A warning is shown when budget usage reaches this percentage. The default is 85%. The project admin sets it to suit how the project is run.",
+        "ask": "What is the budget warning threshold and where do I change it?"
+      },
+      "perKm": {
+        "title": "Personal car rate per km",
+        "owner": "Check Management HQ travel and transportation policy",
+        "body": "The rate multiplied by distance to calculate transportation cost for trips in a personal car. The default is 250 KRW per km. Check Management HQ's travel and transportation policy, then enter the matching rate.",
+        "ask": "How do I decide the personal car rate per km and where do I change it?"
+      },
+      "cardTitle": {
+        "title": "Corporate card report title",
+        "owner": "Project admin (match the card issuer)",
+        "body": "The title shown at the top of the corporate card report. The default is \"신한카드 보고서\". Change it to match the card issuer you use.",
+        "ask": "Where do I change the corporate card report title?"
+      },
+      "opsBudget": {
+        "title": "Operations committee budget categories",
+        "owner": "Operations finance officer / operations chair",
+        "body": "The operations committee budget is managed by creating categories in the Operations budget tab. The operations finance officer or operations chair should prepare the categories and amounts when the project starts.",
+        "ask": "Who sets up the operations committee budget categories, and where?"
+      },
+      "members": {
+        "title": "Members and roles",
+        "owner": "Project admin",
+        "body": "Invite the finance officers who review and the approvers, chairs and event chair who approve, and assign their roles. Make sure no review or approval role is left unfilled.",
+        "ask": "How do I invite members and assign roles?"
+      }
+    }
+  },
   "budgetCode": {
     "select": "Select budget code",
     "5862": "Lodging/Facilities",
