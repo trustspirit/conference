@@ -1,15 +1,15 @@
 /**
  * 가입 대기 알림의 수신자 uid 목록을 결정한다. Firestore 접근은 호출자가 한다.
  *
- * 대기자에게는 소속 대회 정보가 없다 — 가입 시 대회를 고르는 흐름이 없기 때문이다.
- * 그래서 전역 설정의 default 프로젝트를 기준으로 삼는다.
+ * 수신자는 가입자가 요청한 프로젝트(projectId)의 관리자이고,
+ * 관리자가 없으면 super_admin 으로 폴백한다.
  */
 export function resolvePendingSignupRecipients(
-  defaultProjectId: string | null | undefined,
+  projectId: string | null | undefined,
   projectMemberRoles: Record<string, string> | null | undefined,
   superAdminUids: string[]
 ): string[] {
-  if (defaultProjectId && projectMemberRoles) {
+  if (projectId && projectMemberRoles) {
     const admins = Object.entries(projectMemberRoles)
       .filter(([, role]) => role === 'admin')
       .map(([uid]) => uid)

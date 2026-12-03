@@ -11,6 +11,7 @@ import {
 import { db } from '@conference/firebase'
 import { queryKeys } from './queryKeys'
 import { isRequestable } from '../../lib/signupProjects'
+import { isAwaitingAssignment } from '../../components/settings/userHelpers'
 import type { AppUser, Project } from '../../types'
 
 /** Public, active projects a pending signup can see (rules require both constraints). */
@@ -59,8 +60,10 @@ export function useJoinRequests(projectId: string | undefined) {
           where('assignedProjectCount', '==', 0)
         )
       )
-      return snap.docs.map((d) => d.data() as AppUser)
+      // Promoted system admins keep a stale requestedProjectId; they are no longer waiting.
+      return snap.docs.map((d) => d.data() as AppUser).filter(isAwaitingAssignment)
     },
+    staleTime: 60_000,
     enabled: !!projectId
   })
 }

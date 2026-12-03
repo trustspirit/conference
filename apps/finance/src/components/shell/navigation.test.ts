@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   projectRole: 'admin' as string | null,
   globalCount: 0,
   joinRequests: [] as unknown[],
+  memberRoles: {} as Record<string, string>,
   joinRequestsProjectId: undefined as string | undefined,
   globalEnabled: undefined as boolean | undefined
 }))
@@ -21,7 +22,7 @@ vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({ appUser: { uid: 'me', systemRole: state.systemRole } })
 }))
 vi.mock('../../contexts/ProjectContext', () => ({
-  useProject: () => ({ currentProject: { id: 'p1', memberRoles: {} } })
+  useProject: () => ({ currentProject: { id: 'p1', memberRoles: state.memberRoles } })
 }))
 vi.mock('../../hooks/useProjectRole', () => ({
   useProjectRole: () => state.projectRole,
@@ -45,6 +46,7 @@ beforeEach(() => {
   state.projectRole = 'admin'
   state.globalCount = 5
   state.joinRequests = [{ uid: 'a' }, { uid: 'b' }]
+  state.memberRoles = {}
   state.joinRequestsProjectId = undefined
   state.globalEnabled = undefined
 })
@@ -59,6 +61,11 @@ describe('useNavigation signup badge', () => {
     expect(badgeOf('/admin/users')).toBe(2)
     expect(state.joinRequestsProjectId).toBe('p1')
     expect(state.globalEnabled).toBe(false)
+  })
+
+  it('does not count requesters who are already project members', () => {
+    state.memberRoles = { a: 'user' }
+    expect(badgeOf('/admin/users')).toBe(1)
   })
 
   it('shows no badge when the project has no requests', () => {

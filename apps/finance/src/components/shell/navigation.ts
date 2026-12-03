@@ -82,7 +82,10 @@ export function useNavigation(): Navigation {
       : null
   const { data: globalPending = 0 } = usePendingSignupCount(isSuperAdmin)
   const { data: joinRequests } = useJoinRequests(isProjectAdmin ? currentProject?.id : undefined)
-  const pendingSignups = isSuperAdmin ? globalPending : (joinRequests?.length ?? 0)
+  // Same filter as AddMemberPanel: assignedProjectCount lags the member write.
+  const members = currentProject?.memberRoles ?? {}
+  const projectPending = (joinRequests ?? []).filter((u) => !(u.uid in members)).length
+  const pendingSignups = isSuperAdmin ? globalPending : projectPending
 
   const visible = NAV_ITEMS.filter((item) => {
     if (item.superAdminOnly) return sys === 'super_admin'
