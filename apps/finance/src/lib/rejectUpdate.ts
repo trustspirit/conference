@@ -2,17 +2,7 @@ import type { RequestStatus } from '../types'
 
 type Actor = { uid: string; name: string; email: string }
 
-/**
- * Build the Firestore update for a rejection.
- *
- * A rejection undoes the stages the request had passed, so every review/approval
- * field is reset. The rejecter is recorded in the dedicated `rejectedBy` /
- * `rejectedAt` fields instead of being written into `reviewedBy` or
- * `approvedBy`, which would leave the request looking reviewed and approved.
- *
- * `timestamp` is injected so callers can pass Firestore's `serverTimestamp()`
- * sentinel while tests pass a plain value.
- */
+/** The rejecter goes to rejectedBy, not reviewedBy/approvedBy, which would make the request look approved. */
 export function buildRejectUpdate<T>(
   currentStatus: RequestStatus,
   rejecter: Actor,

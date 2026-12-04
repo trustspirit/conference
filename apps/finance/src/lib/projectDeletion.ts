@@ -1,4 +1,3 @@
-/** soft delete 후 영구 삭제까지의 유예 기간(일). functions의 PROJECT_PURGE_GRACE_DAYS와 동일해야 한다. */
 const PROJECT_DELETION_GRACE_DAYS = 10
 
 export function getRemainingDeletionDays(deletedAt: unknown): number {

@@ -522,9 +522,7 @@ export const cleanupDeletedProjects = onSchedule(
       const projectId = projectDoc.id
       console.log(`Permanently deleting project: ${projectId}`)
 
-      // The report is normally created at deletion time (onProjectDeletionChange). Only fall back
-      // to archiving here (e.g. projects deleted before that trigger existed). If that fails we
-      // skip the project so it is retried instead of losing the report.
+      // Fallback for projects deleted before onProjectDeletionChange existed; skip on failure so it retries.
       try {
         const existing = await db.doc(`projectSummaries/${projectId}`).get()
         if (!existing.exists) await archiveProjectSummary(db, projectId, projectDoc.data())
@@ -533,12 +531,9 @@ export const cleanupDeletedProjects = onSchedule(
         continue
       }
 
-      // Collect all storage paths to delete. The paths come from client-written
-      // fields, so purgeablePathsOf keeps only those inside this project's folders
-      // (and the requester's own vendor bank book folder).
+      // Paths are client-written, so purgeablePathsOf keeps only this project's folders.
       const storagePathSet = new Set<string>()
 
-      // Delete requests + collect receipt, route map and vendor bank book paths
       const requests = await db.collection('requests').where('projectId', '==', projectId).get()
       for (const reqDoc of requests.docs) {
         for (const p of purgeablePathsOf(projectId, reqDoc.data())) storagePathSet.add(p)
@@ -549,7 +544,6 @@ export const cleanupDeletedProjects = onSchedule(
         await batch.commit()
       }
 
-      // Delete settlements + collect receipt paths
       const settlements = await db
         .collection('settlements')
         .where('projectId', '==', projectId)
@@ -580,7 +574,6 @@ export const cleanupDeletedProjects = onSchedule(
         storagePaths.push(p)
       }
 
-      // Delete all collected storage files
       await Promise.all(
         storagePaths.map((p) =>
           bucket
@@ -851,16 +844,8 @@ interface SplitCorporateCardInput {
   corporateReceiptPaths: string[]
 }
 
-/**
- * 제출된 신청서의 일부 항목을 법인카드 신청서로 분리한다.
- *
- * 클라이언트에서 직접 못 하는 이유: firestore.rules 의 create 는
- * `requestedBy.uid == request.auth.uid` 를 요구하므로 admin 이 원 신청자 이름으로
- * 문서를 만들 수 없고, update 는 모든 전이가 affectedKeys().hasOnly() 로 잠겨 있어
- * `items` 를 어떤 경로로도 수정할 수 없다.
- *
- * 금액은 클라이언트에서 받지 않는다. 서버가 원본 문서에서 직접 재계산한다.
- */
+// Server-side because the rules forbid creating a request in another user's name and
+// never let `items` change. Amounts are recomputed from the stored request.
 export const splitCorporateCardRequest = onCall(async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Must be logged in')
   const uid = request.auth.uid
@@ -880,8 +865,7 @@ export const splitCorporateCardRequest = onCall(async (request) => {
 
   const db = admin.firestore()
   const reqRef = db.doc(`requests/${requestId}`)
-  // 새 법인카드 문서 ref 는 트랜잭션 밖에서 만든다 — 경합 시 Firestore 가 콜백을
-  // 재시도할 수 있는데, 안에서 만들면 재시도마다 새 id 가 발급되어 버린다.
+  // Outside the transaction so a retried callback reuses the same id.
   const newRef = db.collection('requests').doc()
 
   await db.runTransaction(async (tx) => {
@@ -889,16 +873,13 @@ export const splitCorporateCardRequest = onCall(async (request) => {
     if (!snap.exists) throw new HttpsError('not-found', 'Request not found')
     const data = snap.data()!
 
-    // 권한 확인을 상태/유형 확인보다 먼저 한다 — 그렇지 않으면 프로젝트에 아무 역할도
-    // 없는 사용자도 임의의 requestId 로 상태와 법인카드 여부를 알아낼 수 있다.
-    // 역할 조회는 일반 읽기로 남긴다 — 멤버십은 스냅샷 격리가 필요 없고, 트랜잭션에
-    // 넣으면 경합 범위만 불필요하게 넓어진다.
+    // Permission before status checks, so non-members can't probe a request's state.
     const role = await callerProjectRole(data.projectId, uid)
     if (!canSplitRequest(role, data.committee)) {
       throw new HttpsError('permission-denied', 'SPLIT_FORBIDDEN')
     }
 
-    // 닫힌 프로젝트는 규칙상 읽기 전용이다. Admin SDK 는 규칙을 우회하므로 여기서 막는다.
+    // The Admin SDK bypasses the closed-project rule.
     if (await isProjectClosed(data.projectId)) {
       throw new HttpsError('failed-precondition', 'SPLIT_PROJECT_CLOSED')
     }
@@ -913,8 +894,7 @@ export const splitCorporateCardRequest = onCall(async (request) => {
       throw new HttpsError('failed-precondition', 'SPLIT_VENDOR_NOT_ALLOWED')
     }
 
-    // 운영예산 편입 항목은 {requestId, itemIndex} 로 신청서를 참조한다. 분리는 items
-    // 인덱스를 밀어버리므로 편입이 하나라도 있으면 거부한다.
+    // Inclusions reference items by index, which the split would shift.
     const inclusionsQuery = db
       .collection(`projects/${data.projectId}/opsBudgetInclusions`)
       .where('requestId', '==', requestId)
@@ -924,8 +904,6 @@ export const splitCorporateCardRequest = onCall(async (request) => {
       throw new HttpsError('failed-precondition', 'SPLIT_OPS_BUDGET_INCLUDED')
     }
 
-    // IIFE 로 감싼다 — try 범위를 splitCorporateCard 호출 하나로 좁게 유지하고,
-    // 그 안에서 던져진 검증 에러를 던진 지점에서 바로 HttpsError 로 변환하기 위함이다.
     const split = (() => {
       try {
         return splitCorporateCard({
@@ -941,8 +919,7 @@ export const splitCorporateCardRequest = onCall(async (request) => {
       }
     })()
 
-    // 원본: 남은 항목만 남기고 결재 상태를 pending 으로 되돌린다. 금액이 바뀌면
-    // 승인 권한 기준(directorApprovalThreshold)도 바뀌므로 재검토를 강제한다.
+    // The amount changes the approval threshold outcome, so the original goes back to pending.
     const originalUpdate: Record<string, unknown> = {
       items: split.original.items,
       receipts: split.original.receipts,
@@ -964,9 +941,7 @@ export const splitCorporateCardRequest = onCall(async (request) => {
     }
     tx.update(reqRef, originalUpdate)
 
-    // 신규: 신원 필드만 복사한다. isVendorRequest/vendorBankBook* 는 복사하지 않는다 —
-    // 신청 유형은 일반/거래처/법인카드 중 하나만 고르는 배타적 선택이고, 법인카드로
-    // 결제된 부분은 업체에 송금되지 않는다.
+    // Vendor fields stay behind: a corporate-card payment is never wired to a vendor.
     const corporateDoc: Record<string, unknown> = {
       projectId: data.projectId,
       requestedBy: data.requestedBy,
@@ -1057,8 +1032,7 @@ export const onRequestCreated = onDocumentCreated(
     const data = event.data?.data()
     if (!data) return
 
-    // 합계는 클라이언트가 쓴 값이다. 승인 권한 기준과 예산 집계가 이 값을 쓰므로
-    // items 와 다르면 서버가 바로잡는다 (보안 규칙으로는 배열 합을 검증할 수 없다).
+    // Rules can't sum an array, so client-written totals are corrected here.
     const correction = totalsCorrection(data)
     if (correction && event.data) {
       console.warn('Request totals did not match items; correcting', {
@@ -1086,7 +1060,6 @@ export const onRequestCreated = onDocumentCreated(
       return
     }
 
-    // Find finance reviewers for this committee (project-scoped)
     const db = admin.firestore()
     const reviewerRoles =
       committee === 'operations' ? ['finance_ops', 'finance_prep'] : ['finance_prep']
@@ -1175,7 +1148,6 @@ export const onJoinRequestChanged = onDocumentUpdated(
       systemAdminSnap.docs.map((d) => d.id)
     )
 
-    // 요청자 본인은 수신자에서 제외한다.
     const targets = recipientUids.filter((uid) => uid !== event.params.uid)
     if (targets.length === 0) {
       console.error('No recipient for join request notification', {
@@ -1306,7 +1278,7 @@ export const onRequestStatusChange = onDocumentUpdated(
     const db = admin.firestore()
     const transporter = createTransporter()
 
-    // 1) pending → reviewed: 해당 위원회 승인자에게 승인 요청 알림
+    // pending → reviewed: ask the committee's approvers
     if (oldStatus === 'pending' && newStatus === 'reviewed') {
       const committee = after.committee as string
       const totalAmount = after.totalAmount as number
@@ -1317,7 +1289,6 @@ export const onRequestStatusChange = onDocumentUpdated(
       const reqId = event.params?.requestId || ''
       const projectId = after.projectId as string
 
-      // 신청자의 역할 확인 (위원장이 신청한 건은 executive만 승인 가능)
       const projectSnap = await db.doc(`projects/${projectId}`).get()
       const requesterRole =
         (projectSnap.data()?.memberRoles?.[requestedByUid] as string | undefined) ?? 'user'
@@ -1380,7 +1351,6 @@ export const onRequestStatusChange = onDocumentUpdated(
 
     if (newStatus === 'cancelled') return
 
-    // 2) 신청자에게 알림: reviewed→approved, pending|reviewed→rejected, approved→force_rejected
     const shouldNotifyRequester =
       (oldStatus === 'reviewed' && newStatus === 'approved') ||
       ((oldStatus === 'pending' || oldStatus === 'reviewed') && newStatus === 'rejected') ||
@@ -1447,7 +1417,6 @@ export const weeklyApproverDigest = onSchedule(
   async () => {
     const db = admin.firestore()
 
-    // 비활성/삭제/닫힌 프로젝트는 제외
     const projectsSnap = await db.collection('projects').get()
     const activeProjectDocs = projectsSnap.docs.filter((p) => {
       const data = p.data()

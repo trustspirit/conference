@@ -13,13 +13,7 @@ import { isAwaitingAssignment, matchesUserSearch, userDisplayName } from './user
 import { roleNameValues } from '../../lib/roleNames'
 import ConfirmActionDialog, { type ConfirmAction } from './ConfirmActionDialog'
 
-/**
- * Adds existing accounts to the current project with a role chosen up front.
- * Signups that asked to join this project come first as join requests. Other
- * signups still waiting for a project are left out unless the viewer is a
- * super admin: rules refuse a project admin adding an account that asked for a
- * different project (or none).
- */
+/** Only super admins see signups that asked for another project (or none): rules refuse project admins. */
 export default function AddMemberPanel({ project }: { project: Project }) {
   const { t } = useTranslation()
   const { toast } = useToast()
@@ -34,8 +28,7 @@ export default function AddMemberPanel({ project }: { project: Project }) {
   const [search, setSearch] = useState('')
   const [roles, setRoles] = useState<Record<string, ProjectRole>>({})
 
-  // assignedProjectCount lags the write (server trigger), so anyone already in
-  // memberRoles is dropped here rather than lingering as a request.
+  // assignedProjectCount lags the member write (server trigger), so filter on memberRoles.
   const requests = useMemo(() => {
     const members = project.memberRoles ?? {}
     return joinRequestUsers
@@ -59,9 +52,7 @@ export default function AddMemberPanel({ project }: { project: Project }) {
   }, [users, joinRequestUsers, project.memberRoles, search, isSuperAdmin])
 
   const handleAdd = (uid: string, name: string, approving: boolean) => {
-    // A system admin is a conference admin wherever they are a member, so their
-    // stored role is left at 'user': dropping the system role later then also
-    // drops the admin rights here.
+    // Stored as 'user' so a system admin loses project admin rights with the system role.
     const isSystemAdmin = users.find((u) => u.uid === uid)?.systemRole === 'admin'
     addMember.mutate(
       { projectId: project.id, uid, role: isSystemAdmin ? 'user' : (roles[uid] ?? 'user') },

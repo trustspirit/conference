@@ -25,20 +25,15 @@ async function fetchProjects(appUser: AppUser): Promise<Project[]> {
   const snap = await getDocs(q)
   const all = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Project)
 
-  // super_admin: system operator sees every active project for oversight.
   if (sys === 'super_admin') return all
 
-  // Everyone else (including systemRole=admin) only sees projects they belong to.
-  // Firestore can't query map keys dynamically across the collection, so filter client-side.
+  // Firestore can't query by map key, so membership is filtered client-side.
   return all.filter((p) => p.memberRoles && appUser.uid in p.memberRoles)
 }
 
 export function useProjects(appUser: AppUser | null) {
   return useQuery({
-    // assignedProjectCount and systemRole are in the key so the list refetches
-    // the moment an admin assigns or promotes this user (the user doc is
-    // live-subscribed in AuthContext). Without them a pending signup kept the
-    // cached empty list until a manual reload.
+    // Keyed on assignment/role so the list refetches when an admin assigns or promotes this user.
     queryKey: appUser
       ? [
           ...queryKeys.projects.all(appUser.uid),
@@ -48,8 +43,7 @@ export function useProjects(appUser: AppUser | null) {
       : ['projects', 'none'],
     queryFn: () => fetchProjects(appUser!),
     enabled: !!appUser,
-    // Keep the list on screen while it refetches for the same user, so a role or
-    // assignment change does not unmount the page (and its open dialogs).
+    // Keeps the page (and open dialogs) mounted while the same user's list refetches.
     placeholderData: (previous, previousQuery) =>
       appUser && previousQuery?.queryKey[1] === appUser.uid ? previous : undefined
   })

@@ -218,10 +218,6 @@ export interface AnnotatedOperationsItem {
   assignedCategoryId: string | null
 }
 
-/**
- * Pure function: merges requests + existing inclusions into a flat annotated list.
- * Exported for unit testing.
- */
 export function annotateAllOperationsItems(
   requests: import('../../types').PaymentRequest[],
   inclusions: OpsBudgetInclusion[]
@@ -469,9 +465,6 @@ export function useUpdateOpsBudgetCategories() {
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.detail(vars.projectId) })
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.root() })
     }
-    // Optimistic update omitted for category mutations: the category data lives in the
-    // project document which requires the current user uid to key the cache. Categories
-    // are also edited infrequently, and the useProject realtime listener reconciles the
-    // cache within milliseconds of the setDoc call completing.
+    // No optimistic update: the project listener reconciles the cache right after setDoc.
   })
 }

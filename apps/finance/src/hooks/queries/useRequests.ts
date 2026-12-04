@@ -33,15 +33,7 @@ import type { PaymentRequest, ReceiptDisplaySizes, RequestStatus } from '../../t
 
 const PAGE_SIZE = 20
 
-/**
- * Invalidate every cache that depends on the requests collection for a project.
- * Covers `requests.all`, `requests.byUser`, `requests.approved`, `requests.infinite*`
- * and `requests.byStatus` (all share the `['requests', projectId]` prefix),
- * `requests.byIds` and `requests.resubmissionCount` (their own prefixes — they do
- * NOT share the projectId prefix, so each needs its own explicit invalidation),
- * plus the derived dashboard stats and budget
- * usage queries. Call from every request mutation's onSuccess.
- */
+/** byIds and resubmissionCount don't share the ['requests', projectId] prefix, so they're invalidated separately. */
 export function invalidateRequestCaches(
   queryClient: QueryClient,
   projectId: string,
@@ -214,8 +206,7 @@ export function useInfiniteRequests(
           : [where('status', '==', status)]
         : []
       const committeeConstraint = committee ? [where('committee', '==', committee)] : []
-      // isCorporateCard 는 true 일 때만 문서에 기록된다(RequestFormPage.tsx:524).
-      // 따라서 '== true' 는 정상 동작하지만 '== false' 는 필드가 없는 문서를 잡지 못한다.
+      // isCorporateCard is only written when true, so '== false' would miss most docs.
       const corporateConstraint = corporateCardOnly ? [where('isCorporateCard', '==', true)] : []
       const constraints: QueryConstraint[] = [
         where('projectId', '==', projectId),
@@ -482,15 +473,7 @@ export function useRollbackApproval() {
   })
 }
 
-/** Super-admin only: permanently delete a request in a deletable status.
- *  One Firestore transaction deletes the doc and clears `originalRequestId` on
- *  resubmissions that reference it.
- *
- *  Storage files are deliberately left alone: a resubmission reuses the original's
- *  receipt paths, so deleting them here would strip the receipts off the live
- *  request. They are removed with the rest of the project folder when the project
- *  is purged (cleanupDeletedProjects).
- */
+/** Storage files stay: resubmissions reuse the original's receipt paths; the project purge removes them. */
 export function useDeleteRequest() {
   const queryClient = useQueryClient()
 
@@ -498,7 +481,6 @@ export function useDeleteRequest() {
     mutationFn: async (params: { request: PaymentRequest; projectId: string }) => {
       const { request } = params
 
-      // ── Phase A: Pre-query resubmissions that reference this request ──
       const resubQuery = query(
         collection(db, 'requests'),
         where('originalRequestId', '==', request.id)
@@ -506,7 +488,6 @@ export function useDeleteRequest() {
       const resubSnap = await getDocs(resubQuery)
       const resubIds = resubSnap.docs.map((d) => d.id)
 
-      // ── Phase B: Firestore transaction (atomic delete + cascade) ──
       const targetRef = doc(db, 'requests', request.id)
       await runTransaction(db, async (tx) => {
         const targetSnap = await tx.get(targetRef)
@@ -533,12 +514,7 @@ export function useDeleteRequest() {
   })
 }
 
-/** Update the per-receipt PDF display-size map (e.g. flip storagePath → 'large').
- *  Staff-only at the Firestore rule level. 3-state model: a missing key inherits the
- *  project default (which may itself be 'large'); `'normal'` and `'large'` are both
- *  stored explicitly, since deleting a key would mean "inherit" rather than "normal".
- *  Pass an empty object to clear all overrides — every receipt then inherits the
- *  project default. */
+/** A missing key inherits the project default; an empty object clears all overrides. */
 export function useUpdateRequestReceiptDisplaySizes() {
   const queryClient = useQueryClient()
   return useMutation({

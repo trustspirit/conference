@@ -50,11 +50,7 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/projects/$(projectId)).data;
     }
 
-    // The caller's effective ProjectRole in a project, or null when they are not
-    // a member. super_admin is 'admin' everywhere; a system admin is 'admin' in
-    // every project they are a member of, whatever memberRoles stores for them.
-    // Same rule as effectiveProjectRole in src/hooks/useProjectRole.ts and
-    // resolveProjectRole in functions/src/lib/projectRole.ts.
+    // Same rule as effectiveProjectRole (client) and resolveProjectRole (functions).
     function callerProjectRole(projectId) {
       let roles = projectDoc(projectId).get('memberRoles', {});
       return isSuperAdmin()
@@ -98,9 +94,7 @@ service cloud.firestore {
       return data.get('totalAmountUsd', null) == null || data.totalAmountUsd <= 0;
     }
 
-    // USD counts at the conference's admin-only top-level rate (never the request's or
-    // opsBudget's); without a usable rate a USD request stays out of reach for basic
-    // approvers. A threshold of 0 means no limit, and 600000 is the client default.
+    // Mirrors exceedsApprovalThreshold in src/lib/roles.ts; 0 means no limit.
     function withinApprovalThreshold(data, project) {
       let rate = project.get('usdToKrwRate', 0);
       let set = project.get('directorApprovalThreshold', null);
@@ -361,10 +355,6 @@ service cloud.firestore {
             && isSuperAdmin()
           )
           // --- Staff can tweak the per-receipt PDF display-size map ---
-          // Lets reviewers/finance flag specific receipts as "large" for PDF export.
-          // Only the `receiptDisplaySizes` field is writable here, so the immutable
-          // receipt identity fields (storagePath, url, fileName) inside `receipts`
-          // remain untouchable — closing the H-2 review finding.
           || (
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receiptDisplaySizes'])
             && callerProjectRole(resource.data.projectId) in [
@@ -373,11 +363,7 @@ service cloud.firestore {
               'logistic_admin', 'executive'
             ]
           )
-          // --- Super admin cascade cleanup: clear originalRequestId only ---
-          // Needed so the deleteRequest mutation can unlink resubmissions inside its
-          // transaction. The rule cannot know which request is being deleted, so it
-          // accepts any super_admin write that ONLY sets originalRequestId to null.
-          // Risk is limited because super_admin is a highly trusted, Firestore-only role.
+          // --- Super admin: unlink resubmissions of a deleted request ---
           || (
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['originalRequestId'])
             && request.resource.data.originalRequestId == null

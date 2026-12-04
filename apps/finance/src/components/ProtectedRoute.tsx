@@ -9,11 +9,6 @@ import { PageSkeleton } from './skeletons'
 
 interface Props {
   children: React.ReactNode
-  /**
-   * If provided, the user's effective ProjectRole in the currently selected project
-   * must be one of these. super_admin always passes (promoted to 'admin').
-   * If omitted, any authenticated user passes (assignment guard already handles unassigned users).
-   */
   requiredRoles?: readonly ProjectRole[]
 }
 
@@ -26,15 +21,10 @@ export default function ProtectedRoute({ children, requiredRoles }: Props) {
   if (!user) return <Navigate to="/login" replace />
 
   if (requiredRoles) {
-    // Wait for the project list before judging the role: on a hard refresh of an
-    // admin URL the role is null until projects arrive, and redirecting then
-    // would bounce staff to the main page. assignedProjectCount can be absent
-    // (super_admin, legacy users), so the query's own loading flag is the
-    // signal that always works. The AssignmentGuard handles truly-unassigned users.
+    // The role is null until projects load; redirecting earlier would bounce staff on a hard refresh.
     if (!appUser || projectsLoading) return <PageSkeleton />
 
-    // assignedProjectCount still counts a soft-deleted project, so a user whose
-    // only project was deleted is "assigned" yet has nothing to open.
+    // assignedProjectCount still counts a soft-deleted project.
     if (!currentProject && (appUser.assignedProjectCount ?? 0) > 0) {
       const sys = effectiveSystemRole(appUser)
       return sys === 'admin' || sys === 'super_admin' ? (

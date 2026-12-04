@@ -8,11 +8,7 @@ import type {
   RequestStatus
 } from '../../types'
 
-/**
- * Resolve the active USD→KRW rate for a project.
- * Prefers project.usdToKrwRate (new location); falls back to legacy
- * project.opsBudget.usdToKrwRate for backward compat.
- */
+/** Falls back to the legacy project.opsBudget.usdToKrwRate. */
 export function resolveUsdToKrwRate(project: Project | undefined | null): number {
   return project?.usdToKrwRate ?? project?.opsBudget?.usdToKrwRate ?? 0
 }
@@ -70,11 +66,6 @@ export function inclusionId(requestId: string, itemIndex: number): string {
   return `${requestId}__${itemIndex}`
 }
 
-/**
- * Effective KRW amount for budget calculations.
- * - KRW items: snapshot.amount
- * - USD items: snapshot.amountUsd * usdToKrwRate (0 if rate is 0/undefined)
- */
 export function effectiveKrwForSnapshot(
   snapshot: OpsBudgetInclusionSnapshot,
   usdToKrwRate: number
@@ -139,14 +130,7 @@ export interface RedistributeContext {
   availablePool: Array<{ id: string; name: string; allocatedKrw: number }>
 }
 
-/**
- * Computes whether adding/editing a category would exceed `totalKrw`, and if so,
- * returns the deficit and the pool of other categories to deduct from.
- *
- * - When `totalKrw` is 0 or not set: no constraint; deficit is always 0.
- * - The draft's id is filtered out from `availablePool`; this correctly handles
- *   both add (fresh UUID never matches) and edit (existing id excluded) cases.
- */
+/** Deficit and pool of other categories when a draft would exceed `totalKrw` (0/unset = no limit). */
 export function computeRedistributeContext(
   currentCategories: OpsBudgetCategory[],
   draftCategory: { id: string; allocatedKrw: number },

@@ -14,11 +14,7 @@ import { functions } from '@conference/firebase'
 interface Props {
   index: number
   item: RequestItem
-  /**
-   * Accepts a full item or an updater. Async callers (the distance lookup) must
-   * use the updater form so they patch the latest item instead of a snapshot
-   * captured before the user kept typing.
-   */
+  /** Async callers must use the updater form to patch the latest item, not a stale snapshot. */
   onChange: (index: number, item: RequestItem | ((prev: RequestItem) => RequestItem)) => void
   onRemove: (index: number) => void
   canRemove: boolean
@@ -125,7 +121,6 @@ export default function ItemRow({
       updated.amount = 0
     }
     if (!isTransportItem) delete updated.transportDetail
-    // Car transport uses a KRW per-km rate; normalize currency to KRW for transport items.
     if (isTransportItem) updated.currency = 'KRW'
     onChange(index, updated)
   }
@@ -155,8 +150,7 @@ export default function ItemRow({
     const destCoord = detail.destinationCoord
     if (!depCoord || !destCoord || !isCar) return
 
-    // Per-run flag: a shared ref was reset by the next run before the previous
-    // request resolved, so a late response could overwrite a newer distance.
+    // Per-run flag so a late response can't overwrite a newer distance.
     let cancelled = false
     setIsCalculating(true)
     setCalcError(null)

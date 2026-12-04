@@ -1,5 +1,3 @@
-// UserRole — removed in Phase H (superseded by ProjectRole + SystemRole)
-
 export type SystemRole = 'super_admin' | 'admin' | 'member'
 
 export type ProjectRole =
@@ -73,7 +71,6 @@ export interface Project {
   budgetWarningThreshold?: number
   perKmRate?: number
   corporateCardReportTitle?: string
-  // memberUids: string[] — removed in Phase H
   memberRoles: Record<string /* uid */, ProjectRole>
   isActive: boolean
   deletedAt?: Date | null
@@ -119,10 +116,8 @@ export interface AppUser {
   /** @deprecated legacy Drive field — kept for existing data compatibility */
   bankBookDriveUrl?: string
   systemRole: SystemRole
-  /** Maintained by `onProjectMembersWrite` trigger. */
+  /** Maintained by the `onProjectMembersWrite` trigger. */
   assignedProjectCount: number
-  // role: UserRole       — removed in Phase H
-  // projectIds: string[] — removed in Phase H
   consentAgreedAt?: string
   /** Set once the first-run guide has been shown; it never re-triggers after. */
   onboardingCompletedAt?: string | Date | null
@@ -195,10 +190,7 @@ export interface Receipt {
 /** 영수증이 PDF에서 렌더되는 크기. 'large'는 한 장에 한 개로 렌더된다. */
 export type ReceiptDisplaySize = 'normal' | 'large'
 
-/** storagePath → 표시 크기. 키가 없으면 프로젝트 기본값
- *  (`Project.defaultReceiptDisplaySize`, 그것도 없으면 'normal')을 상속한다.
- *  receipts 배열과 분리된 top-level 맵이라, 스태프가 영수증 신원 필드
- *  (storagePath / url / fileName)에 쓰기 권한 없이 크기만 바꿀 수 있다. */
+/** storagePath → size; a missing key inherits the project default. Kept apart from receipts so staff can't edit receipt identity. */
 export type ReceiptDisplaySizes = Record<string, ReceiptDisplaySize>
 
 export interface PaymentRequest {
@@ -218,7 +210,6 @@ export interface PaymentRequest {
   /** Optional USD sum — undefined treated as 0 for backwards compatibility */
   totalAmountUsd?: number
   receipts: Receipt[]
-  /** Per-receipt PDF display-size override, keyed by `storagePath`. */
   receiptDisplaySizes?: ReceiptDisplaySizes
   requestedBy: { uid: string; name: string; email: string }
   reviewedBy: { uid: string; name: string; email: string } | null
@@ -261,10 +252,7 @@ export interface Settlement {
   /** Settlement currency. Undefined on legacy docs (may contain mixed-currency items). */
   currency?: Currency
   receipts: Receipt[]
-  /** Read-only fallback; this app never writes it — settlements created here leave it
-   *  `undefined`. Used only when the source requests can't be loaded (see `pdfExport.ts`),
-   *  in which case every receipt resolves to the project default. Older documents may
-   *  still carry a value from a previous implementation. */
+  /** Legacy, read-only: used by pdfExport only when the source requests can't be loaded. */
   receiptDisplaySizes?: ReceiptDisplaySizes
   requestIds: string[]
   requestedBySignature: string | null

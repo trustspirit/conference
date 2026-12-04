@@ -26,10 +26,7 @@ interface NavItemDef {
   /** Guarded on the system role rather than the project role; the page itself redirects others. */
   superAdminOnly?: boolean
   systemAdminOnly?: boolean
-  /**
-   * Same gate as SettingsPage: the effective conference role, which already makes
-   * super admins and system-admin members 'admin'.
-   */
+  /** Same gate as SettingsPage. */
   conferenceAdminOnly?: boolean
 }
 
@@ -104,7 +101,6 @@ export function useNavigation(): Navigation {
       : null
   const { data: globalPending = 0 } = usePendingSignupCount(isSuperAdmin)
   const { data: joinRequests } = useJoinRequests(isProjectAdmin ? currentProject?.id : undefined)
-  // Same filter as AddMemberPanel: assignedProjectCount lags the member write.
   const members = currentProject?.memberRoles ?? {}
   const projectPending = (joinRequests ?? []).filter((u) => !(u.uid in members)).length
   const pendingSignups = isSuperAdmin ? globalPending : projectPending

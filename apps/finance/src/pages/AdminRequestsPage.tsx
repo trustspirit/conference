@@ -87,18 +87,13 @@ export default function AdminRequestsPage() {
     },
     [searchParams, setSearchParams]
   )
-  // Coming back from a request (or a finished run) restores the same filters.
   const query = searchParams.toString()
   const listPath = `/admin/requests${query ? `?${query}` : ''}`
   const setFilter = (v: RequestStatus | 'all') => updateParam('status', v, 'all')
   const setCommitteeFilter = (v: Committee | 'all') => updateParam('committee', v, 'all')
-  // Orthogonal to status/committee, so it gets its own URL parameter.
   const corporateCardOnly = searchParams.get('type') === 'corporate_card'
   const setCorporateCardOnly = (v: boolean) => updateParam('type', v ? 'corporate_card' : '', '')
-  // Sort field + direction must change together in a single navigation. Calling
-  // two separate setSearchParams() in one handler doesn't work: each starts from
-  // the same not-yet-committed searchParams, so the second clobbers the first and
-  // the sort field is lost (only the direction sticks).
+  // One navigation for both: two setSearchParams calls in a handler clobber each other.
   const setSort = useCallback(
     (key: SortKey, dir: SortDir) => {
       const next = new URLSearchParams(searchParams)
@@ -277,7 +272,6 @@ export default function AdminRequestsPage() {
       )
     }
 
-    // The request type reads first, ahead of the resubmission tag.
     if (req.isCorporateCard) {
       parts.push(
         <Badge key="corp-card" variant="subtle" color="primary" size="sm">
