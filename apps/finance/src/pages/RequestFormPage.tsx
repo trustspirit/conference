@@ -589,7 +589,7 @@ export default function RequestFormPage() {
 
       <CurrencySplitDialog {...splitDialogProps} />
 
-      <LeaveFormDialog blocker={blocker} onLeave={clearDraft} />
+      <LeaveFormDialog blocker={blocker} />
     </Layout>
   )
 }

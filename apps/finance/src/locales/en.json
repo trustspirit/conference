@@ -221,7 +221,7 @@
     "draftRestored": "Your previous draft has been restored.",
     "draftClear": "Clear",
     "blockerTitle": "You have an unsaved request",
-    "blockerMessage": "Your draft is auto-saved. You can continue when you return.",
+    "blockerMessage": "Your draft is saved, so you can pick up where you left off. Attached receipts are not saved; attach them again when you return.",
     "continueEditing": "Continue Editing",
     "leavePage": "Leave Page",
     "submitFailed": "Submission failed. Please try again.",

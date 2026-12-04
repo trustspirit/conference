@@ -448,7 +448,7 @@ function ResubmitForm({ original }: { original: PaymentRequest }) {
         isPending={submitting}
       />
 
-      <LeaveFormDialog blocker={blocker} />
+      <LeaveFormDialog blocker={blocker} discards />
     </Layout>
   )
 }
