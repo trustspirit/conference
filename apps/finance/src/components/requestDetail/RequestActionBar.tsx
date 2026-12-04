@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Button, IconButton, Menu } from 'trust-ui-react'
 import type { RequestPermissions } from './requestPermissions'
@@ -8,7 +9,8 @@ import DecisionBar from '../DecisionBar'
 
 interface Props {
   permissions: RequestPermissions
-  summary: string
+  payee: string
+  amount: string
   onReview: () => void
   onApprove: () => void
   onReject: () => void
@@ -18,11 +20,13 @@ interface Props {
 /**
  * One primary action for the step the request is on, rejection beside it, and the rare
  * administrative actions folded into a menu so they cannot be hit by accident. On phones
- * a step action sits in the bottom DecisionBar, like the request form's submit.
+ * a step action sits in the bottom DecisionBar, like the request form's submit; it is
+ * portaled out of the sliding panel, whose translate would carry the fixed bar with it.
  */
 export default function RequestActionBar({
   permissions,
-  summary,
+  payee,
+  amount,
   onReview,
   onApprove,
   onReject,
@@ -90,7 +94,12 @@ export default function RequestActionBar({
   )
 
   if (hasStepAction && !isWide) {
-    return <DecisionBar leading={<p className="truncate">{summary}</p>}>{actions}</DecisionBar>
+    return createPortal(
+      <DecisionBar leading={<p className="truncate tabular-nums">{amount}</p>}>
+        {actions}
+      </DecisionBar>,
+      document.body
+    )
   }
 
   return (
@@ -99,7 +108,7 @@ export default function RequestActionBar({
         hasStepAction ? 'sticky top-14 z-20' : ''
       } -mx-4 mb-6 flex items-center gap-2 border-y border-finance-border bg-white px-4 py-2 sm:-mx-6 sm:px-6`}
     >
-      <p className="min-w-0 flex-1 truncate text-sm text-finance-body">{summary}</p>
+      <p className="min-w-0 flex-1 truncate text-sm text-finance-body">{`${payee} · ${amount}`}</p>
       {actions}
     </div>
   )

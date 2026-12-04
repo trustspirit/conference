@@ -332,6 +332,21 @@ describe('users update: declining a join request', () => {
     await assertFails(decline('projAdmin'))
   })
 
+  it('leaves the decline mark to the requester only as part of a new request', async () => {
+    await seed(env, async (d) => {
+      await updateDoc(doc(d, 'users/pending'), {
+        requestedProjectId: null,
+        joinRequestDeclined: true
+      })
+    })
+    const own = doc(db('pending'), 'users/pending')
+    await assertFails(updateDoc(own, { joinRequestDeclined: deleteField() }))
+    await assertFails(updateDoc(own, { joinRequestDeclined: false }))
+    await assertSucceeds(
+      updateDoc(own, { requestedProjectId: 'pub2', joinRequestDeclined: deleteField() })
+    )
+  })
+
   it('may only clear the request', async () => {
     await assertFails(
       updateDoc(doc(db('projAdmin'), 'users/pending'), {

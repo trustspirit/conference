@@ -287,10 +287,16 @@ describe('OnboardingPage', () => {
   })
 
   it('reads the step from the URL so back and forward move through the guide', () => {
+    state.appUser = { ...pendingUser, displayName: 'Ann', consentAgreedAt: '2026-01-01' }
     renderPage('/welcome?step=bankbook')
     expect(screen.getByText('3 / 5')).toBeInTheDocument()
     click('bankbook-back')
     expect(screen.getByText('2 / 5')).toBeInTheDocument()
+  })
+
+  it('keeps a user without basics on the basics step whatever the URL says', () => {
+    renderPage('/welcome?step=bankbook')
+    expect(screen.getByText('1 / 5')).toBeInTheDocument()
   })
 
   it('has a logout link in the header', () => {

@@ -206,6 +206,15 @@ service cloud.firestore {
             || request.resource.data.requestedProjectId == null
             || requestableProject(request.resource.data.requestedProjectId)
           )
+          // A decline mark goes only by sending a new request.
+          && (
+            !('joinRequestDeclined' in request.resource.data.diff(resource.data).affectedKeys())
+            || (
+              request.resource.data.get('joinRequestDeclined', null) == null
+              && request.resource.data.get('requestedProjectId', null) != null
+              && 'requestedProjectId' in request.resource.data.diff(resource.data).affectedKeys()
+            )
+          )
         ) || isSuperAdmin() || declinesJoinRequest();
       allow delete: if isSuperAdmin();
     }

@@ -48,11 +48,16 @@ function OnboardingFlow({ appUser }: { appUser: AppUser }) {
   const [start] = useState<OnboardingStep | null>(() => onboardingStart(appUser))
   const [steps] = useState(() => onboardingSteps(appUser))
   const [pending] = useState(() => isPending(appUser))
-  // The step lives in ?step= so browser back/forward moves through the guide.
+  const [passedBasics, setPassedBasics] = useState(false)
+  // The step lives in ?step= so browser back/forward moves through the guide, but a
+  // URL never skips the required basics or goes back past where this visit started.
   const [params, setParams] = useSearchParams()
   const requested = params.get('step') as OnboardingStep | null
+  const basicsDone = passedBasics || onboardingStart(appUser) !== 'basics'
   const step =
-    requested && start && steps.indexOf(requested) >= steps.indexOf(start) ? requested : start
+    basicsDone && requested && start && steps.indexOf(requested) >= steps.indexOf(start)
+      ? requested
+      : start
   const setStep = (next: OnboardingStep) => setParams({ step: next })
   const markedRef = useRef(!!appUser.onboardingCompletedAt)
 
@@ -85,6 +90,7 @@ function OnboardingFlow({ appUser }: { appUser: AppUser }) {
     else finish()
   }
   const goNext = () => {
+    if (step === 'basics') setPassedBasics(true)
     if (step === 'basics' && missingPaymentInfo(appUser).length === 0) {
       // Nothing optional to ask for: skip ahead to the project step (pending) or finish.
       markShown()

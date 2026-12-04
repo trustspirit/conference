@@ -218,7 +218,8 @@ export default function RequestDetailPage() {
 
             <RequestActionBar
               permissions={permissions}
-              summary={`${request.payee} · ${formatTotals(request.totalAmount, request.totalAmountUsd || 0)}`}
+              payee={request.payee}
+              amount={formatTotals(request.totalAmount, request.totalAmountUsd || 0)}
               onReview={decisions.openReview}
               onApprove={decisions.openApprove}
               onReject={decisions.openReject}
