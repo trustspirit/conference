@@ -13,6 +13,7 @@ import { StatGridSkeleton, TableSkeleton } from '../components/skeletons'
 import BudgetWarningBanner from '../components/BudgetWarningBanner'
 import Tabs, { type TabDef } from '../components/Tabs'
 import BudgetGauge from '../components/dashboard/BudgetGauge'
+import TextLink from '../components/TextLink'
 import TabbedCharts from '../components/dashboard/TabbedCharts'
 import BudgetSettingsSection from '../components/dashboard/BudgetSettingsSection'
 import OpsBudgetTab from '../components/dashboard/OpsBudgetTab'
@@ -110,6 +111,16 @@ function OverviewTab() {
           pendingAmount={stats.pendingAmount + (stats.reviewedAmount ?? 0)}
           requests={gaugeRequests}
         />
+        {canEditBudget && (
+          <TextLink
+            className="mt-2"
+            onClick={() =>
+              document.getElementById('budget-settings')?.scrollIntoView({ behavior: 'smooth' })
+            }
+          >
+            {t('dashboard.goToBudgetSettings')}
+          </TextLink>
+        )}
       </div>
 
       <TabbedCharts
@@ -126,7 +137,9 @@ function OverviewTab() {
       <BudgetCodeItemList requests={requests} usdToKrwRate={usdToKrwRate} />
 
       {canEditBudget && currentProject && (
-        <BudgetSettingsSection key={currentProject.id} project={currentProject} />
+        <div id="budget-settings">
+          <BudgetSettingsSection key={currentProject.id} project={currentProject} />
+        </div>
       )}
     </>
   )

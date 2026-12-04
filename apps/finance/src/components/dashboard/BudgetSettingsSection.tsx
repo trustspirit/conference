@@ -6,6 +6,7 @@ import { useUpdateProject } from '../../hooks/queries/useProjects'
 import { useProjectRole } from '../../hooks/useProjectRole'
 import FinanceTable from '../table/FinanceTable'
 import { krw } from './moneyFormat'
+import ConfirmActionDialog, { type ConfirmAction } from '../settings/ConfirmActionDialog'
 
 interface BudgetConfig {
   totalBudget: number
@@ -17,6 +18,7 @@ type SettingField = 'budget' | 'docNo' | 'rate'
 function SettingPanel({
   title,
   editing,
+  dirty,
   canEdit = true,
   saving,
   onEdit,
@@ -26,6 +28,7 @@ function SettingPanel({
 }: {
   title: string
   editing: boolean
+  dirty: boolean
   canEdit?: boolean
   saving: boolean
   onEdit: () => void
@@ -34,37 +37,49 @@ function SettingPanel({
   children: ReactNode
 }) {
   const { t } = useTranslation()
+  const [discard, setDiscard] = useState<ConfirmAction | null>(null)
   return (
-    <form
-      className="finance-panel mt-6 rounded-lg p-4 first:mt-0 sm:p-6"
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (editing) onSave()
-      }}
-      onKeyDown={(e) => {
-        if (editing && e.key === 'Escape') onCancel()
-      }}
-    >
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-finance-primary">{title}</h3>
-        {canEdit &&
-          (editing ? (
-            <div className="flex gap-2">
-              <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-                {t('common.cancel')}
+    <>
+      <form
+        className="finance-panel mt-6 rounded-lg p-4 first:mt-0 sm:p-6"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (editing) onSave()
+        }}
+        onKeyDown={(e) => {
+          if (!editing || e.key !== 'Escape') return
+          if (!dirty) return onCancel()
+          setDiscard({
+            title: t('dashboard.discardTitle'),
+            message: t('dashboard.discardMessage'),
+            confirmLabel: t('dashboard.discardTitle'),
+            tone: 'danger',
+            run: async () => onCancel()
+          })
+        }}
+      >
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold text-finance-primary">{title}</h3>
+          {canEdit &&
+            (editing ? (
+              <div className="flex gap-2">
+                <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+                  {t('common.cancel')}
+                </Button>
+                <Button type="submit" variant="primary" size="sm" loading={saving}>
+                  {t('common.save')}
+                </Button>
+              </div>
+            ) : (
+              <Button type="button" variant="ghost" size="sm" onClick={onEdit}>
+                {t('common.edit')}
               </Button>
-              <Button type="submit" variant="primary" size="sm" loading={saving}>
-                {t('common.save')}
-              </Button>
-            </div>
-          ) : (
-            <Button type="button" variant="ghost" size="sm" onClick={onEdit}>
-              {t('common.edit')}
-            </Button>
-          ))}
-      </div>
-      {children}
-    </form>
+            ))}
+        </div>
+        {children}
+      </form>
+      <ConfirmActionDialog action={discard} onClose={() => setDiscard(null)} />
+    </>
   )
 }
 
@@ -126,6 +141,7 @@ export default function BudgetSettingsSection({
       <SettingPanel
         title={t('dashboard.budgetSettings')}
         editing={editing.budget}
+        dirty={JSON.stringify(tempBudget) !== JSON.stringify(budget)}
         saving={saving === 'budget'}
         onEdit={() => {
           setTempBudget(budget)
@@ -230,6 +246,7 @@ export default function BudgetSettingsSection({
       <SettingPanel
         title={t('dashboard.documentNoSettings')}
         editing={editing.docNo}
+        dirty={tempDocNo !== docNo}
         saving={saving === 'docNo'}
         onEdit={() => {
           setTempDocNo(docNo)
@@ -264,6 +281,7 @@ export default function BudgetSettingsSection({
       <SettingPanel
         title={t('dashboard.opsBudget.usdRateLabel')}
         editing={editing.rate}
+        dirty={tempRate !== usdToKrwRate}
         canEdit={canEditRate}
         saving={saving === 'rate'}
         onEdit={() => {
