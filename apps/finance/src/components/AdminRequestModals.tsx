@@ -221,13 +221,16 @@ export function RejectionModal(props: ReasonModalProps) {
   )
 }
 
-export function ForceRejectionModal(props: ReasonModalProps) {
+export function ForceRejectionModal({
+  description,
+  ...props
+}: ReasonModalProps & { description?: string }) {
   const { t } = useTranslation()
   return (
     <ReasonModal
       {...props}
       title={t('approval.forceRejectTitle')}
-      description={t('approval.forceRejectDescription')}
+      description={description ?? t('approval.forceRejectDescription')}
       placeholder={t('approval.forceRejectPlaceholder')}
       confirmLabel={t('approval.forceReject')}
     />

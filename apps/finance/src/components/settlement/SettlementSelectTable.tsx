@@ -9,6 +9,7 @@ import BudgetWarningBanner from '../BudgetWarningBanner'
 import { BudgetUsage } from '../../hooks/useBudgetUsage'
 import FinanceTable from '../table/FinanceTable'
 import { formatTotals } from '../../lib/currency'
+import DecisionBar, { DecisionBarSpacer } from '../DecisionBar'
 
 interface Props {
   requests: PaymentRequest[]
@@ -37,31 +38,29 @@ export default function SettlementSelectTable({
 
   return (
     <>
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="finance-page-title">{t('settlement.title')}</h1>
-          <p className="text-sm text-finance-muted mt-1">{t('settlement.description')}</p>
-        </div>
-        <Button
-          shape="pill"
-          variant="primary"
-          size="sm"
-          onClick={onStartReview}
-          disabled={selected.size === 0}
-          className="self-start sm:self-auto"
-        >
-          {t('settlement.startReview', { count: selected.size })}
-        </Button>
+      <div className="mb-6">
+        <h1 className="finance-page-title">{t('settlement.title')}</h1>
+        <p className="text-sm text-finance-muted mt-1">{t('settlement.description')}</p>
       </div>
 
       <BudgetWarningBanner budgetUsage={budgetUsage} className="mb-4" />
 
-      <p
-        aria-live="polite"
-        className={`mb-3 min-h-5 text-sm tabular-nums text-finance-body ${selectedSummary ? '' : 'invisible'}`}
+      <DecisionBar
+        leading={
+          <p aria-live="polite" className="tabular-nums">
+            {selectedSummary ? t('settlement.selectedSummary', selectedSummary) : null}
+          </p>
+        }
       >
-        {selectedSummary ? t('settlement.selectedSummary', selectedSummary) : '\u00A0'}
-      </p>
+        <Button
+          shape="pill"
+          variant="primary"
+          onClick={onStartReview}
+          disabled={selected.size === 0}
+        >
+          {t('settlement.startReview', { count: selected.size })}
+        </Button>
+      </DecisionBar>
 
       {loading ? (
         <TableSkeleton rows={6} columns={6} />
@@ -188,6 +187,7 @@ export default function SettlementSelectTable({
           </div>
         </>
       )}
+      <DecisionBarSpacer />
     </>
   )
 }

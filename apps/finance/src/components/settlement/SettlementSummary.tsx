@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { PaymentRequest } from '../../types'
 import ProcessingOverlay from '../ProcessingOverlay'
 import { formatTotals } from '../../lib/currency'
+import DecisionBar, { DecisionBarSpacer } from '../DecisionBar'
 
 interface Props {
   groupedByPayee: Record<string, PaymentRequest[]>
@@ -30,6 +31,29 @@ export default function SettlementSummary({
   return (
     <div className="max-w-2xl mx-auto">
       <h1 className="finance-page-title mb-6">{t('settlement.reviewSummary')}</h1>
+
+      <DecisionBar
+        leading={
+          <p className="tabular-nums">
+            {t('settlement.includedCount', { count: reviewedCount })} ·{' '}
+            {t('settlement.rejectedCount', { count: rejectedCount })} ·{' '}
+            <span className="font-semibold">{formatTotals(includedTotal, includedTotalUsd)}</span>
+          </p>
+        }
+      >
+        <Button shape="pill" variant="outline" onClick={onBack} disabled={processing}>
+          {t('common.backToList')}
+        </Button>
+        <Button
+          shape="pill"
+          variant="primary"
+          onClick={onSettle}
+          disabled={reviewedCount === 0}
+          loading={processing}
+        >
+          {t('settlement.finalSettle')}
+        </Button>
+      </DecisionBar>
 
       <div className="finance-panel rounded-lg p-4 mb-6 space-y-4 sm:p-6">
         <div className="flex flex-col gap-1 text-sm sm:flex-row sm:justify-between">
@@ -80,21 +104,7 @@ export default function SettlementSummary({
         })}
       </div>
 
-      <div className="flex items-center justify-between gap-3">
-        <Button shape="pill" variant="outline" size="sm" onClick={onBack} disabled={processing}>
-          {t('settlement.backToSelect')}
-        </Button>
-        <Button
-          shape="pill"
-          variant="primary"
-          size="sm"
-          onClick={onSettle}
-          disabled={reviewedCount === 0}
-          loading={processing}
-        >
-          {t('settlement.finalSettle')}
-        </Button>
-      </div>
+      <DecisionBarSpacer />
 
       <ProcessingOverlay open={processing} text={t('common.processingMessage')} />
     </div>

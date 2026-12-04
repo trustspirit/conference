@@ -20,6 +20,7 @@ import SettlementSelectTable from '../components/settlement/SettlementSelectTabl
 import SettlementReviewStep from '../components/settlement/SettlementReviewStep'
 import SettlementSummary from '../components/settlement/SettlementSummary'
 import { formatTotals } from '../lib/currency'
+import UnsavedChangesGuard from '../components/settings/UnsavedChangesGuard'
 
 type ReviewPhase = 'select' | 'review' | 'summary'
 
@@ -129,6 +130,21 @@ export default function SettlementPage() {
     }
   }
 
+  // Rejections are already saved, so going back skips them.
+  let previousIndex = reviewIndex - 1
+  while (previousIndex >= 0 && rejectedIds.has(reviewSnapshot[previousIndex].id)) previousIndex--
+
+  const handlePrevious = () => {
+    const prev = reviewSnapshot[previousIndex]
+    setReviewedIds((ids) => {
+      const next = new Set(ids)
+      next.delete(prev.id)
+      return next
+    })
+    setReviewIndex(previousIndex)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   const handleConfirmInclude = () => {
     if (!currentReviewRequest) return
     setReviewedIds((prev) => new Set(prev).add(currentReviewRequest.id))
@@ -152,7 +168,7 @@ export default function SettlementPage() {
           advanceReview()
         },
         onError: () => {
-          toast({ variant: 'danger', message: t('settlement.settleFailed') })
+          toast({ variant: 'danger', message: t('approval.forceRejectFailed') })
         }
       }
     )
@@ -171,7 +187,12 @@ export default function SettlementPage() {
       setConfirmDialog({
         open: true,
         destructive: true,
-        message: t('settlement.backToSelectConfirm'),
+        message: [
+          t('settlement.backToSelectConfirm'),
+          rejectedIds.size > 0 && t('settlement.rejectedStay', { count: rejectedIds.size })
+        ]
+          .filter(Boolean)
+          .join('\n'),
         onConfirm: () => {
           closeConfirm()
           doBackToSelect()
@@ -303,24 +324,31 @@ export default function SettlementPage() {
   const includedTotal = includedRequests.reduce((sum, r) => sum + r.totalAmount, 0)
   const includedTotalUsd = includedRequests.reduce((sum, r) => sum + (r.totalAmountUsd || 0), 0)
 
-  const confirmDialogJsx = (
-    <Dialog open={confirmDialog.open} onClose={closeConfirm} size="sm">
-      <Dialog.Title onClose={closeConfirm}>{t('common.confirm')}</Dialog.Title>
-      <Dialog.Content>
-        <p className="whitespace-pre-line">{confirmDialog.message}</p>
-      </Dialog.Content>
-      <Dialog.Actions>
-        <Button variant="outline" onClick={closeConfirm}>
-          {t('common.cancel')}
-        </Button>
-        <Button
-          variant={confirmDialog.destructive ? 'danger' : 'primary'}
-          onClick={confirmDialog.onConfirm}
-        >
-          {t('common.confirm')}
-        </Button>
-      </Dialog.Actions>
-    </Dialog>
+  const dialogs = (
+    <>
+      <UnsavedChangesGuard
+        when={reviewPhase !== 'select' && reviewedIds.size > 0 && !processing}
+        title={t('settlement.leaveTitle')}
+        message={t('settlement.leaveMessage')}
+      />
+      <Dialog open={confirmDialog.open} onClose={closeConfirm} size="sm">
+        <Dialog.Title onClose={closeConfirm}>{t('common.confirm')}</Dialog.Title>
+        <Dialog.Content>
+          <p className="whitespace-pre-line">{confirmDialog.message}</p>
+        </Dialog.Content>
+        <Dialog.Actions>
+          <Button variant="outline" onClick={closeConfirm}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            variant={confirmDialog.destructive ? 'danger' : 'primary'}
+            onClick={confirmDialog.onConfirm}
+          >
+            {t('common.confirm')}
+          </Button>
+        </Dialog.Actions>
+      </Dialog>
+    </>
   )
 
   if (reviewPhase === 'summary') {
@@ -336,7 +364,7 @@ export default function SettlementPage() {
           onSettle={handleFinalSettle}
           onBack={backToSelect}
         />
-        {confirmDialogJsx}
+        {dialogs}
       </Layout>
     )
   }
@@ -355,9 +383,10 @@ export default function SettlementPage() {
           onReject={(id) => setRejectingRequestId(id)}
           onRejectConfirm={handleRejectConfirm}
           onRejectClose={() => setRejectingRequestId(null)}
+          onPrevious={previousIndex >= 0 ? handlePrevious : undefined}
           onBack={backToSelect}
         />
-        {confirmDialogJsx}
+        {dialogs}
       </Layout>
     )
   }
@@ -376,7 +405,7 @@ export default function SettlementPage() {
         onToggleAll={toggleAll}
         onStartReview={startReview}
       />
-      {confirmDialogJsx}
+      {dialogs}
     </Layout>
   )
 }

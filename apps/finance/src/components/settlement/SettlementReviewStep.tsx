@@ -8,6 +8,8 @@ import ReceiptGallery from '../ReceiptGallery'
 import BankBookPreview from '../BankBookPreview'
 import { ForceRejectionModal } from '../AdminRequestModals'
 import ReviewChecklist from '../ReviewChecklist'
+import DecisionBar, { DecisionBarSpacer } from '../DecisionBar'
+import { formatTotals } from '../../lib/currency'
 import { SETTLEMENT_CHECKLIST } from '../../constants/reviewChecklist'
 
 interface Props {
@@ -21,6 +23,8 @@ interface Props {
   onReject: (id: string) => void
   onRejectConfirm: (reason: string) => void
   onRejectClose: () => void
+  /** undefined when there is no earlier request to go back to */
+  onPrevious?: () => void
   onBack: () => void
 }
 
@@ -35,6 +39,7 @@ export default function SettlementReviewStep({
   onReject,
   onRejectConfirm,
   onRejectClose,
+  onPrevious,
   onBack
 }: Props) {
   const { t } = useTranslation()
@@ -54,21 +59,60 @@ export default function SettlementReviewStep({
 
       <div className="flex gap-6 justify-center">
         <div className="flex-1 min-w-0 max-w-3xl">
-          <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="mb-3">
             <TextLink back onClick={onBack}>
               {t('settlement.backToSelect')}
             </TextLink>
-            <span className="text-sm font-medium tabular-nums text-finance-muted">
-              {t('settlement.reviewProgress', { current: reviewIndex + 1, total })}
-            </span>
           </div>
 
           <Progress
             value={((reviewIndex + 1) / total) * 100}
             size="sm"
             aria-label={t('settlement.reviewProgress', { current: reviewIndex + 1, total })}
-            className="mb-6"
+            className="mb-4"
           />
+
+          <DecisionBar
+            leading={
+              <p className="truncate tabular-nums">
+                <span className="font-medium">
+                  {reviewIndex + 1}/{total}
+                </span>
+                <span className="hidden sm:inline">
+                  {' · '}
+                  {req.payee} · {formatTotals(req.totalAmount, req.totalAmountUsd || 0)}
+                </span>
+              </p>
+            }
+          >
+            {onPrevious && (
+              <Button
+                shape="pill"
+                variant="ghost"
+                onClick={onPrevious}
+                disabled={forceRejectPending}
+              >
+                {t('settlement.previous')}
+              </Button>
+            )}
+            <Button
+              shape="pill"
+              variant="outline"
+              className="finance-danger-outline"
+              onClick={() => onReject(req.id)}
+              disabled={forceRejectPending}
+            >
+              {t('approval.reject')}
+            </Button>
+            <Button
+              shape="pill"
+              variant="primary"
+              onClick={onInclude}
+              disabled={forceRejectPending}
+            >
+              {t('settlement.confirmInclude')}
+            </Button>
+          </DecisionBar>
 
           <div className="finance-panel mb-6 rounded-lg p-4 sm:p-6">
             <h3 className="text-lg font-bold text-finance-primary mb-4">{req.payee}</h3>
@@ -156,15 +200,7 @@ export default function SettlementReviewStep({
               ]}
             />
           </div>
-
-          <div className="flex items-center justify-between gap-3">
-            <Button variant="danger" size="sm" shape="pill" onClick={() => onReject(req.id)}>
-              {t('approval.reject')}
-            </Button>
-            <Button variant="primary" size="sm" shape="pill" onClick={onInclude}>
-              {t('settlement.confirmInclude')}
-            </Button>
-          </div>
+          <DecisionBarSpacer />
         </div>
 
         <div className="hidden sm:block shrink-0">
@@ -184,6 +220,7 @@ export default function SettlementReviewStep({
         onClose={onRejectClose}
         onConfirm={onRejectConfirm}
         isPending={forceRejectPending}
+        description={t('settlement.rejectDescription')}
       />
     </>
   )
