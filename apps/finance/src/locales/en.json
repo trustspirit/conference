@@ -977,5 +977,9 @@
       "intro": "This goes on your requests. You can change it later in Personal Settings.",
       "decline": "I don't agree"
     }
+  },
+  "signature": {
+    "tapToSign": "Tap to sign",
+    "signAgain": "Sign again"
   }
 }

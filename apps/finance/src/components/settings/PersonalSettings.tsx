@@ -106,6 +106,8 @@ export default function PersonalSettings({ appUser }: { appUser: AppUser }) {
       setPhone((v) => v.trim())
       setBankAccount((v) => v.trim())
       setSignatureCleared(false)
+      // Saved: show the signature read-only until the user picks "다시 서명".
+      signaturePadRef.current?.lock()
       toast({ variant: 'success', message: t('common.saved') })
     } catch {
       toast({ variant: 'danger', message: t('settings.saveFailed') })

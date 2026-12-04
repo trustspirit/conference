@@ -4,7 +4,14 @@ import { useTranslation } from 'react-i18next'
 export interface SignaturePadRef {
   clear: () => void
   hasDrawn: () => boolean
+  /** Stop accepting strokes, e.g. right after the signature was saved. */
+  lock: () => void
 }
+
+// On touch screens an always-live pad swallows every swipe that starts on it,
+// so the page can't scroll past it; it waits for an explicit tap instead.
+const isCoarsePointer = () =>
+  typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches
 
 interface Props {
   width?: number
@@ -24,6 +31,8 @@ const SignaturePad = forwardRef<SignaturePadRef, Props>(function SignaturePad(
   const initializedRef = useRef(false)
   const hasStrokeRef = useRef(false)
   const hasEverDrawnRef = useRef(!!initialData)
+  // A stored signature is shown read-only until the user asks to sign again.
+  const [editing, setEditing] = useState(() => !initialData && !isCoarsePointer())
 
   const getCtx = useCallback(() => {
     const canvas = canvasRef.current
@@ -78,6 +87,7 @@ const SignaturePad = forwardRef<SignaturePadRef, Props>(function SignaturePad(
   }
 
   const startDraw = (e: React.MouseEvent | React.TouchEvent) => {
+    if (!editing) return
     e.preventDefault()
     const ctx = getCtx()
     if (!ctx) return
@@ -89,8 +99,8 @@ const SignaturePad = forwardRef<SignaturePadRef, Props>(function SignaturePad(
   }
 
   const draw = (e: React.MouseEvent | React.TouchEvent) => {
-    e.preventDefault()
     if (!isDrawing) return
+    e.preventDefault()
     const ctx = getCtx()
     if (!ctx) return
     const pos = getPos(e)
@@ -100,6 +110,7 @@ const SignaturePad = forwardRef<SignaturePadRef, Props>(function SignaturePad(
   }
 
   const endDraw = (e: React.MouseEvent | React.TouchEvent) => {
+    if (!isDrawing) return
     e.preventDefault()
     setIsDrawing(false)
     if (hasStrokeRef.current && onChange && canvasRef.current) {
@@ -111,37 +122,58 @@ const SignaturePad = forwardRef<SignaturePadRef, Props>(function SignaturePad(
 
   const clear = useCallback(() => {
     const ctx = getCtx()
-    if (!ctx) return
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(0, 0, width, height)
-    ctx.strokeStyle = '#000000'
-    ctx.lineWidth = 2
-    ctx.lineCap = 'round'
-    ctx.lineJoin = 'round'
+    if (ctx) {
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, width, height)
+      ctx.strokeStyle = '#000000'
+      ctx.lineWidth = 2
+      ctx.lineCap = 'round'
+      ctx.lineJoin = 'round'
+    }
     setIsEmpty(true)
     hasEverDrawnRef.current = false
+    // An empty pad is ready to sign, except on touch screens (see isCoarsePointer).
+    setEditing(!isCoarsePointer())
     onChange?.('')
   }, [getCtx, width, height, onChange])
 
-  useImperativeHandle(ref, () => ({ clear, hasDrawn: () => hasEverDrawnRef.current }), [clear])
+  useImperativeHandle(
+    ref,
+    () => ({
+      clear,
+      hasDrawn: () => hasEverDrawnRef.current,
+      lock: () => {
+        setIsDrawing(false)
+        setEditing(false)
+      }
+    }),
+    [clear]
+  )
+
+  const signAgain = () => {
+    clear()
+    setEditing(true)
+  }
+  const hasSignature = !isEmpty
 
   return (
     <div>
       <div
-        className="inline-block rounded border border-finance-border"
-        style={{ touchAction: 'none' }}
+        className="relative inline-block rounded border border-finance-border"
+        style={{ touchAction: editing ? 'none' : 'auto' }}
       >
         <canvas
           ref={canvasRef}
           width={width}
           height={height}
-          className="cursor-crosshair"
+          aria-label={t('field.signature')}
+          className={editing ? 'cursor-crosshair' : undefined}
           style={{
             width: '100%',
             maxWidth: width,
             height: 'auto',
             aspectRatio: `${width}/${height}`,
-            touchAction: 'none'
+            touchAction: editing ? 'none' : 'auto'
           }}
           onMouseDown={startDraw}
           onMouseMove={draw}
@@ -151,8 +183,28 @@ const SignaturePad = forwardRef<SignaturePadRef, Props>(function SignaturePad(
           onTouchMove={draw}
           onTouchEnd={endDraw}
         />
+        {!editing && !hasSignature && (
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="absolute inset-0 flex items-center justify-center text-sm font-medium text-finance-primary"
+          >
+            {t('signature.tapToSign')}
+          </button>
+        )}
       </div>
-      {isEmpty && (
+      {!editing && hasSignature && (
+        <div className="mt-1">
+          <button
+            type="button"
+            onClick={signAgain}
+            className="text-sm font-medium text-finance-primary underline-offset-2 hover:underline"
+          >
+            {t('signature.signAgain')}
+          </button>
+        </div>
+      )}
+      {editing && isEmpty && (
         <p className="mt-1 text-xs text-finance-muted">{t('approval.signDescription')}</p>
       )}
     </div>
