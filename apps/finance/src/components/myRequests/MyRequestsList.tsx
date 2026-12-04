@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Banner, Button, Dialog, Skeleton, useToast } from 'trust-ui-react'
 import { useProject } from '../../contexts/ProjectContext'
 import { useAuth } from '../../contexts/AuthContext'
-import { formatFirestoreTime } from '../../lib/utils'
+import { formatFirestoreTime, requestPurpose } from '../../lib/utils'
 import { formatTotals } from '../../lib/currency'
 import {
   useInfiniteMyRequests,
@@ -81,11 +81,6 @@ function RowAction({
   if (CLOSED_STATUSES.includes(request.status))
     return <ResubmitAction requestId={request.id} uid={uid} />
   return null
-}
-
-function purpose(req: PaymentRequest): string {
-  const first = req.items[0]?.description ?? ''
-  return req.items.length > 1 ? `${first} +${req.items.length - 1}` : first
 }
 
 function budgetCodes(req: PaymentRequest): string {
@@ -209,7 +204,7 @@ export default function MyRequestsList() {
                         to={`/request/${req.id}`}
                         className="block truncate font-medium text-finance-text hover:underline"
                       >
-                        {purpose(req)}
+                        {requestPurpose(req)}
                       </Link>
                       <span className="block truncate text-xs text-finance-muted">
                         {t(`committee.${req.committee}Short`)} · {budgetCodes(req)}
@@ -254,7 +249,7 @@ export default function MyRequestsList() {
                       <StatusBadge status={req.status} />
                     </div>
                     <div className="truncate text-sm font-medium text-finance-text">
-                      {purpose(req)}
+                      {requestPurpose(req)}
                     </div>
                     <div className="mb-1 text-sm text-finance-muted">
                       {t(`committee.${req.committee}Short`)}

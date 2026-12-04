@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useProject } from '../contexts/ProjectContext'
 import { useProjectRole } from '../hooks/useProjectRole'
 import type { Committee, RequestStatus, PaymentRequest } from '../types'
-import { formatFirestoreTime } from '../lib/utils'
+import { formatFirestoreTime, requestPurpose } from '../lib/utils'
 import Layout from '../components/Layout'
 import StatusBadge from '../components/StatusBadge'
 import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
@@ -436,7 +436,7 @@ export default function AdminRequestsPage() {
           options={FILTERS.map((f) => ({ value: f, label: t(`status.${f}`, f) }))}
         />
         {!corporateCardOnly && (
-          <div className="md:hidden">
+          <div className="lg:hidden">
             <Select
               size="sm"
               fullWidth
@@ -464,7 +464,7 @@ export default function AdminRequestsPage() {
         <EmptyState title={t('common.noData')} />
       ) : (
         <>
-          <div className="hidden md:block [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
+          <div className="hidden lg:block [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
             <FinanceTable>
               <FinanceTable.Head>
                 <tr>
@@ -553,7 +553,7 @@ export default function AdminRequestsPage() {
             </FinanceTable>
           </div>
 
-          <div className="md:hidden">
+          <div className="lg:hidden">
             <div className={`space-y-3 transition-opacity ${refetching ? 'opacity-40' : ''}`}>
               {accessible.map((req) => {
                 const remarks = renderRemarks(req)
@@ -571,6 +571,9 @@ export default function AdminRequestsPage() {
                             {req.payee}
                           </span>
                           <StatusBadge status={req.status} />
+                        </div>
+                        <div className="mb-1 truncate text-sm text-finance-text">
+                          {requestPurpose(req)}
                         </div>
                         <div className="flex items-start justify-between gap-3 text-sm text-finance-muted mb-1">
                           <span className="min-w-0">

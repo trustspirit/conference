@@ -1,4 +1,5 @@
 import { BANKS } from '../constants/banks'
+import type { PaymentRequest } from '../types'
 
 /** 전화번호 자동 포맷 (010-0000-0000) */
 export function formatPhone(value: string): string {
@@ -125,4 +126,10 @@ export function validateBankBookFile(file: File): string | null {
     return `Max 800KB (${(file.size / 1024).toFixed(0)}KB)`
   }
   return null
+}
+
+/** First item's description, with the count of the rest. */
+export function requestPurpose(req: Pick<PaymentRequest, 'items'>): string {
+  const first = req.items[0]?.description ?? ''
+  return req.items.length > 1 ? `${first} +${req.items.length - 1}` : first
 }
