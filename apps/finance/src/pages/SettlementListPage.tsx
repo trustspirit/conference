@@ -1,4 +1,4 @@
-import { Checkbox, useToast } from 'trust-ui-react'
+import { Button, Checkbox, useToast } from 'trust-ui-react'
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -17,6 +17,7 @@ import {
   type SettlementCsvColumnKey
 } from '../lib/csvExport'
 import CsvExportDialog from '../components/CsvExportDialog'
+import DecisionBar, { DecisionBarSpacer } from '../components/DecisionBar'
 import type { Settlement } from '../types'
 import { canAccessSettlement } from '../lib/roles'
 import Layout from '../components/Layout'
@@ -289,6 +290,17 @@ export default function SettlementListPage() {
             failed={isFetchNextPageError}
           />
         </>
+      )}
+
+      {selectedBatchIds.size > 0 && (
+        <div className="sm:hidden">
+          <DecisionBar>
+            <Button variant="primary" shape="pill" onClick={() => setExportDialogOpen(true)}>
+              {`${t('common.exportCsv')} (${selectedBatchIds.size})`}
+            </Button>
+          </DecisionBar>
+          <DecisionBarSpacer />
+        </div>
       )}
 
       <CsvExportDialog
