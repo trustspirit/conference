@@ -295,7 +295,6 @@ export default function AdminRequestsPage() {
           <Link
             to={`/request/${req.originalRequestId}`}
             className="text-[11px] text-finance-primary hover:underline"
-            onClick={(e) => e.stopPropagation()}
           >
             {t('approval.viewOriginal')}
           </Link>

@@ -15,7 +15,8 @@ import { canReadStoragePath, isValidUploadTarget } from './lib/storageAccess'
 import { resolvePendingSignupRecipients } from './lib/pendingSignupRecipients'
 import { resolveProjectRole } from './lib/projectRole'
 import {
-  approvalRequestRecipients,
+  approverUids,
+  fallbackAdminUids,
   weeklyDigestRecipients,
   weeklyDigestSections
 } from './lib/notificationRecipients'
@@ -1329,12 +1330,20 @@ export const onRequestStatusChange = onDocumentUpdated(
             : ['approver_prep', 'logistic_admin', 'executive']
       }
 
-      const systemAdminSnap = await db.collection('users').where('systemRole', '==', 'admin').get()
-      const recipients = approvalRequestRecipients(
-        projectSnap.data()?.memberRoles,
-        approverRoles,
-        systemAdminSnap.docs.map((d) => d.id)
-      )
+      const memberRoles = projectSnap.data()?.memberRoles
+      const excluded = [requestedByUid, (after.reviewedBy as { uid?: string } | null)?.uid]
+      let recipients = approverUids(memberRoles, approverRoles, excluded)
+      if (recipients.length === 0) {
+        const systemAdminSnap = await db
+          .collection('users')
+          .where('systemRole', '==', 'admin')
+          .get()
+        recipients = fallbackAdminUids(
+          memberRoles,
+          systemAdminSnap.docs.map((d) => d.id),
+          excluded
+        )
+      }
       const recipientDocs = await Promise.all(recipients.map((uid) => db.doc(`users/${uid}`).get()))
 
       for (const userDoc of recipientDocs) {

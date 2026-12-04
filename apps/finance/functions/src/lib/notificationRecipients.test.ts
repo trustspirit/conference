@@ -1,22 +1,16 @@
 import { describe, it, expect } from 'vitest'
 import {
-  approvalRequestRecipients,
+  approverUids,
+  fallbackAdminUids,
   weeklyDigestRecipients,
   weeklyDigestSections
 } from './notificationRecipients'
 
-describe('approvalRequestRecipients', () => {
-  it('mails the approvers when there are any', () => {
-    const roles = { ex: 'executive', ad: 'admin', u: 'user' }
-    expect(approvalRequestRecipients(roles, ['executive'], [])).toEqual(['ex'])
-  })
-
-  it('falls back to stored admins and system-admin members when no approver exists', () => {
-    const roles = { ad: 'admin', sys: 'user', u: 'user' }
-    expect(approvalRequestRecipients(roles, ['executive'], ['sys', 'outsider'])).toEqual([
-      'ad',
-      'sys'
-    ])
+describe('approval mail recipients', () => {
+  it('mails nobody when the requester is the only admin and no approver exists', () => {
+    const roles = { ad: 'admin', u: 'user' }
+    expect(approverUids(roles, ['executive'], ['ad'])).toEqual([])
+    expect(fallbackAdminUids(roles, [], ['ad'])).toEqual([])
   })
 })
 

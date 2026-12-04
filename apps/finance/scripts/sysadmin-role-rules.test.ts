@@ -105,6 +105,19 @@ describe('system admin acts as conference admin where assigned', () => {
     )
   })
 
+  it('a closed conference takes only a reopen from its admin', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), 'projects/p1'), {
+        closedAt: new Date(),
+        closedBy: { uid: 'sysMember' }
+      })
+    })
+    const project = doc(fs('sysMember'), 'projects/p1')
+    await assertFails(updateDoc(project, { name: 'Renamed' }))
+    await assertFails(updateDoc(project, { opsBudget: { categories: [] } }))
+    await assertSucceeds(updateDoc(project, { closedAt: deleteField(), closedBy: deleteField() }))
+  })
+
   it('a system admin who is NOT a member CANNOT update project settings', async () => {
     await assertFails(updateDoc(doc(fs('sysOutsider'), 'projects/p1'), { name: 'Renamed' }))
     await assertFails(

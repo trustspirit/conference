@@ -468,8 +468,15 @@ service cloud.firestore {
         && (
           (
             (
-              callerProjectRole(projectId) == 'admin'
-              || isSuperAdmin()
+              (
+                (callerProjectRole(projectId) == 'admin' || isSuperAdmin())
+                // A closed conference only takes a reopen or a soft delete/restore.
+                && (
+                  projectOpen(projectId)
+                  || diffOnlyTouches(['closedAt', 'closedBy'])
+                  || diffOnlyTouches(['isActive', 'deletedAt'])
+                )
+              )
               || (canManageOpsBudget(projectId) && projectOpen(projectId) && diffOnlyTouches(['opsBudget']) && keepsOpsBudgetRate())
             )
             && addsOnlyAllowedMember(projectId)

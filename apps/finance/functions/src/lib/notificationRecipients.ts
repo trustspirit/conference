@@ -1,15 +1,24 @@
 import { projectAdminUids, resolveProjectRole } from './projectRole'
 
-/** Approval-request mail recipients; the conference's admins when no member holds an approver role. */
-export function approvalRequestRecipients(
+/** Members holding an approver role, minus the uids that may not act on the request. */
+export function approverUids(
   memberRoles: Record<string, unknown> | null | undefined,
   approverRoles: string[],
-  systemAdminUids: string[]
+  excluded: (string | undefined)[]
 ): string[] {
-  const approvers = Object.entries(memberRoles ?? {})
+  return Object.entries(memberRoles ?? {})
     .filter(([, role]) => typeof role === 'string' && approverRoles.includes(role))
     .map(([uid]) => uid)
-  return approvers.length > 0 ? approvers : projectAdminUids(memberRoles, systemAdminUids)
+    .filter((uid) => !excluded.includes(uid))
+}
+
+/** Fallback when no approver remains: the conference's admins, minus the excluded uids. */
+export function fallbackAdminUids(
+  memberRoles: Record<string, unknown> | null | undefined,
+  systemAdminUids: string[],
+  excluded: (string | undefined)[]
+): string[] {
+  return projectAdminUids(memberRoles, systemAdminUids).filter((uid) => !excluded.includes(uid))
 }
 
 const DIGEST_ROLES = [
