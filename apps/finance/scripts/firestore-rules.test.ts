@@ -641,6 +641,25 @@ describe('requests — amount guards', () => {
     await assertFails(updateDoc(doc(db, 'requests/r1'), approval('appr')))
   })
 
+  it('ignores a rate kept only in opsBudget', async () => {
+    await seedUsdRequest(undefined, 90)
+    await seed(env, async (db) => {
+      await updateDoc(doc(db, 'projects/p1'), { opsBudget: { categories: [], usdToKrwRate: 1000 } })
+    })
+    const db = env.authenticatedContext('appr').firestore()
+    await assertFails(updateDoc(doc(db, 'requests/r1'), approval('appr')))
+  })
+
+  it('a threshold of 0 lets a basic approver approve any amount', async () => {
+    await seedUsdRequest(undefined, 0)
+    await seed(env, async (db) => {
+      await updateDoc(doc(db, 'projects/p1'), { directorApprovalThreshold: 0 })
+      await updateDoc(doc(db, 'requests/r1'), { totalAmount: 5_000_000 })
+    })
+    const db = env.authenticatedContext('appr').firestore()
+    await assertSucceeds(updateDoc(doc(db, 'requests/r1'), approval('appr')))
+  })
+
   it('a director CAN approve a request carrying a USD amount', async () => {
     await seedUsdRequest()
     const db = env.authenticatedContext('dir').firestore()

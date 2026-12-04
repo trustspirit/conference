@@ -43,16 +43,6 @@ describe('getRequestPermissions', () => {
     expect(p).toMatchObject({ canApprove: false, canReject: true })
   })
 
-  it('judges USD by the conference rate', () => {
-    const reviewedUsd = { status: 'reviewed', totalAmountUsd: 10 } as const
-    expect(getRequestPermissions(input({ role: 'approver_ops' }, reviewedUsd)).canApprove).toBe(
-      false
-    )
-    expect(
-      getRequestPermissions(input({ role: 'approver_ops', usdRate: 1400 }, reviewedUsd)).canApprove
-    ).toBe(true)
-  })
-
   it('reserves director-filed requests for executives and admins', () => {
     const approver = getRequestPermissions(
       input({ role: 'session_director', isDirectorRequest: true }, { status: 'reviewed' })

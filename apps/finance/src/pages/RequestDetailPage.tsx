@@ -13,11 +13,11 @@ import { isProjectClosed } from '../lib/projectClosed'
 import {
   isStaff,
   isDirectorRole,
+  approvalUsdRate,
   exceedsApprovalThreshold,
   krwEquivalent,
   DEFAULT_APPROVAL_THRESHOLD
 } from '../lib/roles'
-import { resolveUsdToKrwRate } from '../components/dashboard/opsBudgetSelectors'
 import { formatAmount, formatTotals } from '../lib/currency'
 import { REVIEW_CHECKLIST, APPROVAL_CHECKLIST } from '../constants/reviewChecklist'
 import Layout from '../components/Layout'
@@ -61,7 +61,7 @@ export default function RequestDetailPage() {
   const location = useLocation()
   const backPath = (location.state as { from?: string })?.from || '/'
   const threshold = currentProject?.directorApprovalThreshold ?? DEFAULT_APPROVAL_THRESHOLD
-  const usdRate = resolveUsdToKrwRate(currentProject)
+  const usdRate = approvalUsdRate(currentProject)
   const budgetUsage = useBudgetUsage()
 
   const { data: request, isLoading: requestLoading } = useRequest(id)
@@ -182,7 +182,7 @@ export default function RequestDetailPage() {
                 {(request.totalAmountUsd || 0) > 0 && convertedKrw !== null && (
                   <p className="text-xs tabular-nums text-finance-muted">
                     {t('approval.krwEquivalent', {
-                      amount: formatAmount(Math.round(convertedKrw), 'KRW'),
+                      amount: formatAmount(Math.ceil(convertedKrw), 'KRW'),
                       rate: formatAmount(usdRate, 'KRW')
                     })}
                   </p>

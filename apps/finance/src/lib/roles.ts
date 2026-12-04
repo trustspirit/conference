@@ -1,4 +1,4 @@
-import { AppUser, ProjectRole, Committee, RequestStatus, SystemRole } from '../types'
+import { AppUser, ProjectRole, Committee, Project, RequestStatus, SystemRole } from '../types'
 import { ACTION_PERMISSIONS } from './permissions'
 
 export function effectiveSystemRole(appUser: AppUser | null | undefined): SystemRole | null {
@@ -46,6 +46,12 @@ export function canFinalApproveCommittee(role: ProjectRole, committee: Committee
   if (role === 'approver_ops' && committee === 'operations') return true
   if (role === 'approver_prep' && committee === 'preparation') return true
   return false
+}
+
+/** Only the admin-set top-level rate, the one firestore.rules reads; opsBudget's legacy copy is editable by ops roles. */
+export function approvalUsdRate(project: Pick<Project, 'usdToKrwRate'> | null | undefined): number {
+  const rate = project?.usdToKrwRate
+  return typeof rate === 'number' && rate > 0 ? rate : 0
 }
 
 /** KRW total with USD converted at the conference rate; null when USD has no rate to convert with. */

@@ -98,14 +98,16 @@ service cloud.firestore {
       return data.get('totalAmountUsd', null) == null || data.totalAmountUsd <= 0;
     }
 
-    // USD counts at the conference's rate (never a field on the request); without a
-    // usable rate a USD request stays out of reach for basic approvers.
+    // USD counts at the conference's admin-only top-level rate (never the request's or
+    // opsBudget's); without a usable rate a USD request stays out of reach for basic
+    // approvers. A threshold of 0 means no limit, and 600000 is the client default.
     function withinApprovalThreshold(data, project) {
-      let rate = project.get('usdToKrwRate', project.get('opsBudget', {}).get('usdToKrwRate', 0));
+      let rate = project.get('usdToKrwRate', 0);
+      let limit = project.get('directorApprovalThreshold', 600000);
       return hasNoUsdAmount(data)
-        ? data.totalAmount <= project.directorApprovalThreshold
+        ? (limit <= 0 || data.totalAmount <= limit)
         : (rate is number && rate > 0 && data.totalAmountUsd is number
-          && data.totalAmount + data.totalAmountUsd * rate <= project.directorApprovalThreshold);
+          && (limit <= 0 || data.totalAmount + data.totalAmountUsd * rate <= limit));
     }
 
     // Rules cannot loop, so the item sum is unrolled up to MAX 10 items — the
@@ -158,6 +160,12 @@ service cloud.firestore {
     function diffOnlyTouches(allowedKeys) {
       return request.resource.data.diff(resource.data)
                .affectedKeys().hasOnly(allowedKeys);
+    }
+
+    // Ops budget managers must not touch the legacy rate inside opsBudget.
+    function keepsOpsBudgetRate() {
+      return request.resource.data.get('opsBudget', {}).get('usdToKrwRate', null)
+        == resource.data.get('opsBudget', {}).get('usdToKrwRate', null);
     }
 
     match /users/{userId} {
@@ -460,7 +468,7 @@ service cloud.firestore {
             (
               callerProjectRole(projectId) == 'admin'
               || isSuperAdmin()
-              || (canManageOpsBudget(projectId) && diffOnlyTouches(['opsBudget']))
+              || (canManageOpsBudget(projectId) && diffOnlyTouches(['opsBudget']) && keepsOpsBudgetRate())
             )
             && addsOnlyAllowedMember(projectId)
           )

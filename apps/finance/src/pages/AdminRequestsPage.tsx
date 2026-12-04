@@ -12,11 +12,11 @@ import FinanceTable from '../components/table/FinanceTable'
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Checkbox, SegmentedControl, Select, useToast } from 'trust-ui-react'
 import {
+  approvalUsdRate,
   canSeeCommitteeRequests,
   exceedsApprovalThreshold,
   DEFAULT_APPROVAL_THRESHOLD
 } from '../lib/roles'
-import { resolveUsdToKrwRate } from '../components/dashboard/opsBudgetSelectors'
 import { directorRequiredText } from '../components/requestDetail/requestPermissions'
 import { useInfiniteRequests, fetchAllRequests } from '../hooks/queries/useRequests'
 import {
@@ -128,7 +128,7 @@ export default function AdminRequestsPage() {
   const allRequests = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data])
 
   const threshold = currentProject?.directorApprovalThreshold ?? DEFAULT_APPROVAL_THRESHOLD
-  const usdRate = resolveUsdToKrwRate(currentProject)
+  const usdRate = approvalUsdRate(currentProject)
 
   // Originals replaced by a loaded resubmission are hidden.
   const resubmittedIds = useMemo(
