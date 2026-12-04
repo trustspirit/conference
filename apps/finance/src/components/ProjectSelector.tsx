@@ -43,9 +43,9 @@ export default function ProjectSelector({ onMasthead = false }: { onMasthead?: b
   const { data: deletedProjects = [] } = useDeletedProjects({ enabled: isAdmin })
   const restoreProject = useRestoreProject()
   const visibleDeleted =
-    sys === 'super_admin'
-      ? deletedProjects
-      : deletedProjects.filter((p) => p.memberRoles?.[appUser?.uid ?? ''] === 'admin')
+    // Conferences this user administers: every one for super_admin, and those a
+    // system admin belongs to (effectiveProjectRole), matching the restore rule.
+    deletedProjects.filter((p) => effectiveProjectRole(appUser, p) === 'admin')
 
   useEffect(() => {
     if (!open) return

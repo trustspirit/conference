@@ -106,11 +106,21 @@ describe('useNavigation settings access', () => {
     expect(canAccess()).toBe(false)
   })
 
-  it('opens settings to system admins', () => {
-    state.projectRole = null
+  it('opens settings to a system admin only where they act as conference admin', () => {
     state.systemRole = 'admin'
+    state.projectRole = 'admin'
     expect(canAccess()).toBe(true)
+  })
+
+  it('keeps settings closed to a system admin outside the conference', () => {
+    state.systemRole = 'admin'
+    state.projectRole = null
+    expect(canAccess()).toBe(false)
+  })
+
+  it('opens settings to super admins (admin in every conference)', () => {
     state.systemRole = 'super_admin'
+    state.projectRole = 'admin'
     expect(canAccess()).toBe(true)
   })
 })

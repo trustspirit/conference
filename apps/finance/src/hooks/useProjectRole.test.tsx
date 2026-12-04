@@ -12,7 +12,7 @@ vi.mock('@conference/firebase', () => ({
   isInAppBrowser: false
 }))
 
-import { useProjectRole } from './useProjectRole'
+import { effectiveProjectRole, useProjectRole } from './useProjectRole'
 import * as AuthCtx from '../contexts/AuthContext'
 import * as ProjectCtx from '../contexts/ProjectContext'
 import { AppUser, Project } from '../types'
@@ -53,5 +53,32 @@ describe('useProjectRole', () => {
     mock({ uid: 'u2', systemRole: 'member' }, { id: 'p1', memberRoles: { u1: 'admin' } })
     const { result } = renderHook(() => useProjectRole())
     expect(result.current).toBeNull()
+  })
+  it('system admin is admin in a conference they belong to, whatever is stored', () => {
+    mock({ uid: 'u1', systemRole: 'admin' }, { id: 'p1', memberRoles: { u1: 'user' } })
+    const { result } = renderHook(() => useProjectRole())
+    expect(result.current).toBe('admin')
+  })
+
+  it('system admin has no role in a conference they do not belong to', () => {
+    mock({ uid: 'u1', systemRole: 'admin' }, { id: 'p1', memberRoles: { u2: 'admin' } })
+    const { result } = renderHook(() => useProjectRole())
+    expect(result.current).toBeNull()
+  })
+})
+
+describe('effectiveProjectRole', () => {
+  const project = {
+    id: 'p1',
+    memberRoles: { sys: 'executive', plain: 'user' }
+  } as unknown as Project
+  const user = (uid: string, systemRole: AppUser['systemRole']) => ({ uid, systemRole }) as AppUser
+
+  it('resolves system admins, super admins and members by one rule', () => {
+    expect(effectiveProjectRole(user('sys', 'admin'), project)).toBe('admin')
+    expect(effectiveProjectRole(user('out', 'admin'), project)).toBeNull()
+    expect(effectiveProjectRole(user('out', 'super_admin'), project)).toBe('admin')
+    expect(effectiveProjectRole(user('plain', 'member'), project)).toBe('user')
+    expect(effectiveProjectRole(user('out', 'member'), project)).toBeNull()
   })
 })

@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Banner, Button, useToast } from 'trust-ui-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
-import { effectiveSystemRole } from '../hooks/useProjectRole'
+import { effectiveProjectRole, effectiveSystemRole } from '../hooks/useProjectRole'
 import { useDeletedProjects, useRestoreProject } from '../hooks/queries/useProjects'
 import { queryKeys } from '../hooks/queries/queryKeys'
 import { getRemainingDeletionDays } from '../lib/projectDeletion'
@@ -21,9 +21,9 @@ export default function DeletedProjectsBanner({ className = '' }: { className?: 
   const restore = useRestoreProject()
 
   const visible =
-    sys === 'super_admin'
-      ? deleted
-      : deleted.filter((p) => p.memberRoles?.[appUser?.uid ?? ''] === 'admin')
+    // Conferences this user administers: every one for super_admin, and those a
+    // system admin belongs to (effectiveProjectRole), matching the restore rule.
+    deleted.filter((p) => effectiveProjectRole(appUser, p) === 'admin')
 
   if (!isAdmin || visible.length === 0) return null
 

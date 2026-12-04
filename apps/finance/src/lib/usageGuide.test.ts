@@ -96,5 +96,8 @@ describe('usageGuide', () => {
     expect(guideStartRole(su, null)).toBe('admin')
     expect(guideStartRole(null, null)).toBe('user')
     expect(guideStartRole({ systemRole: 'member' } as AppUser, 'executive')).toBe('executive')
+    // The page passes the effective role, so a system-admin member arrives as 'admin'.
+    expect(guideStartRole({ systemRole: 'admin' } as AppUser, 'admin')).toBe('admin')
+    expect(guideStartRole({ systemRole: 'admin' } as AppUser, null)).toBe('user')
   })
 })

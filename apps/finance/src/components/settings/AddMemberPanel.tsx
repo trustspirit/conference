@@ -55,8 +55,12 @@ export default function AddMemberPanel({ project }: { project: Project }) {
   }, [users, joinRequestUsers, project.memberRoles, search, isSuperAdmin])
 
   const handleAdd = (uid: string, name: string, approving: boolean) => {
+    // A system admin is a conference admin wherever they are a member, so their
+    // stored role is left at 'user': dropping the system role later then also
+    // drops the admin rights here.
+    const isSystemAdmin = users.find((u) => u.uid === uid)?.systemRole === 'admin'
     addMember.mutate(
-      { projectId: project.id, uid, role: roles[uid] ?? 'user' },
+      { projectId: project.id, uid, role: isSystemAdmin ? 'user' : (roles[uid] ?? 'user') },
       {
         onSuccess: () =>
           toast({
@@ -69,8 +73,12 @@ export default function AddMemberPanel({ project }: { project: Project }) {
   }
 
   const rowProps = (u: AppUser, approving: boolean) => ({
-    role: roles[u.uid] ?? 'user',
-    roleOptions,
+    role: u.systemRole === 'admin' ? ('admin' as const) : (roles[u.uid] ?? 'user'),
+    roleLocked: u.systemRole === 'admin',
+    roleLockedHint: t('members.systemAdminRoleHint'),
+    // 'admin' is never assignable here; a locked row only shows it.
+    roleOptions:
+      u.systemRole === 'admin' ? [{ value: 'admin', label: t('role.admin') }] : roleOptions,
     roleLabel: t('role.label'),
     onRoleChange: (role: ProjectRole) => setRoles((prev) => ({ ...prev, [u.uid]: role })),
     onAction: () => handleAdd(u.uid, userDisplayName(u), approving),
@@ -172,6 +180,8 @@ function CandidateRow({
   approve = false,
   actionLabel,
   role,
+  roleLocked = false,
+  roleLockedHint,
   roleOptions,
   roleLabel,
   onRoleChange,
@@ -184,6 +194,8 @@ function CandidateRow({
   approve?: boolean
   actionLabel: string
   role: ProjectRole
+  roleLocked?: boolean
+  roleLockedHint?: string
   roleOptions: Array<{ value: string; label: string }>
   roleLabel: string
   onRoleChange: (role: ProjectRole) => void
@@ -195,6 +207,9 @@ function CandidateRow({
     <li className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:gap-3">
       <div className="min-w-0 flex-1">
         <UserIdentity user={user} pending={pending} />
+        {roleLocked && roleLockedHint && (
+          <p className="mt-0.5 text-xs text-finance-muted">{roleLockedHint}</p>
+        )}
       </div>
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1 sm:w-44 sm:flex-none">
@@ -203,6 +218,7 @@ function CandidateRow({
             aria-label={roleLabel}
             options={roleOptions}
             value={role}
+            disabled={roleLocked}
             onChange={(v) => onRoleChange(v as ProjectRole)}
             fullWidth
           />

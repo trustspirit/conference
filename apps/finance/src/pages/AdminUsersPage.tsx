@@ -22,12 +22,12 @@ import FinanceTable from '../components/table/FinanceTable'
 import AddMemberPanel from '../components/settings/AddMemberPanel'
 import MemberBankInfo from '../components/settings/MemberBankInfo'
 import ConfirmActionDialog, { ConfirmAction } from '../components/settings/ConfirmActionDialog'
-import { matchesUserSearch, userDisplayName } from '../components/settings/userHelpers'
+import {
+  isListedMember,
+  matchesUserSearch,
+  userDisplayName
+} from '../components/settings/userHelpers'
 import { PROJECT_ROLE_RANK, useAssignableRoleOptions } from '../lib/roleOptions'
-
-function isListedMember(member: ProjectMember) {
-  return member.projectRole !== 'admin' && member.systemRole !== 'super_admin'
-}
 
 function MemberName({ member, isMe }: { member: ProjectMember; isMe: boolean }) {
   const { t } = useTranslation()

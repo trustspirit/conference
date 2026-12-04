@@ -36,14 +36,21 @@ vi.mock('trust-ui-react', async (importOriginal) => ({
     options,
     value,
     onChange,
+    disabled,
     'aria-label': ariaLabel
   }: {
     options: Array<{ value: string; label: string }>
     value: string
     onChange: (v: string) => void
+    disabled?: boolean
     'aria-label'?: string
   }) => (
-    <select aria-label={ariaLabel} value={value} onChange={(e) => onChange(e.target.value)}>
+    <select
+      aria-label={ariaLabel}
+      value={value}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.value)}
+    >
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
@@ -160,6 +167,29 @@ describe('AddMemberPanel', () => {
     fireEvent.click(within(section).getByRole('button', { name: 'members.joinRequestApprove' }))
     expect(state.mutate).toHaveBeenCalledWith(
       { projectId: 'p1', uid: 'asker', role: 'finance_ops' },
+      expect.anything()
+    )
+  })
+  it('locks a system admin to the admin role with a hint, and stores a plain membership', () => {
+    state.users = [
+      { ...active('sys', 'sys@x.com'), systemRole: 'admin' },
+      active('act', 'act@x.com')
+    ]
+    state.joinRequests = []
+    render(<AddMemberPanel project={project} />)
+    const rows = within(addList()).getAllByRole('listitem')
+    const sysRow = rows.find((r) => within(r).queryByText('sys@x.com'))!
+    const select = within(sysRow).getByLabelText('role.label') as HTMLSelectElement
+    expect(select.value).toBe('admin')
+    expect(select).toBeDisabled()
+    expect(within(sysRow).getByText('members.systemAdminRoleHint')).toBeInTheDocument()
+    const actRow = rows.find((r) => within(r).queryByText('act@x.com'))!
+    expect(within(actRow).getByLabelText('role.label')).not.toBeDisabled()
+    expect(within(actRow).queryByText('members.systemAdminRoleHint')).not.toBeInTheDocument()
+
+    fireEvent.click(within(sysRow).getByText('members.add'))
+    expect(state.mutate).toHaveBeenCalledWith(
+      { projectId: 'p1', uid: 'sys', role: 'user' },
       expect.anything()
     )
   })
