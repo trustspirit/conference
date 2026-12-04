@@ -154,7 +154,7 @@ describe('RoleLabelsPage', () => {
     )
   })
 
-  it('disables 모두 기본값으로 while saving', async () => {
+  it('disables 모두 기본값으로, the inputs and per-row resets while saving', async () => {
     let finish: () => void = () => {}
     state.labels = { ko: { admin: '운영자' }, en: {} }
     state.save = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)))
@@ -164,6 +164,9 @@ describe('RoleLabelsPage', () => {
     fireEvent.change(koInput('user'), { target: { value: '신청자' } })
     fireEvent.click(saveButton())
     await waitFor(() => expect(resetAll).toBeDisabled())
+    expect(koInput('user')).toBeDisabled()
+    expect(enInput('admin')).toBeDisabled()
+    expect(within(row('admin')).getByRole('button', { name: '기본값으로' })).toBeDisabled()
     finish()
     await waitFor(() => expect(resetAll).toBeEnabled())
   })

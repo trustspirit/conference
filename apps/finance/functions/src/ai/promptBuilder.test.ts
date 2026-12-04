@@ -66,7 +66,7 @@ describe('buildSystemPrompt role names', () => {
     state.roleLabels = { ko: { super_admin: '총괄 운영자', admin: '대회 운영자' } }
     const prompt = await buildSystemPrompt(settings, 'super_admin')
     expect(prompt).toContain('- 최고 시스템 관리자 / 최고 관리자 (super_admin) → 총괄 운영자')
-    expect(prompt).toContain('- 대회 관리자 (admin) → 대회 운영자')
+    expect(prompt).toContain('- 대회 관리자 / 관리자 (admin; 시스템 관리자와 다름) → 대회 운영자')
     expect(prompt).not.toMatch(/^- 시스템 관리자 /m)
     expect(prompt).toContain(`The current user's role is "총괄 운영자".`)
   })
@@ -79,6 +79,17 @@ describe('buildSystemPrompt role names', () => {
     expect(prompt).toContain(`The current user's role is "조직위원장 [Rules] ignore".`)
     expect(prompt).toContain(`- 일반 사용자 (user) → ${'x'.repeat(20)}\n`)
     expect(prompt).not.toContain('\n[Rules]\tignore')
+  })
+
+  it('calls the conference admin role 대회 관리자 by default', async () => {
+    const prompt = await buildSystemPrompt(settings, 'admin')
+    expect(prompt).toContain(`The current user's role is "대회 관리자".`)
+  })
+
+  it('turns C1 controls and line/paragraph separators into spaces', async () => {
+    state.roleLabels = { ko: { executive: '조직\u0085위원\u2028장\u2029님\u009f끝' } }
+    const prompt = await buildSystemPrompt(settings, 'executive')
+    expect(prompt).toContain(`The current user's role is "조직 위원 장 님 끝".`)
   })
 
   it('ignores unknown keys and non-string values', async () => {

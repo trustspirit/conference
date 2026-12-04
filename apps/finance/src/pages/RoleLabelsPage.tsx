@@ -165,6 +165,7 @@ export default function RoleLabelsPage() {
                 names={{ ko: current.ko[key], en: current.en[key] }}
                 maxLength={ROLE_LABEL_MAX_LENGTH}
                 threshold={threshold}
+                disabled={saving}
                 onChange={(l, value) => setName(key, l, value)}
                 onReset={() => resetRole(key)}
               />

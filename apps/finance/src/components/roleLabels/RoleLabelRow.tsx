@@ -18,6 +18,8 @@ interface Props {
   names: Record<Lang, string>
   maxLength: number
   threshold: number
+  /** While a save runs: nothing can change under it. */
+  disabled?: boolean
   onChange: (lang: Lang, value: string) => void
   onReset: () => void
 }
@@ -28,6 +30,7 @@ export default function RoleLabelRow({
   names,
   maxLength,
   threshold,
+  disabled = false,
   onChange,
   onReset
 }: Props) {
@@ -50,6 +53,7 @@ export default function RoleLabelRow({
         size="sm"
         fullWidth
         autoComplete="off"
+        disabled={disabled}
         value={value}
         placeholder={fallback}
         // trust-ui shows a "n/20" counter whenever maxLength is set: only near the limit.
@@ -80,6 +84,7 @@ export default function RoleLabelRow({
               variant="ghost"
               size="sm"
               onClick={onReset}
+              disabled={disabled}
               aria-describedby={headingId}
             >
               {t('roleLabels.resetOne')}
