@@ -1,7 +1,7 @@
 import { ChangeEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
-import { Badge, useToast } from 'trust-ui-react'
+import { useToast } from 'trust-ui-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { queryKeys } from '../../hooks/queries/queryKeys'
 import { useUploadBankBook } from '../../hooks/queries/useCloudFunctions'
@@ -73,19 +73,14 @@ export default function BankBookSection({
           {t('field.bankBook')} <span className="text-finance-danger">*</span>
         </span>
         {currentUrl && (
-          <>
-            <Badge variant="subtle" color="success" size="sm">
-              {t('settings.bankBookUploaded')}
-            </Badge>
-            <a
-              href={currentUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-finance-primary underline-offset-2 hover:underline"
-            >
-              {t('settings.bankBookViewDrive')}
-            </a>
-          </>
+          <a
+            href={currentUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs text-finance-primary underline-offset-2 hover:underline"
+          >
+            {t('settings.bankBookViewDrive')}
+          </a>
         )}
       </div>
 
@@ -114,11 +109,17 @@ export default function BankBookSection({
             disabled={uploading}
             className="sr-only"
           />
-          {t('form.chooseFiles')}
+          {uploading
+            ? t('settings.bankBookUploadingButton')
+            : currentUrl
+              ? t('settings.bankBookChange')
+              : t('form.chooseFiles')}
         </label>
-        <span className="min-w-0 truncate text-sm text-finance-muted">
-          {file ? t('settings.bankBookUploading', { name: file.name }) : t('form.noFilesSelected')}
-        </span>
+        {(file || !currentUrl) && (
+          <span className="min-w-0 truncate text-sm text-finance-muted">
+            {file ? file.name : t('form.noFilesSelected')}
+          </span>
+        )}
       </div>
       {error && <p className="mt-1 text-xs text-finance-danger">{error}</p>}
       <p className="mt-2 text-xs text-finance-muted">

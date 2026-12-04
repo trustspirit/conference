@@ -54,7 +54,7 @@ describe('BankBookStep', () => {
   it('shows the bankbook already on file', () => {
     state.appUser = { ...state.appUser, bankBookPath: 'p', bankBookUrl: 'https://x/book.png' }
     renderStep()
-    expect(screen.getByText('settings.bankBookUploaded')).toBeInTheDocument()
+    expect(screen.getByText('settings.bankBookChange')).toBeInTheDocument()
   })
 
   it('uploads as soon as a file is picked and blocks 다음 until it finishes', async () => {

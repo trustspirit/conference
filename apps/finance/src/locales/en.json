@@ -572,10 +572,8 @@
   "settings": {
     "title": "Settings",
     "displayNameHint": "Must match the name on your bank book. This name will be displayed on requests and in the app.",
-    "bankBookUploaded": "Uploaded",
     "bankBookViewDrive": "View original",
-    "bankBookUploading": "Uploading {{name}}…",
-    "bankBookReplaceHint": "Upload a new file to replace the existing one.",
+    "bankBookReplaceHint": "Pick a new file to replace it right away.",
     "bankBookRequiredHint": "Please upload a bank book copy to submit requests.",
     "signatureHint": "This signature will be used for approvals.",
     "committeeHint": "This will be the default selection on request forms.",
@@ -591,7 +589,9 @@
     "profileSection": "Profile",
     "unsavedBadge": "Unsaved changes",
     "unsavedMessage": "You have unsaved changes. Leaving this page will discard them.",
-    "unsavedTitle": "Unsaved changes"
+    "unsavedTitle": "Unsaved changes",
+    "bankBookChange": "Replace file",
+    "bankBookUploadingButton": "Uploading…"
   },
   "myRequests": {
     "title": "My Requests",

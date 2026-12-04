@@ -572,10 +572,8 @@
   "settings": {
     "title": "설정",
     "displayNameHint": "통장사본에 기재된 이름과 동일해야 합니다. 신청서 및 화면에 이 이름이 표시됩니다.",
-    "bankBookUploaded": "업로드 완료",
     "bankBookViewDrive": "원본 보기",
-    "bankBookUploading": "{{name}} 업로드 중…",
-    "bankBookReplaceHint": "새 파일을 업로드하면 기존 파일이 교체됩니다.",
+    "bankBookReplaceHint": "새 파일을 고르면 바로 교체됩니다.",
     "bankBookRequiredHint": "신청서 제출을 위해 통장사본을 업로드해주세요.",
     "signatureHint": "승인 시 사용될 서명입니다.",
     "committeeHint": "신청서 작성 시 기본 선택됩니다.",
@@ -591,7 +589,9 @@
     "profileSection": "프로필",
     "unsavedBadge": "저장하지 않은 변경사항",
     "unsavedMessage": "저장하지 않은 변경사항이 있습니다. 이 페이지를 나가면 변경 내용이 사라집니다.",
-    "unsavedTitle": "변경사항을 저장하지 않았습니다"
+    "unsavedTitle": "변경사항을 저장하지 않았습니다",
+    "bankBookChange": "다른 파일로 변경",
+    "bankBookUploadingButton": "업로드 중…"
   },
   "myRequests": {
     "title": "내 신청 내역",
