@@ -15,14 +15,17 @@ interface Row {
   approved: number
 }
 
-function usageRate(row: Row) {
-  return row.budget > 0 ? Math.round((row.approved / row.budget) * 100) : null
+function derive(row: Row) {
+  const remaining = row.budget - row.approved
+  return {
+    remaining,
+    overTone: row.budget > 0 && remaining < 0 ? 'font-semibold text-finance-danger' : '',
+    rate: row.budget > 0 ? `${Math.round((row.approved / row.budget) * 100)}%` : '-'
+  }
 }
 
 function FigureCells({ row }: { row: Row }) {
-  const remaining = row.budget - row.approved
-  const overTone = row.budget > 0 && remaining < 0 ? 'font-semibold text-finance-danger' : ''
-  const rate = usageRate(row)
+  const { remaining, overTone, rate } = derive(row)
   const num = 'font-mono whitespace-nowrap tabular-nums'
   return (
     <>
@@ -42,7 +45,7 @@ function FigureCells({ row }: { row: Row }) {
         {krw(remaining)}
       </FinanceTable.Td>
       <FinanceTable.Td size="compact" align="right" className={`${num} ${overTone}`}>
-        {rate == null ? '-' : `${rate}%`}
+        {rate}
       </FinanceTable.Td>
     </>
   )
@@ -50,9 +53,7 @@ function FigureCells({ row }: { row: Row }) {
 
 function FigureCard({ label, row }: { label: string; row: Row }) {
   const { t } = useTranslation()
-  const remaining = row.budget - row.approved
-  const over = row.budget > 0 && remaining < 0
-  const rate = usageRate(row)
+  const { remaining, overTone, rate } = derive(row)
   const figures = [
     ['budget', krw(row.budget)],
     ['count', row.count],
@@ -64,13 +65,11 @@ function FigureCard({ label, row }: { label: string; row: Row }) {
     <li className="py-2.5">
       <div className="mb-1.5 flex items-center justify-between gap-2 text-sm">
         <span className="min-w-0 font-semibold">{label}</span>
-        <span
-          className={`shrink-0 font-mono tabular-nums ${over ? 'font-semibold text-finance-danger' : ''}`}
-        >
+        <span className={`shrink-0 font-mono tabular-nums ${overTone}`}>
           <span className="mr-1 font-sans text-xs font-normal text-finance-muted">
             {t('archive.codeTable.rate')}
           </span>
-          {rate == null ? '-' : `${rate}%`}
+          {rate}
         </span>
       </div>
       <dl className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-x-4 gap-y-1 text-xs">
@@ -78,7 +77,7 @@ function FigureCard({ label, row }: { label: string; row: Row }) {
           <div key={key} className="flex justify-between gap-2">
             <dt className="text-finance-muted">{t(`archive.codeTable.${key}`)}</dt>
             <dd
-              className={`whitespace-nowrap font-mono tabular-nums ${key === 'remaining' && over ? 'font-semibold text-finance-danger' : ''}`}
+              className={`whitespace-nowrap font-mono tabular-nums ${key === 'remaining' ? overTone : ''}`}
             >
               {value}
             </dd>

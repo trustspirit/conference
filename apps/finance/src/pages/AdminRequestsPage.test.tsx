@@ -23,7 +23,10 @@ vi.mock('../hooks/queries/useRequests', () => ({
     sortCalls.push(sort)
     argCalls.push({ committee, corporateCardOnly })
     return {
-      data: { pages: [{ items: mockItems.current }] },
+      data:
+        mockError.current && mockItems.current.length === 0
+          ? undefined
+          : { pages: [{ items: mockItems.current }] },
       error: mockError.current,
       refetch: vi.fn(),
       isLoading: false,
@@ -250,17 +253,26 @@ describe('AdminRequestsPage corporate card filter', () => {
 })
 
 describe('AdminRequestsPage load error', () => {
-  it('shows the error banner with a retry instead of the empty state', () => {
-    mockItems.current = []
-    mockError.current = new Error('permission-denied')
+  const renderPage = () =>
     render(
       <MemoryRouter initialEntries={['/admin/requests']}>
         <AdminRequestsPage />
       </MemoryRouter>
     )
+
+  it('shows the error banner only when nothing was loaded, and keeps loaded rows otherwise', () => {
+    mockError.current = new Error('permission-denied')
+    mockItems.current = []
+    const { unmount } = renderPage()
     expect(screen.getByRole('alert')).toHaveTextContent('common.loadError')
     expect(screen.getByRole('button', { name: 'common.retry' })).toBeInTheDocument()
     expect(screen.queryByText('common.noData')).not.toBeInTheDocument()
+    unmount()
+
+    mockItems.current = [makeRequest()]
+    renderPage()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getAllByText('홍길동').length).toBeGreaterThan(0)
     mockError.current = null
   })
 })

@@ -124,7 +124,7 @@ export default function RequestDetailPage() {
         </div>
       </Layout>
     )
-  if (requestError)
+  if (requestError && !request)
     return (
       <Layout>
         <LoadErrorBanner onRetry={() => refetchRequest()} retrying={requestFetching} />

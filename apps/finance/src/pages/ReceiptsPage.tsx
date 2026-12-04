@@ -129,6 +129,7 @@ export default function ReceiptsPage() {
     data,
     isLoading: loading,
     error,
+    isFetchNextPageError,
     refetch,
     isFetching,
     hasNextPage,
@@ -280,7 +281,7 @@ export default function ReceiptsPage() {
 
       {loading ? (
         <TableSkeleton rows={8} columns={5} />
-      ) : error ? (
+      ) : error && !data ? (
         <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
       ) : filtered.length === 0 ? (
         <EmptyState title={t('receipts.noReceipts')} />
@@ -397,6 +398,7 @@ export default function ReceiptsPage() {
             hasNextPage={hasNextPage}
             isFetchingNextPage={isFetchingNextPage}
             fetchNextPage={fetchNextPage}
+            failed={isFetchNextPageError}
           />
         </>
       )}

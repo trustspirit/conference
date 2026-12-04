@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Spinner } from 'trust-ui-react'
+import { Button, Spinner } from 'trust-ui-react'
 
 interface Props {
   hasNextPage: boolean | undefined
   isFetchingNextPage: boolean
   fetchNextPage: () => void
+  /** The last page failed: stop auto-loading and offer a retry instead. */
+  failed?: boolean
   rootRef?: React.RefObject<HTMLElement | null>
 }
 
@@ -13,14 +15,15 @@ export default function InfiniteScrollSentinel({
   hasNextPage,
   isFetchingNextPage,
   fetchNextPage,
+  failed = false,
   rootRef
 }: Props) {
   const { t } = useTranslation()
   const sentinelRef = useRef<HTMLDivElement>(null)
-  const stateRef = useRef({ hasNextPage, isFetchingNextPage, fetchNextPage })
+  const stateRef = useRef({ hasNextPage, isFetchingNextPage, fetchNextPage, failed })
 
   useEffect(() => {
-    stateRef.current = { hasNextPage, isFetchingNextPage, fetchNextPage }
+    stateRef.current = { hasNextPage, isFetchingNextPage, fetchNextPage, failed }
   })
 
   useEffect(() => {
@@ -32,8 +35,8 @@ export default function InfiniteScrollSentinel({
     // short/filtered page would otherwise never request the following page.
     const observer = new IntersectionObserver(
       ([entry]) => {
-        const { hasNextPage, isFetchingNextPage, fetchNextPage } = stateRef.current
-        if (entry.isIntersecting && hasNextPage && !isFetchingNextPage) {
+        const { hasNextPage, isFetchingNextPage, fetchNextPage, failed } = stateRef.current
+        if (entry.isIntersecting && hasNextPage && !isFetchingNextPage && !failed) {
           fetchNextPage()
         }
       },
@@ -45,6 +48,15 @@ export default function InfiniteScrollSentinel({
   }, [rootRef, hasNextPage, isFetchingNextPage])
 
   if (!hasNextPage) return null
+  if (failed && !isFetchingNextPage)
+    return (
+      <div className="flex h-14 items-center justify-center gap-2 text-sm text-finance-muted">
+        {t('common.loadMoreFailed')} ·
+        <Button variant="ghost" size="sm" onClick={() => fetchNextPage()}>
+          {t('common.retry')}
+        </Button>
+      </div>
+    )
 
   return (
     <div ref={sentinelRef} className="flex h-14 items-center justify-center">

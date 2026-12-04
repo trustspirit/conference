@@ -120,6 +120,7 @@ export default function AdminRequestsPage() {
   const {
     data,
     error,
+    isFetchNextPageError,
     refetch,
     isLoading,
     isFetching,
@@ -458,7 +459,7 @@ export default function AdminRequestsPage() {
 
       {isLoading ? (
         <TableSkeleton rows={8} columns={7} />
-      ) : error ? (
+      ) : error && !data ? (
         <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
       ) : accessible.length === 0 && !hasNextPage ? (
         <EmptyState title={t('common.noData')} />
@@ -605,6 +606,7 @@ export default function AdminRequestsPage() {
             hasNextPage={hasNextPage}
             isFetchingNextPage={isFetchingNextPage}
             fetchNextPage={fetchNextPage}
+            failed={isFetchNextPageError}
           />
         </>
       )}

@@ -147,9 +147,16 @@ export default function ArchivedItemList({ items, truncated, usdToKrwRate }: Pro
                     <StatusBadge status={i.status as RequestStatus} />
                   </div>
                   <div className="mb-1 flex items-start justify-between gap-2">
-                    <span className="min-w-0 text-xs font-semibold">
-                      {i.budgetCode} · {t(`budgetCode.${i.budgetCode}`)}
-                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold">
+                        {i.budgetCode} · {t(`budgetCode.${i.budgetCode}`)}
+                      </div>
+                      {i.budgetDescKey && (
+                        <div className="text-[11px] text-finance-muted">
+                          {t(`budgetCode.items.${i.budgetDescKey}`)}
+                        </div>
+                      )}
+                    </div>
                     <span className="text-right font-mono text-sm font-semibold tabular-nums">
                       {renderAmount(i)}
                     </span>

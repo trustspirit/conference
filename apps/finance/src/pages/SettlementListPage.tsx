@@ -63,6 +63,7 @@ export default function SettlementListPage() {
     data,
     isLoading: loading,
     error,
+    isFetchNextPageError,
     refetch,
     isFetching,
     hasNextPage,
@@ -169,7 +170,7 @@ export default function SettlementListPage() {
 
       {loading ? (
         <TableSkeleton rows={6} columns={6} />
-      ) : error ? (
+      ) : error && !data ? (
         <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
       ) : batches.length === 0 ? (
         <EmptyState
@@ -285,6 +286,7 @@ export default function SettlementListPage() {
             hasNextPage={hasNextPage}
             isFetchingNextPage={isFetchingNextPage}
             fetchNextPage={fetchNextPage}
+            failed={isFetchNextPageError}
           />
         </>
       )}

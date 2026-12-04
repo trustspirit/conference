@@ -89,7 +89,7 @@ export default function ArchivedReportsPage() {
   const {
     data: summaries = [],
     isLoading,
-    error,
+    isLoadingError,
     refetch,
     isFetching
   } = useProjectSummaries(appUser, { enabled: isAdmin })
@@ -111,7 +111,7 @@ export default function ArchivedReportsPage() {
           <StatGridSkeleton />
           <TableSkeleton rows={5} columns={7} />
         </div>
-      ) : error ? (
+      ) : isLoadingError ? (
         <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
       ) : sorted.length === 0 || !selected ? (
         <EmptyState title={t('archive.empty')} />

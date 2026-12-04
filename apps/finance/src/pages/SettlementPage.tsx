@@ -63,7 +63,7 @@ export default function SettlementPage() {
   const {
     data: allRequests = [],
     isLoading: loading,
-    error: loadError,
+    isLoadingError: loadError,
     refetch,
     isFetching
   } = useApprovedRequests(currentProject?.id)

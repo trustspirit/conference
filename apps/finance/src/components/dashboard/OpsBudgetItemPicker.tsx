@@ -60,10 +60,10 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
 
       <DecisionBar
         leading={
-          list.selected.size > 0 && (
+          targets.length > 0 && (
             <span aria-live="polite" className="tabular-nums">
               {t('dashboard.opsBudget.selectedSummary', {
-                count: list.selected.size,
+                count: targets.length,
                 amount: krw(targetsKrw)
               })}
             </span>
@@ -74,10 +74,10 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
           variant="primary"
           shape="pill"
           onClick={() => void flow.addSelected(targets)}
-          disabled={list.selected.size === 0 || flow.busy}
+          disabled={targets.length === 0 || flow.busy}
           className="whitespace-nowrap"
         >
-          {t('dashboard.opsBudget.addSelected', { count: list.selected.size })}
+          {t('dashboard.opsBudget.addSelected', { count: targets.length })}
         </Button>
       </DecisionBar>
 

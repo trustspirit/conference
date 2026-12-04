@@ -46,6 +46,7 @@
     "noData": "데이터가 없습니다.",
     "loadMore": "더 보기",
     "loadError": "데이터를 불러오는 중 오류가 발생했습니다.",
+    "loadMoreFailed": "더 불러오지 못했습니다",
     "exportCsv": "CSV 내보내기",
     "exporting": "내보내는 중...",
     "exportColumns": "내보낼 항목 선택",

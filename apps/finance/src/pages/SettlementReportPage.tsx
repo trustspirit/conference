@@ -162,7 +162,9 @@ export default function SettlementReportPage() {
       </Layout>
     )
   }
-  const failedQueries = [settlementQuery, batchQuery, requestsQuery].filter((q) => q.error)
+  const failedQueries = [settlementQuery, batchQuery, requestsQuery].filter(
+    (q) => q.error && !q.data
+  )
   if (failedQueries.length > 0) {
     return (
       <Layout>
