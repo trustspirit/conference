@@ -26,7 +26,10 @@ const ADMIN_GUIDE_ROLES = new Set([
   'executive'
 ])
 
-/** Map internal role codes to Korean display names */
+/**
+ * Default Korean role names, as the context docs spell them. The organisation
+ * can rename roles (config/roleLabels); see roleNameBlock.
+ */
 const ROLE_LABELS: Record<string, string> = {
   user: '일반 사용자',
   finance_ops: '운영 재정담당',
@@ -38,6 +41,68 @@ const ROLE_LABELS: Record<string, string> = {
   executive: '대회장',
   admin: '시스템 관리자',
   super_admin: '시스템 관리자'
+}
+
+type RoleNameMap = Record<string, string>
+interface RoleNames {
+  ko: RoleNameMap
+  en: RoleNameMap
+}
+
+const ROLE_LABEL_CACHE_MS = 60_000
+let roleLabelCache: { at: number; value: RoleNames } | null = null
+
+/** Test hook: forget the cached config/roleLabels doc. */
+export function clearRoleLabelCache() {
+  roleLabelCache = null
+}
+
+/** Non-blank custom names of known roles only; anything else falls back to the default. */
+function cleanNames(map: unknown): RoleNameMap {
+  const out: RoleNameMap = {}
+  if (!map || typeof map !== 'object') return out
+  for (const key of Object.keys(ROLE_LABELS)) {
+    const value = (map as Record<string, unknown>)[key]
+    if (typeof value === 'string' && value.trim()) out[key] = value.trim()
+  }
+  return out
+}
+
+/** Custom role names from config/roleLabels, cached briefly; defaults if unreadable. */
+async function getRoleNames(): Promise<RoleNames> {
+  const now = Date.now()
+  if (roleLabelCache && now - roleLabelCache.at < ROLE_LABEL_CACHE_MS) return roleLabelCache.value
+  let value: RoleNames = { ko: {}, en: {} }
+  try {
+    const snap = await db.collection('config').doc('roleLabels').get()
+    const data = snap.exists ? (snap.data() ?? {}) : {}
+    value = { ko: cleanNames(data.ko), en: cleanNames(data.en) }
+  } catch (err) {
+    console.error('Failed to read role labels; using defaults:', err)
+  }
+  roleLabelCache = { at: now, value }
+  return value
+}
+
+/**
+ * The context docs use the default names; when roles are renamed, tell the
+ * assistant which name each default now goes by.
+ */
+function buildRoleNameBlock(names: RoleNames): string {
+  const lines = Object.keys(ROLE_LABELS)
+    .filter((key) => names.ko[key] || names.en[key])
+    .map((key) => {
+      const ko = names.ko[key] ?? ROLE_LABELS[key]
+      const en = names.en[key] ? ` (English: ${names.en[key]})` : ''
+      return `- ${ROLE_LABELS[key]} (${key}) → ${ko}${en}`
+    })
+  if (lines.length === 0) return ''
+  return `[Role Names]
+This organisation has renamed some roles. The reference material uses the default names; each line shows a default name (role id) and the name used here (기본 이름 → 사용 이름):
+${lines.join('\n')}
+Always use the custom names in your answers, never the default names of these roles.
+
+`
 }
 
 function loadContextFiles(userRole: string): string {
@@ -63,8 +128,8 @@ function loadContextFiles(userRole: string): string {
     .join('\n\n')
 }
 
-function buildRoleGuidelines(userRole: string): string {
-  const roleLabel = ROLE_LABELS[userRole] ?? '일반 사용자'
+function buildRoleGuidelines(userRole: string, names: RoleNames): string {
+  const roleLabel = names.ko[userRole] ?? ROLE_LABELS[userRole] ?? names.ko.user ?? '일반 사용자'
 
   const guidelines: string[] = [
     `The current user's role is "${roleLabel}".`,
@@ -137,7 +202,9 @@ export async function buildSystemPrompt(
   userRole: string = 'user'
 ): Promise<string> {
   const contextText = loadContextFiles(userRole)
-  const roleGuidelines = buildRoleGuidelines(userRole)
+  const roleNames = await getRoleNames()
+  const roleGuidelines = buildRoleGuidelines(userRole, roleNames)
+  const roleNameBlock = buildRoleNameBlock(roleNames)
 
   return `[Role]
 You are a helpful assistant for a conference expense management app.
@@ -147,7 +214,7 @@ Respond in the same language the user writes in.
 [User Role Context]
 ${roleGuidelines}
 
-[Rules]
+${roleNameBlock}[Rules]
 1. Answer using ONLY the information in the <context> section below. Do not add external knowledge.
 2. If the question is about a feature the user's role cannot access, politely explain that and suggest contacting the appropriate person.
 3. Handling off-topic or ambiguous questions:
