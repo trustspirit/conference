@@ -565,37 +565,35 @@ export default function AdminRequestsPage() {
                       onChange={() => toggleOne(req.id)}
                       className="mt-0.5"
                     />
-                    <Link
-                      to={`/request/${req.id}`}
-                      state={{ from: listPath }}
-                      className="flex-1 min-w-0"
-                    >
-                      <div className="flex items-start justify-between gap-2 mb-2">
-                        <span className="min-w-0 break-words font-medium text-finance-text">
-                          {req.payee}
-                        </span>
-                        <StatusBadge status={req.status} />
-                      </div>
-                      <div className="flex items-start justify-between gap-3 text-sm text-finance-muted mb-1">
-                        <span className="min-w-0">
-                          {req.date}
-                          {formatFirestoreTime(req.createdAt) && (
-                            <span className="ml-1 text-xs text-finance-muted">
-                              {formatFirestoreTime(req.createdAt)}
-                            </span>
-                          )}
-                        </span>
-                        <span className="shrink-0">{t(`committee.${req.committee}Short`)}</span>
-                      </div>
-                      <div className="text-right font-semibold text-finance-text">
-                        {formatTotals(req.totalAmount, req.totalAmountUsd || 0)}
-                      </div>
+                    <div className="flex-1 min-w-0">
+                      <Link to={`/request/${req.id}`} state={{ from: listPath }} className="block">
+                        <div className="flex items-start justify-between gap-2 mb-2">
+                          <span className="min-w-0 break-words font-medium text-finance-text">
+                            {req.payee}
+                          </span>
+                          <StatusBadge status={req.status} />
+                        </div>
+                        <div className="flex items-start justify-between gap-3 text-sm text-finance-muted mb-1">
+                          <span className="min-w-0">
+                            {req.date}
+                            {formatFirestoreTime(req.createdAt) && (
+                              <span className="ml-1 text-xs text-finance-muted">
+                                {formatFirestoreTime(req.createdAt)}
+                              </span>
+                            )}
+                          </span>
+                          <span className="shrink-0">{t(`committee.${req.committee}Short`)}</span>
+                        </div>
+                        <div className="text-right font-semibold text-finance-text">
+                          {formatTotals(req.totalAmount, req.totalAmountUsd || 0)}
+                        </div>
+                      </Link>
                       {remarks && (
                         <div className="mt-2 pt-2 border-t border-finance-border-soft text-xs text-finance-muted">
                           {remarks}
                         </div>
                       )}
-                    </Link>
+                    </div>
                   </div>
                 )
               })}
