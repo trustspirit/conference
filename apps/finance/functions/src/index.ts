@@ -14,6 +14,11 @@ import { splitCorporateCard, canSplitRequest, SplitValidationError } from './lib
 import { canReadStoragePath, isValidUploadTarget } from './lib/storageAccess'
 import { resolvePendingSignupRecipients } from './lib/pendingSignupRecipients'
 import { resolveProjectRole } from './lib/projectRole'
+import {
+  approvalRequestRecipients,
+  weeklyDigestRecipients,
+  weeklyDigestSections
+} from './lib/notificationRecipients'
 import { joinRequestLinkPath, joinRequestSwitchHint } from './lib/joinRequestEmail'
 import { newJoinRequest } from './lib/joinRequest'
 import { computeProjectStats, archiveProjectSummary } from './lib/projectSummary'
@@ -1324,8 +1329,13 @@ export const onRequestStatusChange = onDocumentUpdated(
             : ['approver_prep', 'logistic_admin', 'executive']
       }
 
-      const recipients = await uidsWithProjectRoles(projectId, approverRoles)
-      const recipientDocs = await Promise.all(recipients.map((r) => db.doc(`users/${r.uid}`).get()))
+      const systemAdminSnap = await db.collection('users').where('systemRole', '==', 'admin').get()
+      const recipients = approvalRequestRecipients(
+        projectSnap.data()?.memberRoles,
+        approverRoles,
+        systemAdminSnap.docs.map((d) => d.id)
+      )
+      const recipientDocs = await Promise.all(recipients.map((uid) => db.doc(`users/${uid}`).get()))
 
       for (const userDoc of recipientDocs) {
         const user = userDoc.data()
@@ -1426,16 +1436,6 @@ export const weeklyApproverDigest = onSchedule(
   async () => {
     const db = admin.firestore()
 
-    const relevantRoles = [
-      'finance_ops',
-      'finance_prep',
-      'approver_ops',
-      'approver_prep',
-      'session_director',
-      'logistic_admin',
-      'executive'
-    ]
-
     // 비활성/삭제/닫힌 프로젝트는 제외
     const projectsSnap = await db.collection('projects').get()
     const activeProjectDocs = projectsSnap.docs.filter((p) => {
@@ -1447,9 +1447,13 @@ export const weeklyApproverDigest = onSchedule(
       return
     }
 
-    // super_admin은 개별 신청/상태변경 알림은 받지 않지만, 주간 다이제스트는 받음
-    const superSnap = await db.collection('users').where('systemRole', '==', 'super_admin').get()
+    // super_admin은 개별 신청/상태변경 알림은 받지 않지만, 멤버인 대회의 주간 다이제스트는 받음
+    const [superSnap, systemAdminSnap] = await Promise.all([
+      db.collection('users').where('systemRole', '==', 'super_admin').get(),
+      db.collection('users').where('systemRole', '==', 'admin').get()
+    ])
     const superUids = superSnap.docs.map((d) => d.id)
+    const systemAdminUids = systemAdminSnap.docs.map((d) => d.id)
 
     const transporter = createTransporter()
     const userCache = new Map<string, { email?: string; name: string }>()
@@ -1471,18 +1475,11 @@ export const weeklyApproverDigest = onSchedule(
       const projectData = projDoc.data()
       const projectName = (projectData.name as string | undefined) || projectId
 
-      // 이 프로젝트 멤버 중 수신자 (uid -> 프로젝트 내 역할, 관련 역할이 없는 super_admin 멤버는 'admin')
-      const recipientMap = new Map<string, string>()
-      for (const [uid, role] of Object.entries(
-        (projectData.memberRoles ?? {}) as Record<string, string>
-      )) {
-        if (relevantRoles.includes(role)) recipientMap.set(uid, role)
-      }
-      // super_admin도 해당 프로젝트 멤버인 경우에만 수신 (속하지 않은 프로젝트 알림 제외)
-      const memberRoles = (projectData.memberRoles ?? {}) as Record<string, string>
-      for (const uid of superUids) {
-        if (memberRoles[uid] != null && !recipientMap.has(uid)) recipientMap.set(uid, 'admin')
-      }
+      const recipientMap = weeklyDigestRecipients(
+        projectData.memberRoles,
+        superUids,
+        systemAdminUids
+      )
       if (recipientMap.size === 0) continue
 
       const [pendingSnap, reviewedSnap, approvedSnap] = await Promise.all(
@@ -1497,42 +1494,23 @@ export const weeklyApproverDigest = onSchedule(
       const byCommittee = (docs: FirebaseFirestore.QueryDocumentSnapshot[], committee: string) =>
         docs.filter((d) => d.data().committee === committee).length
 
-      const opsPendingCount = byCommittee(pendingSnap.docs, 'operations')
-      const prepPendingCount = byCommittee(pendingSnap.docs, 'preparation')
-      const opsReviewedCount = byCommittee(reviewedSnap.docs, 'operations')
-      const prepReviewedCount = byCommittee(reviewedSnap.docs, 'preparation')
-      const totalReviewedCount = reviewedSnap.size
-      const totalApprovedUnsettledCount = approvedSnap.size
+      const counts = {
+        pending: {
+          operations: byCommittee(pendingSnap.docs, 'operations'),
+          preparation: byCommittee(pendingSnap.docs, 'preparation')
+        },
+        reviewed: {
+          operations: byCommittee(reviewedSnap.docs, 'operations'),
+          preparation: byCommittee(reviewedSnap.docs, 'preparation')
+        },
+        approvedUnsettled: approvedSnap.size
+      }
 
       for (const [uid, role] of recipientMap) {
         const { email, name } = await getUser(uid)
         if (!email) continue
 
-        const sections: { label: string; count: number }[] = []
-
-        if (role === 'finance_ops') {
-          // 운영위 재정: 운영위 검토 대상
-          sections.push({ label: '운영위 검토 대기', count: opsPendingCount })
-        } else if (role === 'finance_prep') {
-          // 준비위 재정(총괄): 준비위 검토 대상 + 승인건 중 미정산
-          sections.push({ label: '준비위 검토 대기', count: prepPendingCount })
-          sections.push({ label: '승인 미정산', count: totalApprovedUnsettledCount })
-        } else if (role === 'approver_ops') {
-          sections.push({ label: '운영위 승인 대기', count: opsReviewedCount })
-        } else if (role === 'approver_prep') {
-          sections.push({ label: '준비위 승인 대기', count: prepReviewedCount })
-        } else if (role === 'session_director') {
-          // 운영 위원장: 운영위 승인 대기
-          sections.push({ label: '운영위 승인 대기', count: opsReviewedCount })
-        } else if (role === 'logistic_admin') {
-          // 준비 위원장: 준비위 승인 대기
-          sections.push({ label: '준비위 승인 대기', count: prepReviewedCount })
-        } else if (role === 'executive' || role === 'admin') {
-          // 대회장 / super_admin: 전체 승인 대기 + 미정산
-          sections.push({ label: '승인 대기', count: totalReviewedCount })
-          sections.push({ label: '승인 미정산', count: totalApprovedUnsettledCount })
-        }
-
+        const sections = weeklyDigestSections(role, counts)
         const totalCount = sections.reduce((sum, s) => sum + s.count, 0)
         if (totalCount === 0) continue
 
