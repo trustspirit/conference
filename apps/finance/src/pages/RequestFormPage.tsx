@@ -551,7 +551,9 @@ export default function RequestFormPage() {
       <ProcessingOverlay open={submitting} text={t('common.processingMessage')} />
 
       <Dialog open={duplicateWarning !== null} onClose={() => setDuplicateWarning(null)} size="sm">
-        <Dialog.Title onClose={() => setDuplicateWarning(null)}>{t('common.confirm')}</Dialog.Title>
+        <Dialog.Title onClose={() => setDuplicateWarning(null)}>
+          {t('validation.duplicateTitle')}
+        </Dialog.Title>
         <Dialog.Content>
           <p className="text-sm">{duplicateWarning}</p>
         </Dialog.Content>
@@ -566,7 +568,7 @@ export default function RequestFormPage() {
               setShowConfirm(true)
             }}
           >
-            {t('common.confirm')}
+            {t('validation.duplicateProceed')}
           </Button>
         </Dialog.Actions>
       </Dialog>

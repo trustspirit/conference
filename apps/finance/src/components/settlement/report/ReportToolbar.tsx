@@ -66,7 +66,7 @@ export default function ReportToolbar({
 
       <Dialog open={confirmOpen} onClose={() => !reverting && setConfirmOpen(false)} size="sm">
         <Dialog.Title onClose={() => !reverting && setConfirmOpen(false)}>
-          {t('common.confirm')}
+          {t('settlement.revert')}
         </Dialog.Title>
         <Dialog.Content>
           <p className="whitespace-pre-line">{t('settlement.revertConfirm')}</p>

@@ -48,9 +48,18 @@ export default function SettlementPage() {
   const [confirmDialog, setConfirmDialog] = useState<{
     open: boolean
     onConfirm: () => void
+    title: string
     message: string
+    confirmLabel: string
     destructive: boolean
-  }>({ open: false, onConfirm: () => {}, message: '', destructive: false })
+  }>({
+    open: false,
+    onConfirm: () => {},
+    title: '',
+    message: '',
+    confirmLabel: '',
+    destructive: false
+  })
   const closeConfirm = () => setConfirmDialog((prev) => ({ ...prev, open: false }))
 
   const [reviewPhase, setReviewPhase] = useState<ReviewPhase>('select')
@@ -194,6 +203,8 @@ export default function SettlementPage() {
       setConfirmDialog({
         open: true,
         destructive: true,
+        title: t('settlement.backToSelect'),
+        confirmLabel: t('settlement.backToSelect'),
         message: [
           t('settlement.backToSelectConfirm'),
           rejectedIds.size > 0 && t('settlement.rejectedStay', { count: rejectedIds.size })
@@ -305,6 +316,8 @@ export default function SettlementPage() {
     setConfirmDialog({
       open: true,
       destructive: false,
+      title: t('settlement.finalSettle'),
+      confirmLabel: t('settlement.finalSettle'),
       message: t('settlement.settleConfirm', {
         count: reviewedIds.size,
         payeeCount: Object.keys(groupedByPayee).length
@@ -339,7 +352,7 @@ export default function SettlementPage() {
         message={t('settlement.leaveMessage')}
       />
       <Dialog open={confirmDialog.open} onClose={closeConfirm} size="sm">
-        <Dialog.Title onClose={closeConfirm}>{t('common.confirm')}</Dialog.Title>
+        <Dialog.Title onClose={closeConfirm}>{confirmDialog.title}</Dialog.Title>
         <Dialog.Content>
           <p className="whitespace-pre-line">{confirmDialog.message}</p>
         </Dialog.Content>
@@ -351,7 +364,7 @@ export default function SettlementPage() {
             variant={confirmDialog.destructive ? 'danger' : 'primary'}
             onClick={confirmDialog.onConfirm}
           >
-            {t('common.confirm')}
+            {confirmDialog.confirmLabel}
           </Button>
         </Dialog.Actions>
       </Dialog>

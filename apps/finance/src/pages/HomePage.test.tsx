@@ -230,7 +230,9 @@ describe('HomePage', () => {
     state.page = [req({ id: 'p-1', by: 'me', status: 'pending' })]
     renderHome()
     fireEvent.click(screen.getAllByRole('button', { name: ko.approval.cancelRequest })[0])
-    fireEvent.click(screen.getByRole('button', { name: ko.common.confirm }))
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: ko.approval.cancelRequest })
+    )
     expect(state.cancel).toHaveBeenCalledWith(
       { requestId: 'p-1', projectId: 'p1' },
       expect.anything()

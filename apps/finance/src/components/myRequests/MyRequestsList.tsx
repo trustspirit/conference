@@ -282,16 +282,18 @@ export default function MyRequestsList() {
       )}
 
       <Dialog open={!!cancelTargetId} onClose={() => setCancelTargetId(null)} size="sm">
-        <Dialog.Title onClose={() => setCancelTargetId(null)}>{t('common.confirm')}</Dialog.Title>
+        <Dialog.Title onClose={() => setCancelTargetId(null)}>
+          {t('approval.cancelRequest')}
+        </Dialog.Title>
         <Dialog.Content>
           <p>{t('approval.cancelConfirm')}</p>
         </Dialog.Content>
         <Dialog.Actions>
           <Button variant="outline" onClick={() => setCancelTargetId(null)}>
-            {t('common.cancel')}
+            {t('common.goBack')}
           </Button>
           <Button variant="danger" onClick={confirmCancel}>
-            {t('common.confirm')}
+            {t('approval.cancelRequest')}
           </Button>
         </Dialog.Actions>
       </Dialog>

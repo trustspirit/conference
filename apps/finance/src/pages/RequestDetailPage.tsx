@@ -325,16 +325,16 @@ export default function RequestDetailPage() {
       </Dialog>
 
       <Dialog open={dialog === 'cancel'} onClose={close} size="sm">
-        <Dialog.Title onClose={close}>{t('common.confirm')}</Dialog.Title>
+        <Dialog.Title onClose={close}>{t('approval.cancelRequest')}</Dialog.Title>
         <Dialog.Content>
           <p>{t('approval.cancelConfirm')}</p>
         </Dialog.Content>
         <Dialog.Actions>
           <Button variant="outline" onClick={close}>
-            {t('common.cancel')}
+            {t('common.goBack')}
           </Button>
           <Button variant="danger" onClick={decisions.confirmCancel}>
-            {t('common.confirm')}
+            {t('approval.cancelRequest')}
           </Button>
         </Dialog.Actions>
       </Dialog>
