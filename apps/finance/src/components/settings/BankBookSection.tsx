@@ -124,7 +124,9 @@ export default function BankBookSection({
       {error && <p className="mt-1 text-xs text-finance-danger">{error}</p>}
       <p className="mt-2 text-xs text-finance-muted">
         {t('settings.bankBookFileHint')}{' '}
-        {currentUrl ? t('settings.bankBookReplaceHint') : t('settings.bankBookRequiredHint')}
+        {currentUrl
+          ? t('settings.bankBookReplaceHint')
+          : `${t('settings.bankBookRequiredHint')} ${t('settings.bankBookSavedOnPick')}`}
       </p>
     </div>
   )

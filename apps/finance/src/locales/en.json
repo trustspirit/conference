@@ -612,6 +612,7 @@
     "title": "Settings",
     "displayNameHint": "Must match the name on your bank book. This name will be displayed on requests and in the app.",
     "bankBookViewDrive": "View original",
+    "bankBookSavedOnPick": "The bank book copy saves as soon as you pick it; no need to press save.",
     "bankBookReplaceHint": "Pick a new file to replace it right away.",
     "bankBookRequiredHint": "Please upload a bank book copy to submit requests.",
     "signatureHint": "Used on your requests and approvals.",
