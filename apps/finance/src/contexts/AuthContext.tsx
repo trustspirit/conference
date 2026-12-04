@@ -17,6 +17,8 @@ interface AuthContextType {
   user: User | null
   appUser: AppUser | null
   loading: boolean
+  userDocError: boolean
+  retryUserDoc: () => void
   signInWithGoogle: () => Promise<void>
   logout: () => Promise<void>
   updateAppUser: (fields: Partial<AppUser>) => Promise<void>
@@ -49,6 +51,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [appUser, setAppUser] = useState<AppUser | null>(null)
   const [loading, setLoading] = useState(true)
+  const [userDocError, setUserDocError] = useState(false)
+  const [userDocAttempt, setUserDocAttempt] = useState(0)
 
   useEffect(() => {
     getRedirectResult(auth).catch(() => {
@@ -81,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         unsubscribeUserDoc()
         unsubscribeUserDoc = null
       }
+      setUserDocError(false)
       try {
         setUser(firebaseUser)
         if (firebaseUser) {
@@ -119,6 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (myGeneration !== generation) return
         console.error('Auth state error:', error)
         setAppUser(null)
+        setUserDocError(firebaseUser !== null)
       } finally {
         if (myGeneration === generation) setLoading(false)
       }
@@ -128,7 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       unsubscribe()
       if (unsubscribeUserDoc) unsubscribeUserDoc()
     }
-  }, [])
+  }, [userDocAttempt])
 
   const signInWithGoogle = async () => {
     if (isStandaloneDisplay()) {
@@ -192,6 +198,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         appUser,
         loading,
+        userDocError,
+        retryUserDoc: () => setUserDocAttempt((n) => n + 1),
         signInWithGoogle,
         logout,
         updateAppUser
