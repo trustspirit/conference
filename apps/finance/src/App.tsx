@@ -17,6 +17,7 @@ import OnboardingRedirect from './components/OnboardingRedirect'
 import { PageSkeleton } from './components/skeletons'
 import ErrorBoundary from './components/ErrorBoundary'
 import AwaitingAssignmentPage from './pages/AwaitingAssignmentPage'
+import AwaitingAssignmentRoute from './components/AwaitingAssignmentRoute'
 import NoProjectsPage from './pages/NoProjectsPage'
 import { effectiveSystemRole } from './hooks/useProjectRole'
 import { ChatProvider } from './contexts/ChatContext'
@@ -90,7 +91,9 @@ const router = createBrowserRouter([
         path: '/awaiting-assignment',
         element: (
           <ProtectedRoute>
-            <AwaitingAssignmentPage />
+            <AwaitingAssignmentRoute>
+              <AwaitingAssignmentPage />
+            </AwaitingAssignmentRoute>
           </ProtectedRoute>
         )
       },
