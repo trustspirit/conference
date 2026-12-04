@@ -10,6 +10,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { queryClient } from './lib/queryClient'
 import { ThemeProvider, ToastProvider } from 'trust-ui-react'
+import { useMediaQuery } from './hooks/useMediaQuery'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { ProjectProvider } from './contexts/ProjectContext'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -254,10 +255,12 @@ const router = createBrowserRouter([
 ])
 
 export default function App() {
+  // On phones a bottom toast would cover the bottom action bar and the chat button.
+  const isWide = useMediaQuery('(min-width: 640px)')
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="light">
-        <ToastProvider position="bottom-right">
+        <ToastProvider position={isWide ? 'bottom-right' : 'top-center'}>
           <AuthProvider>
             <RoleLabelsSync />
             <RouterProvider router={router} />
