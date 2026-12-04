@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Button } from 'trust-ui-react'
+import { Button, Skeleton } from 'trust-ui-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
@@ -202,6 +202,12 @@ function Budget({ totalBudget }: { totalBudget: number }) {
               })}
             </p>
           </>
+        ) : totalBudget > 0 ? (
+          <div aria-busy="true">
+            <Skeleton width={72} height={30} shape="rect" />
+            <Skeleton className="mt-3" width="100%" height={6} shape="rect" />
+            <Skeleton className="mt-2" width={160} height={12} />
+          </div>
         ) : (
           <p className="text-sm text-finance-muted">{t('home.budgetNotSet')}</p>
         )}

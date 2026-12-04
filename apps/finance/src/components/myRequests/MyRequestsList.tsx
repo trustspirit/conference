@@ -253,6 +253,9 @@ export default function MyRequestsList() {
                       </span>
                       <StatusBadge status={req.status} />
                     </div>
+                    <div className="truncate text-sm font-medium text-finance-text">
+                      {purpose(req)}
+                    </div>
                     <div className="mb-1 text-sm text-finance-muted">
                       {t(`committee.${req.committee}Short`)}
                     </div>

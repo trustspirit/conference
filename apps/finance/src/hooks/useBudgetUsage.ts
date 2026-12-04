@@ -21,7 +21,7 @@ export function useBudgetUsage(): BudgetUsage | null {
   // only allow for staff roles. A plain member never sees the banner anyway.
   const canAggregate = role != null && isStaff(role)
 
-  const { data: used = { krw: 0, usd: 0 } } = useQuery({
+  const { data: used } = useQuery({
     queryKey: [...queryKeys.budget.usage(projectId!), usdToKrwRate > 0],
     queryFn: async () => {
       const q = query(
@@ -49,6 +49,8 @@ export function useBudgetUsage(): BudgetUsage | null {
     staleTime: 30_000
   })
 
+  // null until loaded, so nothing shows 0% in the meantime.
+  if (!used) return null
   return computeBudgetUsage({
     usedKrw: used.krw,
     usedUsd: used.usd,

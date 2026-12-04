@@ -12,7 +12,6 @@
     "settings": "설정",
     "logout": "로그아웃",
     "management": "관리",
-    "requests": "신청서",
     "menu": "메뉴",
     "superAdminUsers": "가입 승인·사용자",
     "roleLabels": "역할 이름",
@@ -1165,8 +1164,8 @@
     "count": "{{count}}건",
     "stages": {
       "inProgress": "진행 중",
-      "approved": "승인됨",
-      "settled": "정산 완료",
+      "approved": "승인",
+      "settled": "정산완료",
       "rejected": "반려"
     },
     "budgetTitle": "예산",

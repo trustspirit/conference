@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
  * Where the page is known, use its skeleton instead. index.html carries a static
  * copy of the same markup so nothing jumps when React takes over.
  */
-export default function SessionCheck({ message }: { message?: string }) {
+export default function SessionCheck() {
   const { t } = useTranslation()
   return (
     <div className="finance-app-bg min-h-dvh" role="status" aria-live="polite">
@@ -23,7 +23,7 @@ export default function SessionCheck({ message }: { message?: string }) {
           <line className="session-check__line" x1="11" y1="22" x2="29" y2="22" />
           <line className="session-check__line" x1="11" y1="30" x2="22" y2="30" />
         </svg>
-        <p className="session-check__text">{message ?? t('auth.checkingSession')}</p>
+        <p className="session-check__text">{t('auth.checkingSession')}</p>
       </div>
     </div>
   )

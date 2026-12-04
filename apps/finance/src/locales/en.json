@@ -12,7 +12,6 @@
     "settings": "Settings",
     "logout": "Logout",
     "management": "Management",
-    "requests": "Requests",
     "menu": "Menu",
     "superAdminUsers": "Signups & users",
     "roleLabels": "Role names",
@@ -1162,7 +1161,6 @@
     "noTasks": "Nothing is waiting on you.",
     "mineTitle": "My requests",
     "totalRequested": "Total requested",
-    "count": "{{count}}",
     "stages": {
       "inProgress": "In progress",
       "approved": "Approved",
@@ -1177,6 +1175,8 @@
     "missingInfoAction": "Add it in Personal Settings",
     "mineLocation": "My requests on Home",
     "budgetAmounts": "{{used}} of {{total}}",
-    "purpose": "Purpose"
+    "purpose": "Purpose",
+    "count_one": "{{count}} request",
+    "count_other": "{{count}} requests"
   }
 }

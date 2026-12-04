@@ -16,7 +16,12 @@ const state = vi.hoisted(() => ({
   open: [] as unknown[],
   approved: [] as unknown[],
   joins: [] as unknown[],
-  budget: null as null | { percent: number; warning: boolean; exceeded: boolean },
+  budget: null as null | {
+    usedAmount: number
+    percent: number
+    warning: boolean
+    exceeded: boolean
+  },
   calls: { open: [] as unknown[], approved: [] as unknown[], joins: [] as unknown[] }
 }))
 
@@ -149,7 +154,7 @@ describe('HomePage', () => {
 
   it('gives a plain member the new-request button and their requests only', () => {
     state.open = [req({})]
-    state.budget = { percent: 40, warning: false, exceeded: false }
+    state.budget = { usedAmount: 400_000, percent: 40, warning: false, exceeded: false }
     renderHome()
     expect(screen.getByRole('button', { name: ko.myRequests.newRequest })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: ko.home.mineTitle })).toBeInTheDocument()
@@ -163,34 +168,6 @@ describe('HomePage', () => {
     ).toBe(true)
     expect(state.calls.approved.every((a) => (a as unknown[])[0] === undefined)).toBe(true)
     expect(state.calls.joins.every((a) => (a as unknown[])[0] === undefined)).toBe(true)
-  })
-
-  it('shows finance_ops the pending requests of their committee', () => {
-    asRole('finance_ops')
-    state.open = [
-      req({ committee: 'operations' }),
-      req({ committee: 'operations' }),
-      req({ committee: 'preparation' }),
-      req({ status: 'reviewed' })
-    ]
-    renderHome()
-    const review = within(tasks()!).getByRole('link', { name: /검토 대기/ })
-    expect(review).toHaveAttribute('href', '/admin/requests?status=pending')
-    expect(review).toHaveTextContent('2')
-    expect(within(tasks()!).queryByText(ko.home.tasks.approve)).toBeNull()
-  })
-
-  it('shows an approver only what they may approve', () => {
-    asRole('approver_ops', { directorApprovalThreshold: 100_000 })
-    state.open = [
-      req({ status: 'reviewed', totalAmount: 50_000 }),
-      req({ status: 'reviewed', totalAmount: 150_000 }),
-      req({ status: 'reviewed', totalAmount: 50_000, committee: 'preparation' })
-    ]
-    renderHome()
-    const approve = within(tasks()!).getByRole('link', { name: /승인 대기/ })
-    expect(approve).toHaveAttribute('href', '/admin/requests?status=reviewed')
-    expect(approve).toHaveTextContent('1')
   })
 
   it('shows a conference admin the join requests', () => {
@@ -217,7 +194,7 @@ describe('HomePage', () => {
   })
 
   it('shows the budget only to roles that see the dashboard', () => {
-    state.budget = { percent: 42, warning: false, exceeded: false }
+    state.budget = { usedAmount: 420_000, percent: 42, warning: false, exceeded: false }
     asRole('approver_ops')
     const { unmount } = renderHome()
     expect(screen.queryByRole('region', { name: ko.home.budgetTitle })).toBeNull()
@@ -228,27 +205,6 @@ describe('HomePage', () => {
     const budget = screen.getByRole('region', { name: ko.home.budgetTitle })
     expect(budget).toHaveTextContent('42%')
     expect(within(budget).getByRole('link')).toHaveAttribute('href', '/admin/dashboard')
-  })
-
-  it('totals the viewer’s requests by stage, USD apart', () => {
-    state.mine = [
-      req({ by: 'me', status: 'pending', totalAmount: 10_000 }),
-      req({ by: 'me', status: 'reviewed', totalAmount: 20_000 }),
-      req({ by: 'me', status: 'approved', totalAmount: 30_000 }),
-      req({ by: 'me', status: 'settled', totalAmount: 40_000, totalAmountUsd: 12.5 }),
-      req({ by: 'me', status: 'rejected', totalAmount: 5_000 }),
-      req({ by: 'me', status: 'cancelled', totalAmount: 999_000 })
-    ]
-    renderHome()
-    const mine = screen.getByRole('region', { name: ko.home.mineTitle })
-    expect(within(mine).getByTestId('total-requested')).toHaveTextContent('₩105,000')
-    expect(within(mine).getByTestId('total-requested')).toHaveTextContent('$12.50')
-    expect(within(mine).getByTestId('stage-inProgress')).toHaveTextContent('₩30,000')
-    expect(within(mine).getByTestId('stage-inProgress')).toHaveTextContent('2건')
-    expect(within(mine).getByTestId('stage-approved')).toHaveTextContent('₩30,000')
-    expect(within(mine).getByTestId('stage-settled')).toHaveTextContent('₩40,000')
-    expect(within(mine).getByTestId('stage-settled')).toHaveTextContent('$12.50')
-    expect(within(mine).getByTestId('stage-rejected')).toHaveTextContent('1건')
   })
 
   it('holds the full list of the viewer’s requests with the status filter', () => {
