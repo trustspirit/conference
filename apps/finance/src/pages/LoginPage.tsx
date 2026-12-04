@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../contexts/AuthContext'
 import { Navigate } from 'react-router-dom'
 import BrandShell from '../components/BrandShell'
+import { PageSkeleton } from '../components/skeletons'
 import { roleNameValues } from '../lib/roleNames'
 
 const LOGIN_TIMEOUT_MS = 30_000
@@ -61,6 +62,10 @@ export default function LoginPage() {
   }
 
   if (user) return <Navigate to="/my-requests" replace />
+  // Until Firebase restores the session we can't tell a returning user from a
+  // new one; most visits are returning users, so show the app shell rather than
+  // flashing the login screen before the redirect.
+  if (loading) return <PageSkeleton />
   const busy = loading || signingIn
 
   return (
