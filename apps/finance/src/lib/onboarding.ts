@@ -3,7 +3,7 @@ import { effectiveSystemRole } from './roles'
 
 export type OnboardingStep = 'basics' | 'bank' | 'bankbook' | 'signature' | 'project'
 
-function isPending(appUser: AppUser): boolean {
+export function isPending(appUser: AppUser): boolean {
   return effectiveSystemRole(appUser) === 'member' && (appUser.assignedProjectCount ?? 0) === 0
 }
 

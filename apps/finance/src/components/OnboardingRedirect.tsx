@@ -10,9 +10,7 @@ const EXEMPT_PATHS = ['/login', '/profile', '/welcome']
 export default function OnboardingRedirect({ children }: { children: ReactNode }) {
   const { appUser } = useAuth()
   const { pathname } = useLocation()
-  // Only the basics step exists so far. The guide cannot show a later step yet, so
-  // redirecting for one would bounce between /welcome and the app.
-  if (onboardingStart(appUser) === 'basics' && !EXEMPT_PATHS.includes(pathname)) {
+  if (onboardingStart(appUser) !== null && !EXEMPT_PATHS.includes(pathname)) {
     return <Navigate to="/welcome" replace />
   }
   return <>{children}</>

@@ -56,6 +56,18 @@ describe('OnboardingRedirect', () => {
     expect(screen.getByText('welcome')).toBeInTheDocument()
   })
 
+  it('sends an existing user missing only payment info to the guide once', () => {
+    state.appUser = { ...doneUser, signature: '' }
+    renderAt('/my-requests')
+    expect(screen.getByText('welcome')).toBeInTheDocument()
+  })
+
+  it('leaves a user who already went through the guide alone', () => {
+    state.appUser = { ...doneUser, signature: '', onboardingCompletedAt: '2026-01-01' }
+    renderAt('/my-requests')
+    expect(screen.getByText('page')).toBeInTheDocument()
+  })
+
   it.each(['/profile', '/login'])('leaves %s alone', (path) => {
     renderAt(path)
     expect(screen.getByText('page')).toBeInTheDocument()

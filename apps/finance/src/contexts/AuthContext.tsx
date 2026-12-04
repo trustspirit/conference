@@ -66,7 +66,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         doc(db, 'users', uid),
         (snap) => {
           if (!snap.exists()) return
-          const next = snap.data() as AppUser
+          // Estimate pending server timestamps: with the default they read as null until
+          // the write is acknowledged, which would make onboardingCompletedAt look unset.
+          const next = snap.data({ serverTimestamps: 'estimate' }) as AppUser
           setAppUser(next)
         },
         (err) => console.error('User doc subscription error:', err)

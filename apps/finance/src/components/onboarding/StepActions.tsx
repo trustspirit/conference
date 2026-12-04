@@ -1,0 +1,40 @@
+import { useTranslation } from 'react-i18next'
+import { Button } from 'trust-ui-react'
+
+interface Props {
+  onBack?: () => void
+  onSkip?: () => void
+  /** 다음 submits the step's form. */
+  nextDisabled?: boolean
+  saving?: boolean
+}
+
+/** 이전 / 나중에 하기 / 다음 row shared by the optional guide steps. */
+export default function StepActions({ onBack, onSkip, nextDisabled, saving }: Props) {
+  const { t } = useTranslation()
+  return (
+    <div className="mt-6 flex items-center gap-2 border-t border-finance-border-soft pt-4">
+      {onBack && (
+        <Button type="button" variant="ghost" onClick={onBack} disabled={saving}>
+          {t('onboarding.previous')}
+        </Button>
+      )}
+      <div className="ml-auto flex items-center gap-2">
+        {onSkip && (
+          <Button type="button" variant="ghost" onClick={onSkip} disabled={saving}>
+            {t('onboarding.later')}
+          </Button>
+        )}
+        <Button
+          type="submit"
+          variant="primary"
+          shape="pill"
+          loading={saving}
+          disabled={nextDisabled}
+        >
+          {t('common.next')}
+        </Button>
+      </div>
+    </div>
+  )
+}

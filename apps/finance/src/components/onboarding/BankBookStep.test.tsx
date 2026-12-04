@@ -1,0 +1,83 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import BankBookStep from './BankBookStep'
+
+const state = vi.hoisted(() => ({
+  appUser: {} as Record<string, unknown>,
+  updateAppUser: vi.fn()
+}))
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'ko' } })
+}))
+vi.mock('../../contexts/AuthContext', () => ({
+  useAuth: () => ({ appUser: state.appUser, updateAppUser: state.updateAppUser })
+}))
+vi.mock('trust-ui-react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('trust-ui-react')>()),
+  useToast: () => ({ toast: vi.fn() })
+}))
+vi.mock('../../hooks/queries/useCloudFunctions', () => ({
+  useUploadBankBook: () => ({ mutateAsync: vi.fn() })
+}))
+
+beforeEach(() => {
+  state.appUser = { uid: 'u1', bankBookPath: '', bankBookUrl: '' }
+  state.updateAppUser = vi.fn().mockResolvedValue(undefined)
+})
+
+function renderStep(props: Partial<React.ComponentProps<typeof BankBookStep>> = {}) {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <BankBookStep onNext={vi.fn()} onSkip={vi.fn()} {...props} />
+    </QueryClientProvider>
+  )
+}
+
+const next = () => screen.getByRole('button', { name: 'common.next' })
+
+function pickFile() {
+  const input = document.querySelector('input[type="file"]') as HTMLInputElement
+  const file = new File(['x'], 'book.png', { type: 'image/png' })
+  fireEvent.change(input, { target: { files: [file] } })
+}
+
+describe('BankBookStep', () => {
+  it('says why the copy is asked for', () => {
+    renderStep()
+    expect(screen.getByText('onboarding.bankbook.why')).toBeInTheDocument()
+  })
+
+  it('shows the bankbook already on file', () => {
+    state.appUser = { ...state.appUser, bankBookPath: 'p', bankBookUrl: 'https://x/book.png' }
+    renderStep()
+    expect(screen.getByText('settings.bankBookUploaded')).toBeInTheDocument()
+  })
+
+  it('blocks 다음 while a picked file has not been uploaded', () => {
+    const onNext = vi.fn()
+    renderStep({ onNext })
+    expect(next()).not.toBeDisabled()
+    pickFile()
+    expect(next()).toBeDisabled()
+    expect(screen.getByText('onboarding.bankbook.uploadFirst')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }))
+    expect(next()).not.toBeDisabled()
+  })
+
+  it('advances on 다음 without writing anything itself', () => {
+    const onNext = vi.fn()
+    renderStep({ onNext })
+    fireEvent.click(next())
+    expect(onNext).toHaveBeenCalledTimes(1)
+    expect(state.updateAppUser).not.toHaveBeenCalled()
+  })
+
+  it('advances on 나중에 하기', () => {
+    const onSkip = vi.fn()
+    renderStep({ onSkip })
+    fireEvent.click(screen.getByRole('button', { name: 'onboarding.later' }))
+    expect(onSkip).toHaveBeenCalledTimes(1)
+  })
+})

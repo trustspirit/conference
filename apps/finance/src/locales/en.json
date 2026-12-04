@@ -976,6 +976,18 @@
     "basics": {
       "intro": "This goes on your requests. You can change it later in Personal Settings.",
       "decline": "I don't agree"
+    },
+    "previous": "Back",
+    "later": "Skip for now",
+    "bank": {
+      "why": "The account refunds and payments go to."
+    },
+    "bankbook": {
+      "why": "The finance team uses it to confirm your account when paying.",
+      "uploadFirst": "Upload or cancel the chosen file to continue."
+    },
+    "signature": {
+      "why": "It appears on your requests and approvals."
     }
   },
   "signature": {

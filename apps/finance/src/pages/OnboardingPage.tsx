@@ -1,18 +1,32 @@
-import { ComponentType, useState } from 'react'
+import { ComponentType, useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { doc, serverTimestamp, updateDoc } from 'firebase/firestore'
+import { db } from '@conference/firebase'
 import { useAuth } from '../contexts/AuthContext'
 import BrandShell from '../components/BrandShell'
 import TextLink from '../components/TextLink'
 import { PageSkeleton } from '../components/skeletons'
 import BasicsStep from '../components/onboarding/BasicsStep'
+import BankStep from '../components/onboarding/BankStep'
+import BankBookStep from '../components/onboarding/BankBookStep'
+import SignatureStep from '../components/onboarding/SignatureStep'
 import type { StepProps } from '../components/onboarding/types'
-import { OnboardingStep, onboardingStart, onboardingSteps } from '../lib/onboarding'
+import {
+  OnboardingStep,
+  isPending,
+  missingPaymentInfo,
+  onboardingStart,
+  onboardingSteps
+} from '../lib/onboarding'
 import type { AppUser } from '../types'
 
 /** Steps the guide can show. A step without a component ends the guide when reached. */
 const STEP_COMPONENTS: Partial<Record<OnboardingStep, ComponentType<StepProps>>> = {
-  basics: BasicsStep
+  basics: BasicsStep,
+  bank: BankStep,
+  bankbook: BankBookStep,
+  signature: SignatureStep
 }
 
 export default function OnboardingPage() {
@@ -29,7 +43,28 @@ function OnboardingFlow({ appUser }: { appUser: AppUser }) {
   const navigate = useNavigate()
   // Fixed on mount: saving a step updates the user doc, and the guide must not
   // re-decide where it is (or close) because of that.
-  const [step, setStep] = useState<OnboardingStep | null>(() => onboardingStart(appUser))
+  const [start] = useState<OnboardingStep | null>(() => onboardingStart(appUser))
+  const [step, setStep] = useState<OnboardingStep | null>(start)
+  const markedRef = useRef(!!appUser.onboardingCompletedAt)
+
+  // The guide is shown once: reaching the optional steps marks it done, so closing
+  // the tab part-way does not bring it back.
+  const markShown = () => {
+    if (markedRef.current) return
+    markedRef.current = true
+    updateDoc(doc(db, 'users', appUser.uid), { onboardingCompletedAt: serverTimestamp() }).catch(
+      (error) => {
+        console.error('Failed to mark the first-run guide shown:', error)
+        markedRef.current = false
+      }
+    )
+  }
+
+  useEffect(() => {
+    if (step && step !== 'basics') markShown()
+    // markShown only reads a ref and the uid; re-running per step is the intent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step])
 
   if (!step) return <Navigate to="/" replace />
   const Step = STEP_COMPONENTS[step]
@@ -38,13 +73,24 @@ function OnboardingFlow({ appUser }: { appUser: AppUser }) {
   const steps = onboardingSteps(appUser)
   const index = steps.indexOf(step)
 
-  const finish = () => navigate('/', { replace: true })
-  const goNext = () => {
-    const next = steps[index + 1]
+  const finish = () =>
+    navigate(isPending(appUser) ? '/awaiting-assignment' : '/my-requests', { replace: true })
+  const goTo = (next: OnboardingStep | undefined) => {
     if (next && STEP_COMPONENTS[next]) setStep(next)
     else finish()
   }
-  const previous = index > 0 ? steps[index - 1] : undefined
+  const goNext = () => {
+    if (step === 'basics' && missingPaymentInfo(appUser).length === 0) {
+      // Nothing optional to ask for: skip ahead to the project step (pending) or finish.
+      markShown()
+      goTo(steps.find((s) => s === 'project'))
+      return
+    }
+    goTo(steps[index + 1])
+  }
+  // No going back past where this visit started (an existing user who opened on
+  // the signature step has no basics step to return to).
+  const previous = index > steps.indexOf(start as OnboardingStep) ? steps[index - 1] : undefined
   const goBack = previous && STEP_COMPONENTS[previous] ? () => setStep(previous) : undefined
 
   return (
