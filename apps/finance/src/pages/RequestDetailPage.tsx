@@ -10,7 +10,14 @@ import { effectiveSystemRole, useProjectRole } from '../hooks/useProjectRole'
 import { useBudgetUsage } from '../hooks/useBudgetUsage'
 import { useReceiptSizeToggle } from '../hooks/useReceiptSizeToggle'
 import { isProjectClosed } from '../lib/projectClosed'
-import { isStaff, isDirectorRole, DEFAULT_APPROVAL_THRESHOLD } from '../lib/roles'
+import {
+  isStaff,
+  isDirectorRole,
+  exceedsApprovalThreshold,
+  krwEquivalent,
+  DEFAULT_APPROVAL_THRESHOLD
+} from '../lib/roles'
+import { resolveUsdToKrwRate } from '../components/dashboard/opsBudgetSelectors'
 import { formatAmount, formatTotals } from '../lib/currency'
 import { REVIEW_CHECKLIST, APPROVAL_CHECKLIST } from '../constants/reviewChecklist'
 import Layout from '../components/Layout'
@@ -31,7 +38,7 @@ import {
 } from '../components/AdminRequestModals'
 import {
   getRequestPermissions,
-  exceedsDirectorThreshold
+  directorRequiredText
 } from '../components/requestDetail/requestPermissions'
 import { useApprovalQueue, slideClass } from '../components/requestDetail/useApprovalQueue'
 import { useRequestDecisions } from '../components/requestDetail/useRequestDecisions'
@@ -41,7 +48,6 @@ import RequesterActions from '../components/requestDetail/RequesterActions'
 import RequestNotices from '../components/requestDetail/RequestNotices'
 import BankBookSection from '../components/requestDetail/BankBookSection'
 import ApprovalTrail from '../components/requestDetail/ApprovalTrail'
-import { roleNameValues } from '../lib/roleNames'
 
 const CORPORATE_CARD_SKIPPED_CHECKS = ['bankBookNameMatches', 'bankBookCorrect']
 
@@ -55,6 +61,7 @@ export default function RequestDetailPage() {
   const location = useLocation()
   const backPath = (location.state as { from?: string })?.from || '/'
   const threshold = currentProject?.directorApprovalThreshold ?? DEFAULT_APPROVAL_THRESHOLD
+  const usdRate = resolveUsdToKrwRate(currentProject)
   const budgetUsage = useBudgetUsage()
 
   const { data: request, isLoading: requestLoading } = useRequest(id)
@@ -87,6 +94,7 @@ export default function RequestDetailPage() {
     projectId: currentProject?.id,
     role,
     threshold,
+    usdRate,
     isSelf,
     nextId: queue.nextId,
     backPath,
@@ -121,7 +129,8 @@ export default function RequestDetailPage() {
     isDirectorRequest,
     isSuperAdmin,
     frozen: isProjectClosed(currentProject),
-    threshold
+    threshold,
+    usdRate
   })
   const showChecklist = permissions.canReview || permissions.canApprove
   const checklist = showChecklist && (
@@ -135,7 +144,8 @@ export default function RequestDetailPage() {
     request.status === 'reviewed' &&
     !permissions.canApprove &&
     !isSelf &&
-    exceedsDirectorThreshold(request, threshold)
+    exceedsApprovalThreshold(request.totalAmount, threshold, request.totalAmountUsd, usdRate)
+  const convertedKrw = krwEquivalent(request.totalAmount, request.totalAmountUsd, usdRate)
   const bankBookUrl = request.isVendorRequest
     ? request.vendorBankBookUrl
     : requester?.bankBookUrl || requester?.bankBookDriveUrl
@@ -169,6 +179,14 @@ export default function RequestDetailPage() {
                 <p className="text-2xl font-bold tabular-nums tracking-[-0.01em] text-finance-primary sm:text-[1.75rem]">
                   {formatTotals(request.totalAmount, request.totalAmountUsd || 0)}
                 </p>
+                {(request.totalAmountUsd || 0) > 0 && convertedKrw !== null && (
+                  <p className="text-xs tabular-nums text-finance-muted">
+                    {t('approval.krwEquivalent', {
+                      amount: formatAmount(Math.round(convertedKrw), 'KRW'),
+                      rate: formatAmount(usdRate, 'KRW')
+                    })}
+                  </p>
+                )}
               </div>
             </header>
 
@@ -188,10 +206,7 @@ export default function RequestDetailPage() {
               <Banner
                 className="mb-6"
                 status="warning"
-                title={t('approval.directorRequired', {
-                  amount: formatAmount(threshold, 'KRW'),
-                  ...roleNameValues(t)
-                })}
+                title={directorRequiredText(t, request, threshold, usdRate)}
               />
             )}
 

@@ -315,7 +315,9 @@
     "originalRejectionReason": "Previous rejection reason",
     "originalRequest": "Original Request",
     "rejectedOnly": "Only rejected requests can be resubmitted.",
-    "directorRequired": "Over {{amount}} or USD — {{session_director}}, {{logistic_admin}} or {{executive}} approval required",
+    "directorRequired": "Over {{amount}} (USD converted at the approved budget rate) — {{session_director}}, {{logistic_admin}} or {{executive}} approval required",
+    "directorRequiredNoRate": "USD cannot be converted without an approved budget rate — {{session_director}}, {{logistic_admin}} or {{executive}} approval required",
+    "krwEquivalent": "About {{amount}} in KRW (1 USD = {{rate}})",
     "cancelRequest": "Cancel Request",
     "cancelConfirm": "Are you sure you want to cancel this request?",
     "cancelSuccess": "Request cancelled.",
@@ -707,13 +709,13 @@
       "usdRate": {
         "title": "USD exchange rate",
         "owner": "Agree with Management HQ (finance team)",
-        "body": "The reference rate used to convert USD expenses into KRW. Agree on which rate to use with the Management HQ finance team. Enter it in the 'Approved budget exchange rate' field under Budget settings on the dashboard.",
+        "body": "The reference rate used to convert USD expenses into KRW. USD requests are compared with the high-amount approval threshold at this rate; without a rate every USD request needs high-amount approval. Agree on which rate to use with the Management HQ finance team. Enter it in the 'Approved budget exchange rate' field under Budget settings on the dashboard.",
         "ask": "How do I decide the USD exchange rate and where do I enter it?"
       },
       "threshold": {
         "title": "High-amount approval threshold",
         "owner": "Agree with Management HQ",
-        "body": "The default is 600,000 KRW. Requests above this amount (or containing any USD amount) cannot be approved by a regular approver; the committee's {{session_director}} or {{logistic_admin}}, the {{executive}} or a system admin approves instead. The number of approval steps does not change. Agree on the threshold with Management HQ, then change it in Settings.",
+        "body": "The default is 600,000 KRW. Requests above this amount cannot be approved by a regular approver; the committee's {{session_director}} or {{logistic_admin}}, the {{executive}} or a system admin approves instead. The number of approval steps does not change. USD amounts are converted at the approved budget rate and added; if no rate is set, every request with USD counts as above the threshold. Agree on the threshold with Management HQ, then change it in Settings.",
         "ask": "What is the high-amount approval threshold and how do I set it?"
       },
       "warning": {
@@ -1013,7 +1015,8 @@
     "scopeLabel": "What this role can handle",
     "scopeCommittee": "Committee",
     "bandBelow": "Up to {{amount}}",
-    "bandAbove": "Over {{amount}} or USD",
+    "bandAbove": "Over {{amount}}",
+    "scopeUsdNote": "USD is converted to KRW at the approved budget rate. Without a rate, USD requests count as above the threshold.",
     "allowed": "Yes",
     "notAllowed": "No",
     "amount": "₩{{amount}}",
@@ -1040,7 +1043,7 @@
       },
       "approve": {
         "name": "Approve",
-        "steps": "Open a reviewed request under {{adminRequests}}.\nCheck that the items are appropriate, the budget is sufficient and the bank book name matches the payee.\nSign and approve, or reject with a reason. You can reuse the signature saved in your profile or sign on the spot.\nRequests over {{amount}} or with USD can be approved only by {{highApprovers}}. You cannot approve your own requests.",
+        "steps": "Open a reviewed request under {{adminRequests}}.\nCheck that the items are appropriate, the budget is sufficient and the bank book name matches the payee.\nSign and approve, or reject with a reason. You can reuse the signature saved in your profile or sign on the spot.\nRequests over {{amount}} can be approved only by {{highApprovers}}. USD is converted at the approved budget rate; without a rate, USD requests can be approved only by {{highApprovers}}. You cannot approve your own requests.",
         "requester": "A reviewed request becomes approved once approved. If it is rejected, read the reason on its detail page, fix it and resubmit.",
         "ask": "As {{role}}, which requests can I approve and how?"
       },

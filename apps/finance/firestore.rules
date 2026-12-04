@@ -94,10 +94,18 @@ service cloud.firestore {
               'session_director', 'logistic_admin', 'executive'];
     }
 
-    // The KRW threshold cannot evaluate a USD amount, so a request carrying any
-    // USD is out of reach for basic approvers.
     function hasNoUsdAmount(data) {
       return data.get('totalAmountUsd', null) == null || data.totalAmountUsd <= 0;
+    }
+
+    // USD counts at the conference's rate (never a field on the request); without a
+    // usable rate a USD request stays out of reach for basic approvers.
+    function withinApprovalThreshold(data, project) {
+      let rate = project.get('usdToKrwRate', project.get('opsBudget', {}).get('usdToKrwRate', 0));
+      return hasNoUsdAmount(data)
+        ? data.totalAmount <= project.directorApprovalThreshold
+        : (rate is number && rate > 0 && data.totalAmountUsd is number
+          && data.totalAmount + data.totalAmountUsd * rate <= project.directorApprovalThreshold);
     }
 
     // Rules cannot loop, so the item sum is unrolled up to MAX 10 items — the
@@ -269,8 +277,7 @@ service cloud.firestore {
                   (callerProjectRole(resource.data.projectId) == 'approver_ops' && resource.data.committee == 'operations')
                   || (callerProjectRole(resource.data.projectId) == 'approver_prep' && resource.data.committee == 'preparation')
                 )
-                && resource.data.totalAmount <= projectDoc(resource.data.projectId).directorApprovalThreshold
-                && hasNoUsdAmount(resource.data)
+                && withinApprovalThreshold(resource.data, projectDoc(resource.data.projectId))
               )
               // Directors, executive, admins: no amount limit
               || (callerProjectRole(resource.data.projectId) == 'session_director' && resource.data.committee == 'operations')

@@ -23,6 +23,7 @@ interface TaskInput {
   joinRequests: AppUser[]
   memberRoles: Record<string, ProjectRole>
   threshold: number
+  usdRate: number
 }
 
 /** Same rules as the request page's buttons (requestPermissions.ts), so a count never includes what the viewer can't act on. */
@@ -33,7 +34,8 @@ export function homeTaskCounts({
   approvedRequests,
   joinRequests,
   memberRoles,
-  threshold
+  threshold,
+  usdRate
 }: TaskInput): HomeTaskCounts {
   const counts: HomeTaskCounts = {}
   const others = openRequests.filter((r) => r.requestedBy.uid !== uid)
@@ -46,7 +48,14 @@ export function homeTaskCounts({
     counts.approve = others.filter(
       (r) =>
         r.status === 'reviewed' &&
-        canFinalApproveRequest(role, r.committee, r.totalAmount, threshold, r.totalAmountUsd) &&
+        canFinalApproveRequest(
+          role,
+          r.committee,
+          r.totalAmount,
+          threshold,
+          r.totalAmountUsd,
+          usdRate
+        ) &&
         (!isDirectorRole(memberRoles[r.requestedBy.uid]) || canApproveDirectorRequest(role))
     ).length
   }

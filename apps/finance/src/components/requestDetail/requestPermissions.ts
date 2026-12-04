@@ -1,5 +1,9 @@
+import type { TFunction } from 'i18next'
 import type { PaymentRequest, ProjectRole } from '../../types'
+import { formatAmount } from '../../lib/currency'
+import { roleNameValues } from '../../lib/roleNames'
 import {
+  krwEquivalent,
   canReviewCommittee,
   canFinalApproveCommittee,
   canFinalApproveRequest,
@@ -16,6 +20,7 @@ export interface RequestPermissionInput {
   isSuperAdmin: boolean
   frozen: boolean
   threshold: number
+  usdRate: number
 }
 
 export interface RequestPermissions {
@@ -28,11 +33,17 @@ export interface RequestPermissions {
   canSplit: boolean
 }
 
-export function exceedsDirectorThreshold(
+export function directorRequiredText(
+  t: TFunction,
   request: Pick<PaymentRequest, 'totalAmount' | 'totalAmountUsd'>,
-  threshold: number
-) {
-  return request.totalAmount > threshold || (request.totalAmountUsd || 0) > 0
+  threshold: number,
+  usdRate: number
+): string {
+  const noRate = krwEquivalent(request.totalAmount, request.totalAmountUsd, usdRate) === null
+  return t(noRate ? 'approval.directorRequiredNoRate' : 'approval.directorRequired', {
+    amount: formatAmount(threshold, 'KRW'),
+    ...roleNameValues(t)
+  })
 }
 
 export function getRequestPermissions({
@@ -42,7 +53,8 @@ export function getRequestPermissions({
   isDirectorRequest,
   isSuperAdmin,
   frozen,
-  threshold
+  threshold,
+  usdRate
 }: RequestPermissionInput): RequestPermissions {
   const { status, committee } = request
   const directorGateOk = !isDirectorRequest || canApproveDirectorRequest(role)
@@ -57,7 +69,8 @@ export function getRequestPermissions({
       committee,
       request.totalAmount,
       threshold,
-      request.totalAmountUsd
+      request.totalAmountUsd,
+      usdRate
     ) &&
     directorGateOk
   // Rejecting has no amount threshold: anyone who may act on the current step may send it back.

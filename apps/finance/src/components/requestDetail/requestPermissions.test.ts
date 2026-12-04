@@ -13,6 +13,7 @@ function input(
     isSuperAdmin: false,
     frozen: false,
     threshold: 600000,
+    usdRate: 0,
     ...overrides,
     request: {
       status: 'pending',
@@ -42,11 +43,14 @@ describe('getRequestPermissions', () => {
     expect(p).toMatchObject({ canApprove: false, canReject: true })
   })
 
-  it('treats any USD amount as above the threshold', () => {
-    const p = getRequestPermissions(
-      input({ role: 'approver_ops' }, { status: 'reviewed', totalAmountUsd: 10 })
+  it('judges USD by the conference rate', () => {
+    const reviewedUsd = { status: 'reviewed', totalAmountUsd: 10 } as const
+    expect(getRequestPermissions(input({ role: 'approver_ops' }, reviewedUsd)).canApprove).toBe(
+      false
     )
-    expect(p.canApprove).toBe(false)
+    expect(
+      getRequestPermissions(input({ role: 'approver_ops', usdRate: 1400 }, reviewedUsd)).canApprove
+    ).toBe(true)
   })
 
   it('reserves director-filed requests for executives and admins', () => {

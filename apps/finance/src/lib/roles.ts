@@ -48,21 +48,34 @@ export function canFinalApproveCommittee(role: ProjectRole, committee: Committee
   return false
 }
 
-/**
- * Can final-approve a specific request considering both committee and amount.
- * `amountUsd > 0` is treated as above-threshold (the KRW threshold cannot evaluate USD safely),
- * so any USD-containing request requires director/executive approval.
- */
+/** KRW total with USD converted at the conference rate; null when USD has no rate to convert with. */
+export function krwEquivalent(amount: number, amountUsd = 0, usdRate = 0): number | null {
+  if (!(amountUsd > 0)) return amount
+  return usdRate > 0 ? amount + amountUsd * usdRate : null
+}
+
+/** Mirrors firestore.rules withinApprovalThreshold: an unconvertible USD amount counts as above. */
+export function exceedsApprovalThreshold(
+  amount: number,
+  threshold: number,
+  amountUsd = 0,
+  usdRate = 0
+): boolean {
+  const krw = krwEquivalent(amount, amountUsd, usdRate)
+  return krw === null || (threshold > 0 && krw > threshold)
+}
+
+/** Can final-approve a specific request considering both committee and amount. */
 export function canFinalApproveRequest(
   role: ProjectRole,
   committee: Committee,
   amount: number,
   threshold = DEFAULT_APPROVAL_THRESHOLD,
-  amountUsd = 0
+  amountUsd = 0,
+  usdRate = 0
 ): boolean {
   if (!canFinalApproveCommittee(role, committee)) return false
-  const aboveKrwThreshold = threshold > 0 && amount > threshold
-  if (aboveKrwThreshold || amountUsd > 0) {
+  if (exceedsApprovalThreshold(amount, threshold, amountUsd, usdRate)) {
     return (
       isAdmin(role) ||
       role === 'executive' ||

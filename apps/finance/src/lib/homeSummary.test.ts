@@ -30,6 +30,7 @@ function counts(
     joinRequests: [],
     memberRoles: {},
     threshold: 600_000,
+    usdRate: 0,
     ...extra
   })
 }
@@ -93,6 +94,11 @@ describe('homeTaskCounts', () => {
   it('uses the conference threshold', () => {
     const open = [req({ status: 'reviewed', totalAmount: 50_000 })]
     expect(counts('approver_ops', open, { threshold: 10_000 })).toEqual({ approve: 0 })
+  })
+
+  it('converts USD at the conference rate', () => {
+    const open = [req({ status: 'reviewed', totalAmount: 1_000, totalAmountUsd: 5 })]
+    expect(counts('approver_ops', open, { usdRate: 1_400 })).toEqual({ approve: 1 })
   })
 
   it('counts join requests for a conference admin, minus people already added', () => {

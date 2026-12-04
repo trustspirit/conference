@@ -14,11 +14,9 @@ import {
   useDeleteRequest
 } from '../../hooks/queries/useRequests'
 import { useSplitCorporateCardRequest } from '../../hooks/queries/useCloudFunctions'
-import { canFinalApproveRequest } from '../../lib/roles'
-import { formatAmount } from '../../lib/currency'
+import { canFinalApproveRequest, exceedsApprovalThreshold } from '../../lib/roles'
 import type { PaymentRequest, ProjectRole } from '../../types'
-import { exceedsDirectorThreshold } from './requestPermissions'
-import { roleNameValues } from '../../lib/roleNames'
+import { directorRequiredText } from './requestPermissions'
 
 export type DecisionDialog =
   | 'review'
@@ -35,6 +33,7 @@ interface Options {
   projectId: string | undefined
   role: ProjectRole
   threshold: number
+  usdRate: number
   isSelf: boolean
   nextId: string | null
   backPath: string
@@ -46,6 +45,7 @@ export function useRequestDecisions({
   projectId,
   role,
   threshold,
+  usdRate,
   isSelf,
   nextId,
   backPath,
@@ -107,16 +107,14 @@ export function useRequestDecisions({
         request.committee,
         request.totalAmount,
         threshold,
-        request.totalAmountUsd
+        request.totalAmountUsd,
+        usdRate
       )
     ) {
-      if (exceedsDirectorThreshold(request, threshold))
+      if (exceedsApprovalThreshold(request.totalAmount, threshold, request.totalAmountUsd, usdRate))
         toast({
           variant: 'info',
-          message: t('approval.directorRequired', {
-            amount: formatAmount(threshold, 'KRW'),
-            ...roleNameValues(t)
-          })
+          message: directorRequiredText(t, request, threshold, usdRate)
         })
       return
     }

@@ -94,6 +94,9 @@ export default function StageDetail({ role, stage, threshold, linksEnabled, onAs
               ))}
             </tbody>
           </table>
+          {stage === 'approve' && (
+            <p className="mt-2 text-xs text-finance-muted">{t('usageGuide.scopeUsdNote')}</p>
+          )}
         </div>
       )}
 

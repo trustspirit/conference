@@ -586,21 +586,27 @@ describe('requests — read scope', () => {
 })
 
 describe('requests — amount guards', () => {
-  async function seedUsdRequest() {
+  async function seedUsdRequest(
+    usdToKrwRate?: number,
+    totalAmountUsd = 5000,
+    extra: Record<string, unknown> = {}
+  ) {
     await seed(env, async (db) => {
       await setDoc(doc(db, 'users/appr'), { systemRole: 'member', assignedProjectCount: 1 })
       await setDoc(doc(db, 'users/dir'), { systemRole: 'member', assignedProjectCount: 1 })
       await setDoc(doc(db, 'projects/p1'), {
         memberRoles: { appr: 'approver_ops', dir: 'session_director' },
-        directorApprovalThreshold: 100000
+        directorApprovalThreshold: 100000,
+        ...(usdToKrwRate !== undefined && { usdToKrwRate })
       })
       await setDoc(doc(db, 'requests/r1'), {
         projectId: 'p1',
         status: 'reviewed',
         committee: 'operations',
-        totalAmount: 0,
-        totalAmountUsd: 5000,
-        requestedBy: { uid: 'someone' }
+        totalAmount: 10000,
+        totalAmountUsd,
+        requestedBy: { uid: 'someone' },
+        ...extra
       })
     })
   }
@@ -611,8 +617,26 @@ describe('requests — amount guards', () => {
     approvalSignature: 'x'
   })
 
-  it('a basic approver CANNOT approve a request carrying a USD amount', async () => {
+  it('a basic approver CANNOT approve a USD request when the conference has no rate', async () => {
     await seedUsdRequest()
+    const db = env.authenticatedContext('appr').firestore()
+    await assertFails(updateDoc(doc(db, 'requests/r1'), approval('appr')))
+  })
+
+  it('a basic approver CAN approve a USD request whose KRW equivalent is within the threshold', async () => {
+    await seedUsdRequest(1000, 90)
+    const db = env.authenticatedContext('appr').firestore()
+    await assertSucceeds(updateDoc(doc(db, 'requests/r1'), approval('appr')))
+  })
+
+  it('a basic approver CANNOT approve a USD request whose KRW equivalent is over the threshold', async () => {
+    await seedUsdRequest(1000, 91)
+    const db = env.authenticatedContext('appr').firestore()
+    await assertFails(updateDoc(doc(db, 'requests/r1'), approval('appr')))
+  })
+
+  it('ignores a rate stored on the request itself', async () => {
+    await seedUsdRequest(undefined, 90, { usdToKrwRate: 1000 })
     const db = env.authenticatedContext('appr').firestore()
     await assertFails(updateDoc(doc(db, 'requests/r1'), approval('appr')))
   })

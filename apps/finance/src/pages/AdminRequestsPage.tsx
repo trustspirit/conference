@@ -11,7 +11,13 @@ import Tooltip from '../components/Tooltip'
 import FinanceTable from '../components/table/FinanceTable'
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Checkbox, SegmentedControl, Select, useToast } from 'trust-ui-react'
-import { canSeeCommitteeRequests, DEFAULT_APPROVAL_THRESHOLD } from '../lib/roles'
+import {
+  canSeeCommitteeRequests,
+  exceedsApprovalThreshold,
+  DEFAULT_APPROVAL_THRESHOLD
+} from '../lib/roles'
+import { resolveUsdToKrwRate } from '../components/dashboard/opsBudgetSelectors'
+import { directorRequiredText } from '../components/requestDetail/requestPermissions'
 import { useInfiniteRequests, fetchAllRequests } from '../hooks/queries/useRequests'
 import {
   exportRequestsCsv,
@@ -22,11 +28,10 @@ import {
   type CsvColumnKey
 } from '../lib/csvExport'
 import CsvExportDialog from '../components/CsvExportDialog'
-import { formatAmount, formatTotals } from '../lib/currency'
+import { formatTotals } from '../lib/currency'
 import EmptyState from '../components/EmptyState'
 import { TableSkeleton } from '../components/skeletons'
 import StatusFilter from '../components/requestDetail/StatusFilter'
-import { roleNameValues } from '../lib/roleNames'
 
 type SortKey = 'date' | 'payee' | 'totalAmount' | 'status'
 type SortDir = 'asc' | 'desc'
@@ -123,6 +128,7 @@ export default function AdminRequestsPage() {
   const allRequests = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data])
 
   const threshold = currentProject?.directorApprovalThreshold ?? DEFAULT_APPROVAL_THRESHOLD
+  const usdRate = resolveUsdToKrwRate(currentProject)
 
   // Originals replaced by a loaded resubmission are hidden.
   const resubmittedIds = useMemo(
@@ -315,15 +321,12 @@ export default function AdminRequestsPage() {
     }
     if (
       (req.status === 'reviewed' || req.status === 'pending') &&
-      (req.totalAmount > threshold || (req.totalAmountUsd || 0) > 0)
+      exceedsApprovalThreshold(req.totalAmount, threshold, req.totalAmountUsd, usdRate)
     ) {
       parts.push(
         <Tooltip
           key="director"
-          text={t('approval.directorRequired', {
-            amount: formatAmount(threshold, 'KRW'),
-            ...roleNameValues(t)
-          })}
+          text={directorRequiredText(t, req, threshold, usdRate)}
           maxWidth="160px"
           className="text-finance-warning"
         />

@@ -18,6 +18,7 @@ import MyRequestsList from '../components/myRequests/MyRequestsList'
 import { HomeSkeleton } from '../components/skeletons'
 import { can } from '../lib/permissions'
 import { DEFAULT_APPROVAL_THRESHOLD } from '../lib/roles'
+import { resolveUsdToKrwRate } from '../components/dashboard/opsBudgetSelectors'
 import { isProjectClosed } from '../lib/projectClosed'
 import { missingPaymentInfo } from '../lib/onboarding'
 import { formatAmount } from '../lib/currency'
@@ -251,7 +252,8 @@ export default function HomePage() {
             approvedRequests: approved.data ?? [],
             joinRequests: joins.data ?? [],
             memberRoles: currentProject?.memberRoles ?? {},
-            threshold: currentProject?.directorApprovalThreshold ?? DEFAULT_APPROVAL_THRESHOLD
+            threshold: currentProject?.directorApprovalThreshold ?? DEFAULT_APPROVAL_THRESHOLD,
+            usdRate: resolveUsdToKrwRate(currentProject)
           })
         : {},
     [role, uid, open.data, approved.data, joins.data, currentProject]

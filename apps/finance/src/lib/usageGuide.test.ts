@@ -57,7 +57,7 @@ describe('usageGuide', () => {
     ])
   })
 
-  it('keeps the above band director-only when the threshold is 0 (USD)', () => {
+  it('keeps the above band director-only when the threshold is 0 (USD without a rate)', () => {
     expect(cells('approver_ops', 'approve', 0)).toEqual([
       'operations:below:y',
       'operations:above:n',
