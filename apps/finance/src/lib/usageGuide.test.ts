@@ -62,7 +62,9 @@ describe('usageGuide', () => {
     expect(roleNotes('executive', 'settle')).toContain('settlementReport')
     expect(roleNotes('executive', 'approve')).toContain('directorRequests')
     expect(roleNotes('finance_prep', 'settle')).toContain('forceReject')
+    expect(roleNotes('user', 'create')).toContain('vendorRequestsPrepOnly')
     expect(roleNotes('user', 'create')).not.toContain('vendorRequests')
+    expect(roleNotes('executive', 'settle')).toEqual(['settlementReport'])
     expect(roleNotes('finance_ops', 'create')).toContain('vendorRequests')
   })
 

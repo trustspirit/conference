@@ -64,13 +64,22 @@ export function stageScope(
   )
 }
 
-export type GuideNote = 'directorRequests' | 'vendorRequests' | 'forceReject' | 'settlementReport'
+export type GuideNote =
+  | 'directorRequests'
+  | 'vendorRequests'
+  | 'vendorRequestsPrepOnly'
+  | 'forceReject'
+  | 'settlementReport'
 
 export function roleNotes(role: ProjectRole, stage: GuideStage): GuideNote[] {
   const notes: GuideNote[] = []
-  if (stage === 'create' && canCreateVendorRequest(role)) notes.push('vendorRequests')
+  if (stage === 'create') {
+    if (canCreateVendorRequest(role)) notes.push('vendorRequests')
+    else if (canCreateVendorRequest(role, 'preparation')) notes.push('vendorRequestsPrepOnly')
+  }
   if (stage === 'approve' && canApproveDirectorRequest(role)) notes.push('directorRequests')
   if (stage === 'settle') {
+    // Force reject applies to approved, not-yet-settled requests (requestPermissions.ts: status === 'approved').
     if (can(role, 'request.forceReject')) notes.push('forceReject')
     if (!stageActive(role, 'settle') && can(role, 'settlement.read')) {
       notes.push('settlementReport')
