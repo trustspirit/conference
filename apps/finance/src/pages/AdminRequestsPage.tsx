@@ -33,6 +33,8 @@ import EmptyState from '../components/EmptyState'
 import { TableSkeleton } from '../components/skeletons'
 import StatusFilter from '../components/requestDetail/StatusFilter'
 import StageDoneNotice from '../components/requestDetail/StageDoneNotice'
+import { useDecider } from '../hooks/useDecider'
+import { canDecide, stageOf } from '../lib/decisionQueue'
 
 type SortKey = 'date' | 'payee' | 'totalAmount' | 'status'
 type SortDir = 'asc' | 'desc'
@@ -132,6 +134,7 @@ export default function AdminRequestsPage() {
 
   const threshold = currentProject?.directorApprovalThreshold ?? DEFAULT_APPROVAL_THRESHOLD
   const usdRate = approvalUsdRate(currentProject)
+  const decider = useDecider()
 
   // Originals replaced by a loaded resubmission are hidden.
   const resubmittedIds = useMemo(
@@ -251,6 +254,16 @@ export default function AdminRequestsPage() {
 
   const renderRemarks = (req: (typeof allRequests)[0]) => {
     const parts: React.ReactNode[] = []
+
+    // Same rule as the home 처리할 일 counts, so the two are easy to reconcile.
+    const stage = stageOf(req.status)
+    if (decider && stage && canDecide(stage, req, decider)) {
+      parts.push(
+        <Badge key="your-turn" variant="subtle" color="success" size="sm">
+          {t('approval.yourTurn')}
+        </Badge>
+      )
+    }
 
     // The request type reads first, ahead of the resubmission tag.
     if (req.isCorporateCard) {

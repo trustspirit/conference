@@ -343,7 +343,8 @@
     },
     "reviewDone": "검토 완료",
     "approveDone": "승인 완료",
-    "rejectDone": "반려 완료"
+    "rejectDone": "반려 완료",
+    "yourTurn": "내 차례"
   },
   "settlement": {
     "title": "정산 처리",

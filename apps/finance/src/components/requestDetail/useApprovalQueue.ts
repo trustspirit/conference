@@ -44,11 +44,17 @@ export function useApprovalQueue({ requestId, status, projectId, decider, backPa
   const location = useLocation()
   const navState = location.state as QueueNavState | null
   const [slideState, setSlideState] = useState<SlideState>('idle')
+  // A decision made before the queue was known waits for it rather than ending the run.
+  const [settling, setSettling] = useState<{ message?: string } | null>(null)
   const isFirstMount = useRef(true)
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // A plain member has nothing to act on and may not list other people's requests.
-  const { data: openRequests } = useRequestsByStatus(projectId, OPEN_STATUSES, {
+  const {
+    data: openRequests,
+    isSuccess,
+    isFetching
+  } = useRequestsByStatus(projectId, OPEN_STATUSES, {
     enabled: !!decider
   })
 
@@ -69,9 +75,10 @@ export function useApprovalQueue({ requestId, status, projectId, decider, backPa
 
   // Fix the order when the run starts so a refetch mid-run cannot reshuffle what comes next.
   useEffect(() => {
-    if (navState?.run || !stage || !openRequests || !decider) return
+    // Leaving already: a replace here would cancel the navigation away.
+    if (navState?.run || slideState === 'out' || !stage || !openRequests || !decider) return
     navigate(location.pathname, { replace: true, state: { ...navState, run } })
-  }, [navState, stage, openRequests, decider, run, navigate, location.pathname])
+  }, [navState, slideState, stage, openRequests, decider, run, navigate, location.pathname])
 
   const goTo = useCallback(
     (targetId: string) => {
@@ -84,22 +91,38 @@ export function useApprovalQueue({ requestId, status, projectId, decider, backPa
     [navigate, backPath, run]
   )
 
+  const finish = useCallback(() => {
+    toast({ variant: 'success', message: t(`approval.stageDone.${stage}`) })
+    navigate(backPath, { state: { stageDone: stage } })
+  }, [toast, t, stage, navigate, backPath])
+
   // Callers pass the nextId they saw before the mutation: its success refetches the queue.
   const advance = useCallback(
     (targetId: string | null, message?: string) => {
       if (targetId) {
         if (message) toast({ variant: 'success', message })
         goTo(targetId)
-      } else if (stage) {
-        toast({ variant: 'success', message: t(`approval.stageDone.${stage}`) })
-        navigate(backPath, { state: { stageDone: stage } })
-      } else {
+      } else if (!stage) {
         if (message) toast({ variant: 'success', message })
         navigate(backPath)
+      } else if (!decider) {
+        finish()
+      } else {
+        setSlideState('out')
+        setSettling({ message })
       }
     },
-    [toast, goTo, stage, t, navigate, backPath]
+    [toast, goTo, stage, navigate, backPath, decider, finish]
   )
+
+  useEffect(() => {
+    if (!settling || !isSuccess || isFetching) return
+    setSettling(null)
+    const next = run ? nextInRun(run.ids, waiting, requestId) : null
+    if (!next) return finish()
+    if (settling.message) toast({ variant: 'success', message: settling.message })
+    goTo(next)
+  }, [settling, isSuccess, isFetching, run, waiting, requestId, finish, toast, goTo])
 
   useEffect(
     () => () => {

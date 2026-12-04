@@ -343,7 +343,8 @@
     },
     "reviewDone": "Reviewed",
     "approveDone": "Approved",
-    "rejectDone": "Rejected"
+    "rejectDone": "Rejected",
+    "yourTurn": "Your turn"
   },
   "settlement": {
     "title": "Settlement",
