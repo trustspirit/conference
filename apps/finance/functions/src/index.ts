@@ -15,6 +15,7 @@ import { canReadStoragePath, isValidUploadTarget } from './lib/storageAccess'
 import { resolvePendingSignupRecipients } from './lib/pendingSignupRecipients'
 import { resolveProjectRole } from './lib/projectRole'
 import {
+  approvalMailRoles,
   approverUids,
   fallbackAdminUids,
   weeklyDigestRecipients,
@@ -1323,16 +1324,13 @@ export const onRequestStatusChange = onDocumentUpdated(
       const isDirectorRequest =
         requesterRole === 'session_director' || requesterRole === 'logistic_admin'
 
-      let approverRoles: string[]
-      if (isDirectorRequest) {
-        // 위원장이 신청한 건 → executive만 승인 가능
-        approverRoles = ['executive']
-      } else {
-        approverRoles =
-          committee === 'operations'
-            ? ['approver_ops', 'session_director', 'executive']
-            : ['approver_prep', 'logistic_admin', 'executive']
-      }
+      const approverRoles = approvalMailRoles(
+        committee,
+        isDirectorRequest,
+        totalAmount,
+        totalAmountUsd,
+        projectSnap.data()
+      )
 
       const memberRoles = projectSnap.data()?.memberRoles
       const excluded = [requestedByUid, (after.reviewedBy as { uid?: string } | null)?.uid]

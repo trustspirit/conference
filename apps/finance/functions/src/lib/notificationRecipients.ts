@@ -1,5 +1,35 @@
 import { projectAdminUids, resolveProjectRole } from './projectRole'
 
+const DEFAULT_APPROVAL_THRESHOLD = 600000
+
+/** Mirrors firestore.rules withinApprovalThreshold: USD without a top-level rate counts as above. */
+function exceedsApprovalThreshold(
+  totalAmount: number,
+  totalAmountUsd: number | undefined,
+  project: { directorApprovalThreshold?: unknown; usdToKrwRate?: unknown } | undefined
+): boolean {
+  const set = project?.directorApprovalThreshold
+  const limit = typeof set === 'number' ? set : DEFAULT_APPROVAL_THRESHOLD
+  const rate = typeof project?.usdToKrwRate === 'number' ? project.usdToKrwRate : 0
+  const usd = totalAmountUsd ?? 0
+  if (usd > 0 && !(rate > 0)) return true
+  return limit > 0 && totalAmount + usd * rate > limit
+}
+
+/** Roles that can final-approve the request, so the approval-request mail reaches only them. */
+export function approvalMailRoles(
+  committee: string,
+  isDirectorRequest: boolean,
+  totalAmount: number,
+  totalAmountUsd: number | undefined,
+  project: { directorApprovalThreshold?: unknown; usdToKrwRate?: unknown } | undefined
+): string[] {
+  if (isDirectorRequest) return ['executive']
+  const director = committee === 'operations' ? 'session_director' : 'logistic_admin'
+  if (exceedsApprovalThreshold(totalAmount, totalAmountUsd, project)) return [director, 'executive']
+  return [committee === 'operations' ? 'approver_ops' : 'approver_prep', director, 'executive']
+}
+
 /** Members holding an approver role, minus the uids that may not act on the request. */
 export function approverUids(
   memberRoles: Record<string, unknown> | null | undefined,
