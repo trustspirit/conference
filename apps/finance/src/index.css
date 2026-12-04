@@ -12,6 +12,8 @@
 html {
   background-color: var(--finance-bg);
   scrollbar-gutter: stable;
+  /* Anchors and scrollIntoView land below the fixed 56px masthead. */
+  scroll-padding-top: 4.5rem;
 }
 
 /* Fix: Select dropdown (z-1000) renders behind Dialog (z-1050) on mobile Safari */

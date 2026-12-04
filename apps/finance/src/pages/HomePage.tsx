@@ -52,7 +52,7 @@ function Section({
 }) {
   const id = useId()
   return (
-    <section id={anchor} aria-labelledby={id} className="scroll-mt-20">
+    <section id={anchor} aria-labelledby={id}>
       <h2 id={id} className="mb-3 text-base font-semibold text-finance-text">
         {title}
       </h2>
