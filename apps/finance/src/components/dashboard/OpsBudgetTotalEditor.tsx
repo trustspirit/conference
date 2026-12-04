@@ -50,9 +50,11 @@ export default function OpsBudgetTotalEditor({ editor }: Props) {
           <span className="text-lg font-semibold tabular-nums text-finance-text">
             {krw(totalKrw)}
           </span>
-          <Button variant="ghost" size="sm" onClick={total.start}>
-            {t('common.edit')}
-          </Button>
+          {!editor.readOnly && (
+            <Button variant="ghost" size="sm" onClick={total.start}>
+              {t('common.edit')}
+            </Button>
+          )}
           {totalKrw > 0 && (
             <span
               className={`text-xs ${overAllocated ? 'text-finance-danger' : 'text-finance-muted'}`}

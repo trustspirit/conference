@@ -56,9 +56,15 @@ interface Options {
   project: Project
   inclusions: OpsBudgetInclusion[]
   currentUser: { uid: string; name: string; email: string }
+  readOnly: boolean
 }
 
-export function useOpsBudgetCategoryEditor({ project, inclusions, currentUser }: Options) {
+export function useOpsBudgetCategoryEditor({
+  project,
+  inclusions,
+  currentUser,
+  readOnly
+}: Options) {
   const { t } = useTranslation()
   const { toast } = useToast()
   const update = useUpdateOpsBudgetCategories()
@@ -316,6 +322,7 @@ export function useOpsBudgetCategoryEditor({ project, inclusions, currentUser }:
   const deletingId = deleteCategory.isPending ? deleteCategory.variables?.categoryId : undefined
 
   return {
+    readOnly,
     categories,
     totals,
     totalKrw,

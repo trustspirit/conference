@@ -16,6 +16,7 @@ import DecisionBar, { DecisionBarSpacer } from '../DecisionBar'
 interface Props {
   project: Project
   currentUser: { uid: string; name: string; email: string }
+  readOnly: boolean
 }
 
 /**
@@ -23,7 +24,7 @@ interface Props {
  * categories by budget code when added; see useOpsBudgetAddFlow for the modal steps.
  * Selection and modal state are per project, so render it with `key={project.id}`.
  */
-export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
+export default function OpsBudgetItemPicker({ project, currentUser, readOnly }: Props) {
   const { t } = useTranslation()
   const list = useOpsBudgetPickerList(project.id)
   const flow = useOpsBudgetAddFlow({
@@ -58,28 +59,30 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
     <>
       <OpsBudgetPickerModals flow={flow} />
 
-      <DecisionBar
-        leading={
-          targets.length > 0 && (
-            <span aria-live="polite" className="tabular-nums">
-              {t('dashboard.opsBudget.selectedSummary', {
-                count: targets.length,
-                amount: krw(targetsKrw)
-              })}
-            </span>
-          )
-        }
-      >
-        <Button
-          variant="primary"
-          shape="pill"
-          onClick={() => void flow.addSelected(targets)}
-          disabled={targets.length === 0 || flow.busy}
-          className="whitespace-nowrap"
+      {!readOnly && (
+        <DecisionBar
+          leading={
+            targets.length > 0 && (
+              <span aria-live="polite" className="tabular-nums">
+                {t('dashboard.opsBudget.selectedSummary', {
+                  count: targets.length,
+                  amount: krw(targetsKrw)
+                })}
+              </span>
+            )
+          }
         >
-          {t('dashboard.opsBudget.addSelected', { count: targets.length })}
-        </Button>
-      </DecisionBar>
+          <Button
+            variant="primary"
+            shape="pill"
+            onClick={() => void flow.addSelected(targets)}
+            disabled={targets.length === 0 || flow.busy}
+            className="whitespace-nowrap"
+          >
+            {t('dashboard.opsBudget.addSelected', { count: targets.length })}
+          </Button>
+        </DecisionBar>
+      )}
 
       <section className="finance-panel rounded-lg p-4 sm:p-6">
         <div className="mb-3">
@@ -139,7 +142,7 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
           </>
         )}
       </section>
-      <DecisionBarSpacer />
+      {!readOnly && <DecisionBarSpacer />}
     </>
   )
 }

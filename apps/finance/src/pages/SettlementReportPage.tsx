@@ -18,6 +18,7 @@ import {
 import { useUser } from '../hooks/queries/useUsers'
 import { DEFAULT_PER_KM_RATE } from '../components/ItemRow'
 import { isStaff } from '../lib/roles'
+import { isProjectClosed } from '../lib/projectClosed'
 import { SettlementRevertBlockedError } from '../lib/settlementRevert'
 import type { PaymentRequest } from '../types'
 import { useReceiptSizeToggle } from '../hooks/useReceiptSizeToggle'
@@ -46,6 +47,7 @@ export default function SettlementReportPage() {
   const { currentProject } = useProject()
   const role = useProjectRole() ?? 'user'
   const isSuperAdmin = effectiveSystemRole(appUser) === 'super_admin'
+  const closed = isProjectClosed(currentProject)
   const revertMutation = useRevertSettlementBatch()
   const [exporting, setExporting] = useState(false)
   const [includeBankBooks, setIncludeBankBooks] = useState(true)
@@ -72,7 +74,7 @@ export default function SettlementReportPage() {
   const receiptSizeToggle = useReceiptSizeToggle(
     originalRequests,
     currentProject?.id,
-    isStaff(role),
+    isStaff(role) && !closed,
     currentProject?.defaultReceiptDisplaySize
   )
 
@@ -218,7 +220,7 @@ export default function SettlementReportPage() {
           onIncludeBankBooksChange={setIncludeBankBooks}
           exporting={exporting}
           onExportPdf={handleExportPdf}
-          canRevert={isSuperAdmin}
+          canRevert={isSuperAdmin && !closed}
           reverting={revertMutation.isPending}
           onRevert={handleRevert}
         />

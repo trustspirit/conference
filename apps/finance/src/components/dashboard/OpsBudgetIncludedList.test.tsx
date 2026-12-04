@@ -48,6 +48,7 @@ describe('OpsBudgetIncludedList', () => {
           categories={[]}
           inclusions={[inclusion]}
           usdToKrwRate={0}
+          readOnly={false}
         />
       </MemoryRouter>
     )

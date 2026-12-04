@@ -69,6 +69,7 @@ export default function RequestDetailPage() {
   const threshold = currentProject?.directorApprovalThreshold ?? DEFAULT_APPROVAL_THRESHOLD
   const usdRate = approvalUsdRate(currentProject)
   const budgetUsage = useBudgetUsage()
+  const closed = isProjectClosed(currentProject)
 
   const {
     data: request,
@@ -85,7 +86,7 @@ export default function RequestDetailPage() {
   const receiptSizeToggle = useReceiptSizeToggle(
     receiptSizeToggleRequests,
     currentProject?.id,
-    isStaff(role),
+    isStaff(role) && !closed,
     currentProject?.defaultReceiptDisplaySize
   )
 
@@ -147,7 +148,7 @@ export default function RequestDetailPage() {
     isSelf,
     isDirectorRequest,
     isSuperAdmin,
-    frozen: isProjectClosed(currentProject),
+    frozen: closed,
     threshold,
     usdRate
   })

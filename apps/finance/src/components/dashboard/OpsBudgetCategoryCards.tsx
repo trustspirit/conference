@@ -117,20 +117,22 @@ function CategoryCard({
             {category.budgetCode}
           </span>
         </span>
-        <span className="flex shrink-0 gap-1">
-          <Button variant="ghost" size="sm" onClick={() => editor.edit.start(category)}>
-            {t('common.edit')}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-finance-danger"
-            loading={editor.deletingId === category.id}
-            onClick={() => editor.remove(category)}
-          >
-            {t('common.delete')}
-          </Button>
-        </span>
+        {!editor.readOnly && (
+          <span className="flex shrink-0 gap-1">
+            <Button variant="ghost" size="sm" onClick={() => editor.edit.start(category)}>
+              {t('common.edit')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-finance-danger"
+              loading={editor.deletingId === category.id}
+              onClick={() => editor.remove(category)}
+            >
+              {t('common.delete')}
+            </Button>
+          </span>
+        )}
       </div>
       <div className="mt-2">
         <FigureList

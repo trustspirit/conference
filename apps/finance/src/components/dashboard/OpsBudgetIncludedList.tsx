@@ -20,6 +20,7 @@ interface Props {
   categories: OpsBudgetCategory[]
   inclusions: OpsBudgetInclusion[]
   usdToKrwRate: number
+  readOnly: boolean
 }
 
 const STALE_STATUSES: ReadonlySet<RequestStatus> = new Set(['cancelled', 'force_rejected'])
@@ -49,7 +50,8 @@ export default function OpsBudgetIncludedList({
   projectId,
   categories,
   inclusions,
-  usdToKrwRate
+  usdToKrwRate,
+  readOnly
 }: Props) {
   const { t } = useTranslation()
   const { toast } = useToast()
@@ -204,15 +206,17 @@ export default function OpsBudgetIncludedList({
                     <span className="shrink-0 text-right font-mono text-sm tabular-nums">
                       <InclusionAmount inclusion={inc} usdToKrwRate={usdToKrwRate} />
                     </span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="shrink-0 text-finance-danger"
-                      loading={removingId === inc.id}
-                      onClick={() => askRemove(inc.id)}
-                    >
-                      {t('dashboard.opsBudget.exclude')}
-                    </Button>
+                    {!readOnly && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="shrink-0 text-finance-danger"
+                        loading={removingId === inc.id}
+                        onClick={() => askRemove(inc.id)}
+                      >
+                        {t('dashboard.opsBudget.exclude')}
+                      </Button>
+                    )}
                   </li>
                 )
               })}

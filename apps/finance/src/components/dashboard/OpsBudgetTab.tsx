@@ -15,6 +15,7 @@ import OpsBudgetItemPicker from './OpsBudgetItemPicker'
 import OpsBudgetIncludedList from './OpsBudgetIncludedList'
 import { TableSkeleton } from '../skeletons'
 import Tabs, { type TabDef } from '../Tabs'
+import { isProjectClosed } from '../../lib/projectClosed'
 
 type PanelTab = 'picker' | 'included'
 
@@ -86,6 +87,7 @@ export default function OpsBudgetTab() {
   if (!currentProject || !currentUser || !inclusions.data) return <OpsBudgetTabSkeleton />
 
   const incData = inclusions.data
+  const readOnly = isProjectClosed(currentProject)
 
   const panelTabs: TabDef<PanelTab>[] = [
     {
@@ -120,6 +122,7 @@ export default function OpsBudgetTab() {
         project={currentProject}
         inclusions={incData}
         currentUser={currentUser}
+        readOnly={readOnly}
       />
 
       <div ref={pickerRef} className="mt-6 scroll-mt-4">
@@ -130,6 +133,7 @@ export default function OpsBudgetTab() {
               key={currentProject.id}
               project={currentProject}
               currentUser={currentUser}
+              readOnly={readOnly}
             />
           )}
           {panelTab === 'included' && (
@@ -139,6 +143,7 @@ export default function OpsBudgetTab() {
               categories={categories}
               inclusions={incData}
               usdToKrwRate={usdToKrwRate}
+              readOnly={readOnly}
             />
           )}
         </div>

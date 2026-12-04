@@ -174,20 +174,22 @@ function CategoryRow({
       </FinanceTable.Td>
       <FigureCells category={category} totals={totals} />
       <FinanceTable.Td size="compact" align="right">
-        <span className="flex justify-end gap-1">
-          <Button variant="ghost" size="sm" onClick={() => edit.start(category)}>
-            {t('common.edit')}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-finance-danger"
-            loading={editor.deletingId === category.id}
-            onClick={() => editor.remove(category)}
-          >
-            {t('common.delete')}
-          </Button>
-        </span>
+        {!editor.readOnly && (
+          <span className="flex justify-end gap-1">
+            <Button variant="ghost" size="sm" onClick={() => edit.start(category)}>
+              {t('common.edit')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-finance-danger"
+              loading={editor.deletingId === category.id}
+              onClick={() => editor.remove(category)}
+            >
+              {t('common.delete')}
+            </Button>
+          </span>
+        )}
       </FinanceTable.Td>
     </FinanceTable.Row>
   )

@@ -13,12 +13,18 @@ interface Props {
   project: Project
   inclusions: OpsBudgetInclusion[]
   currentUser: { uid: string; name: string; email: string }
+  readOnly: boolean
 }
 
 /** Editing state lives here, so render it with `key={project.id}`. */
-export default function OpsBudgetCategoryTable({ project, inclusions, currentUser }: Props) {
+export default function OpsBudgetCategoryTable({
+  project,
+  inclusions,
+  currentUser,
+  readOnly
+}: Props) {
   const { t } = useTranslation()
-  const editor = useOpsBudgetCategoryEditor({ project, inclusions, currentUser })
+  const editor = useOpsBudgetCategoryEditor({ project, inclusions, currentUser, readOnly })
   const redistribute = editor.redistribute.state
 
   return (
@@ -45,9 +51,16 @@ export default function OpsBudgetCategoryTable({ project, inclusions, currentUse
           <h3 className="text-sm font-semibold text-finance-primary">
             {t('dashboard.opsBudget.categoriesTitle')}
           </h3>
-          <Button variant="primary" size="sm" onClick={editor.add.start} disabled={editor.add.open}>
-            {t('dashboard.opsBudget.addCategory')}
-          </Button>
+          {!readOnly && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={editor.add.start}
+              disabled={editor.add.open}
+            >
+              {t('dashboard.opsBudget.addCategory')}
+            </Button>
+          )}
         </div>
 
         <div className="sm:hidden">
