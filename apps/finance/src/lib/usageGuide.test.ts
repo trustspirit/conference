@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest'
+import type { AppUser } from '../types'
+import { ACTION_PERMISSIONS } from './permissions'
+import {
+  GUIDE_ROLES,
+  GUIDE_STAGES,
+  guideStartRole,
+  roleNotes,
+  roleTools,
+  stageActive,
+  stageScope
+} from './usageGuide'
+
+const cells = (r: Parameters<typeof stageScope>[0], s: 'review' | 'approve', t?: number) =>
+  stageScope(r, s, t).map((c) => `${c.committee}:${c.band}:${c.allowed ? 'y' : 'n'}`)
+
+describe('usageGuide', () => {
+  it('lists 9 roles without super_admin', () => {
+    expect(GUIDE_ROLES).toHaveLength(9)
+    expect(GUIDE_ROLES).not.toContain('super_admin' as never)
+    expect(GUIDE_STAGES).toEqual(['create', 'review', 'approve', 'settle'])
+  })
+
+  it('stageActive mirrors ACTION_PERMISSIONS', () => {
+    const map = {
+      create: 'request.create',
+      review: 'request.review',
+      approve: 'request.finalApprove',
+      settle: 'request.settle'
+    } as const
+    for (const r of GUIDE_ROLES)
+      for (const s of GUIDE_STAGES)
+        expect(stageActive(r, s)).toBe(ACTION_PERMISSIONS[map[s]].includes(r))
+  })
+
+  it('computes review scope', () => {
+    expect(cells('finance_ops', 'review')).toEqual([
+      'operations:below:y',
+      'operations:above:y',
+      'preparation:below:n',
+      'preparation:above:n'
+    ])
+  })
+
+  it('computes approve scope with threshold', () => {
+    expect(cells('approver_ops', 'approve', 600000)).toEqual([
+      'operations:below:y',
+      'operations:above:n',
+      'preparation:below:n',
+      'preparation:above:n'
+    ])
+    expect(cells('session_director', 'approve')).toEqual([
+      'operations:below:y',
+      'operations:above:y',
+      'preparation:below:n',
+      'preparation:above:n'
+    ])
+  })
+
+  it('derives notes', () => {
+    expect(roleNotes('finance_prep', 'settle')).not.toContain('settlementReport')
+    expect(roleNotes('executive', 'settle')).toContain('settlementReport')
+    expect(roleNotes('executive', 'approve')).toContain('directorRequests')
+    expect(roleNotes('finance_prep', 'settle')).toContain('forceReject')
+    expect(roleNotes('user', 'create')).not.toContain('vendorRequests')
+    expect(roleNotes('finance_ops', 'create')).toContain('vendorRequests')
+  })
+
+  it('derives tools', () => {
+    expect(roleTools('user').map((t) => t.id)).toEqual(['profile', 'assistant'])
+    const admin = roleTools('admin').map((t) => t.id)
+    expect(admin).toContain('members')
+    expect(admin).toContain('settings')
+    expect(roleTools('finance_ops').map((t) => t.id)).toContain('opsBudget')
+    expect(roleTools('admin').find((t) => t.id === 'assistant')?.to).toBeUndefined()
+  })
+
+  it('picks the start role', () => {
+    const su = { systemRole: 'super_admin' } as AppUser
+    expect(guideStartRole(su, null)).toBe('admin')
+    expect(guideStartRole(null, null)).toBe('user')
+    expect(guideStartRole({ systemRole: 'member' } as AppUser, 'executive')).toBe('executive')
+  })
+})
