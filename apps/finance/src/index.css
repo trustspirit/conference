@@ -482,6 +482,19 @@ input[type='radio'] {
   }
 }
 
+/* iOS keeps the layout viewport under the keyboard: centre modal dialogs in the visible
+   part instead (vars from useVisualViewportVars) so the confirm button stays on screen. */
+@media (pointer: coarse) {
+  dialog:modal {
+    top: var(--vv-top, 0px);
+    bottom: var(--vv-bottom, 0px);
+    max-height: min(85dvh, calc(var(--vv-height, 100dvh) - 1rem));
+  }
+  dialog:modal > div {
+    max-height: inherit;
+  }
+}
+
 /* Chat composer: one-line field exactly as tall as the send button. It has no counter,
    so trust-ui's footer row (and its gap) only pushes the field off the button's baseline. */
 .finance-chat-input [class*='_footer_'] {

@@ -1,6 +1,7 @@
 import { Banner, Button, TextField } from 'trust-ui-react'
 import { FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { collection, doc, serverTimestamp } from 'firebase/firestore'
 import { db } from '@conference/firebase'
 import { useAuth } from '../../contexts/AuthContext'
@@ -16,6 +17,7 @@ export default function ProjectCreateForm({
   onCancel?: () => void
 }) {
   const { t } = useTranslation()
+  const coarse = useMediaQuery('(pointer: coarse)')
   const { appUser } = useAuth()
   const [name, setName] = useState('')
   const [desc, setDesc] = useState('')
@@ -70,7 +72,7 @@ export default function ProjectCreateForm({
         onChange={(e) => setName(e.target.value)}
         placeholder={t('project.namePlaceholder')}
         autoComplete="off"
-        autoFocus
+        autoFocus={!coarse}
       />
       <TextField
         label={t('project.description')}

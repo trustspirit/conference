@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { krw, usd } from './moneyFormat'
 import CategorySwatch from './CategorySwatch'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 
 interface Props {
   budgetCode: number
@@ -26,6 +27,7 @@ export default function OpsBudgetCreateCategoryModal({
   onCancel
 }: Props) {
   const { t } = useTranslation()
+  const coarse = useMediaQuery('(pointer: coarse)')
   const [name, setName] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -60,7 +62,7 @@ export default function OpsBudgetCreateCategoryModal({
             <TextField
               size="sm"
               fullWidth
-              autoFocus
+              autoFocus={!coarse}
               label={t('dashboard.opsBudget.colName')}
               value={name}
               onChange={(e) => setName(e.target.value)}

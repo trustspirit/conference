@@ -4,6 +4,7 @@ import { Dialog, Button, Checkbox, TextArea } from 'trust-ui-react'
 import SignaturePad from './SignaturePad'
 import BudgetWarningBanner from './BudgetWarningBanner'
 import BankBookPreview from './BankBookPreview'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 
 interface DecisionDialogProps {
   open: boolean
@@ -182,6 +183,8 @@ function ReasonModal({
   confirmLabel: string
 }) {
   const [reason, setReason] = useState('')
+  // On touch devices the keyboard would open over the dialog before the reader sees it.
+  const coarse = useMediaQuery('(pointer: coarse)')
   return (
     <DecisionDialog
       open={open}
@@ -202,7 +205,7 @@ function ReasonModal({
         rows={4}
         placeholder={placeholder}
         fullWidth
-        autoFocus
+        autoFocus={!coarse}
       />
     </DecisionDialog>
   )
