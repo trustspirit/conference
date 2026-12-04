@@ -74,7 +74,13 @@ export default function ChatMessage({ message }: Props) {
 
   return (
     <div className="break-words text-sm leading-relaxed text-finance-text">
-      <Markdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+      {/* No images: a model-written ![](url) would make the browser request that URL. */}
+      <Markdown
+        remarkPlugins={[remarkGfm]}
+        components={markdownComponents}
+        disallowedElements={['img']}
+        unwrapDisallowed
+      >
         {message.content}
       </Markdown>
     </div>

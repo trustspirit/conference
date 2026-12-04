@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   collection,
@@ -7,7 +7,6 @@ import {
   doc,
   updateDoc,
   deleteField,
-  getCountFromServer,
   onSnapshot,
   query,
   where
@@ -33,12 +32,16 @@ export function useUsers() {
  * bumps `assignedProjectCount` follows a moment later, so a refetch on success
  * still sees the old number. Listening picks up the trigger's write itself.
  */
-export function usePendingSignupCount(enabled: boolean) {
-  const queryClient = useQueryClient()
-  const queryKey = queryKeys.users.pendingSignupCount()
+export function usePendingSignupCount(enabled: boolean): { data: number | undefined } {
+  // The listener is the only source: a one-off count fetched alongside it could
+  // land after a newer snapshot and put an older number back.
+  const [count, setCount] = useState<number | undefined>(undefined)
 
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled) {
+      setCount(undefined)
+      return
+    }
     const q = query(
       collection(db, 'users'),
       where('assignedProjectCount', '==', 0),
@@ -46,29 +49,12 @@ export function usePendingSignupCount(enabled: boolean) {
     )
     return onSnapshot(
       q,
-      (snap) => queryClient.setQueryData(queryKey, snap.size),
+      (snap) => setCount(snap.size),
       (err) => console.error('Pending signup subscription error:', err)
     )
-    // queryKey is a fresh array each render; its contents are constant.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, queryClient])
+  }, [enabled])
 
-  return useQuery({
-    queryKey,
-    queryFn: async () => {
-      const snap = await getCountFromServer(
-        query(
-          collection(db, 'users'),
-          where('assignedProjectCount', '==', 0),
-          where('systemRole', '==', 'member')
-        )
-      )
-      return snap.data().count
-    },
-    enabled,
-    // The listener above keeps the cache current.
-    staleTime: Infinity
-  })
+  return { data: enabled ? count : undefined }
 }
 
 export function useUser(uid: string | undefined) {

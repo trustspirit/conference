@@ -75,6 +75,23 @@ describe('BankBookStep', () => {
     expect(next()).not.toBeDisabled()
   })
 
+  it('blocks 이전 and 나중에 하기 while the upload is in flight', async () => {
+    let finish!: (v: { storagePath: string; url: string }) => void
+    state.upload = vi.fn(() => new Promise((r) => (finish = r)))
+    renderStep({ onBack: vi.fn() })
+    const back = () => screen.getByRole('button', { name: 'onboarding.previous' })
+    const later = () => screen.getByRole('button', { name: 'onboarding.later' })
+    expect(back()).not.toBeDisabled()
+    expect(later()).not.toBeDisabled()
+    pickFile()
+    await waitFor(() => expect(state.upload).toHaveBeenCalledTimes(1))
+    expect(back()).toBeDisabled()
+    expect(later()).toBeDisabled()
+    await act(async () => finish({ storagePath: 'bankbook/u1/x.png', url: 'https://x' }))
+    expect(back()).not.toBeDisabled()
+    expect(later()).not.toBeDisabled()
+  })
+
   it('advances on 다음 without writing anything itself', () => {
     const onNext = vi.fn()
     renderStep({ onNext })

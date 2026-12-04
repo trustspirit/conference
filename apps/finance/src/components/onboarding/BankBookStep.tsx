@@ -25,7 +25,7 @@ export default function BankBookStep({ onNext, onBack, onSkip }: StepProps) {
       {pending && (
         <p className="mt-3 text-xs text-finance-muted">{t('onboarding.bankbook.uploadFirst')}</p>
       )}
-      <StepActions onBack={onBack} onSkip={onSkip} nextDisabled={pending} />
+      <StepActions onBack={onBack} onSkip={onSkip} nextDisabled={pending} busy={pending} />
     </form>
   )
 }

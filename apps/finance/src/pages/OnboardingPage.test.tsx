@@ -137,10 +137,10 @@ describe('OnboardingPage', () => {
     expect(screen.getByText('1 / 4')).toBeInTheDocument()
   })
 
-  it('sends a user with nothing left to set up home', () => {
+  it('sends a user with nothing left to set up to their requests', () => {
     state.appUser = doneUser
     renderPage()
-    expect(screen.getByText('home')).toBeInTheDocument()
+    expect(screen.getByText('my-requests')).toBeInTheDocument()
   })
 
   it('sends a signed-out visitor to login', () => {

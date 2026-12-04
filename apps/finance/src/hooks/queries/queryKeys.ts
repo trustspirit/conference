@@ -45,8 +45,7 @@ export const queryKeys = {
   users: {
     all: () => ['users'] as const,
     detail: (uid: string) => ['users', uid] as const,
-    infinite: () => ['users', 'infinite'] as const,
-    pendingSignupCount: () => ['users', 'pendingSignupCount'] as const
+    infinite: () => ['users', 'infinite'] as const
   },
   dashboard: {
     stats: (projectId: string) => ['dashboard', projectId, 'stats'] as const

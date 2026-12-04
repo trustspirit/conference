@@ -56,6 +56,8 @@ export default function PersonalSettings({ appUser }: { appUser: AppUser }) {
   )
   const [signature, setSignature] = useState(appUser.signature || '')
   const [signatureCleared, setSignatureCleared] = useState(false)
+  // Bumped after a save so the pad remounts showing the saved signature, locked.
+  const [signaturePadKey, setSignaturePadKey] = useState(0)
   const [saving, setSaving] = useState(false)
   const [bankBookPending, setBankBookPending] = useState(false)
   const signaturePadRef = useRef<SignaturePadRef>(null)
@@ -106,8 +108,10 @@ export default function PersonalSettings({ appUser }: { appUser: AppUser }) {
       setPhone((v) => v.trim())
       setBankAccount((v) => v.trim())
       setSignatureCleared(false)
-      // Saved: show the signature read-only until the user picks "다시 서명".
-      signaturePadRef.current?.lock()
+      // Saved: show what was stored (the old signature survives "다시 서명" without
+      // drawing) read-only until the user picks "다시 서명" again.
+      setSignature(effectiveSignature)
+      setSignaturePadKey((k) => k + 1)
       toast({ variant: 'success', message: t('common.saved') })
     } catch {
       toast({ variant: 'danger', message: t('settings.saveFailed') })
@@ -202,6 +206,7 @@ export default function PersonalSettings({ appUser }: { appUser: AppUser }) {
           )}
         </div>
         <SignaturePad
+          key={signaturePadKey}
           ref={signaturePadRef}
           initialData={signature}
           onChange={(dataUrl) => {

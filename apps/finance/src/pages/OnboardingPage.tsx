@@ -70,7 +70,7 @@ function OnboardingFlow({ appUser }: { appUser: AppUser }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step])
 
-  if (!step) return <Navigate to="/" replace />
+  if (!step) return <Navigate to="/my-requests" replace />
   const Step = STEP_COMPONENTS[step]
   const index = steps.indexOf(step)
 

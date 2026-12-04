@@ -9,6 +9,8 @@ interface Props {
   /** Leave 다음 out (the step has its own primary action). */
   hideNext?: boolean
   nextDisabled?: boolean
+  /** Hold 이전 and 나중에 하기, e.g. while an upload the step started is still running. */
+  busy?: boolean
   saving?: boolean
 }
 
@@ -19,19 +21,20 @@ export default function StepActions({
   onNext,
   hideNext,
   nextDisabled,
+  busy,
   saving
 }: Props) {
   const { t } = useTranslation()
   return (
     <div className="mt-6 flex items-center gap-2 border-t border-finance-border-soft pt-4">
       {onBack && (
-        <Button type="button" variant="ghost" onClick={onBack} disabled={saving}>
+        <Button type="button" variant="ghost" onClick={onBack} disabled={saving || busy}>
           {t('onboarding.previous')}
         </Button>
       )}
       <div className="ml-auto flex items-center gap-2">
         {onSkip && (
-          <Button type="button" variant="ghost" onClick={onSkip} disabled={saving}>
+          <Button type="button" variant="ghost" onClick={onSkip} disabled={saving || busy}>
             {t('onboarding.later')}
           </Button>
         )}
