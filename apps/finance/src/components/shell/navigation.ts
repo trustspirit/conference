@@ -12,6 +12,8 @@ export interface NavItem {
   label: string
   /** Count of things waiting on the viewer at that page. */
   badge?: number
+  /** System-wide pages (super_admin), set apart from the conference's own. */
+  system?: boolean
 }
 
 type NavSection = 'requests' | 'admin' | 'management'
@@ -23,6 +25,11 @@ interface NavItemDef {
   route?: GuardedRoute
   /** Guarded on the system role rather than the project role; the page itself redirects others. */
   superAdminOnly?: boolean
+  /**
+   * Same gate as SettingsPage: the effective conference role, which already makes
+   * super admins and system-admin members 'admin'.
+   */
+  conferenceAdminOnly?: boolean
 }
 
 const NAV_ITEMS: NavItemDef[] = [
@@ -41,8 +48,14 @@ const NAV_ITEMS: NavItemDef[] = [
     route: 'settlements'
   },
   { to: '/admin/dashboard', labelKey: 'nav.dashboard', section: 'admin', route: 'dashboard' },
-  { to: '/admin/receipts', labelKey: 'nav.receipts', section: 'management', route: 'receipts' },
   { to: '/admin/users', labelKey: 'nav.userManagement', section: 'management', route: 'users' },
+  {
+    to: '/settings',
+    labelKey: 'project.projectSettings',
+    section: 'management',
+    conferenceAdminOnly: true
+  },
+  { to: '/admin/receipts', labelKey: 'nav.receipts', section: 'management', route: 'receipts' },
   {
     to: '/super-admin/users',
     labelKey: 'nav.superAdminUsers',
@@ -61,7 +74,6 @@ export interface Navigation {
   requests: NavItem[]
   admin: NavItem[]
   management: NavItem[]
-  canAccessSettings: boolean
   userName: string | undefined
   /** super_admin is promoted to the 'admin' project role; the badge should still say super admin. */
   displayRole: string
@@ -95,6 +107,7 @@ export function useNavigation(): Navigation {
 
   const visible = NAV_ITEMS.filter((item) => {
     if (item.superAdminOnly) return sys === 'super_admin'
+    if (item.conferenceAdminOnly) return projectRole === 'admin'
     return !item.route || canOpenRoute(projectRole, item.route)
   })
   const section = (name: NavSection) =>
@@ -103,16 +116,14 @@ export function useNavigation(): Navigation {
       .map((item) => ({
         to: item.to,
         label: t(item.labelKey),
-        badge: item.to === signupApprovalPath && pendingSignups > 0 ? pendingSignups : undefined
+        badge: item.to === signupApprovalPath && pendingSignups > 0 ? pendingSignups : undefined,
+        system: item.superAdminOnly
       }))
 
   return {
     requests: section('requests'),
     admin: section('admin'),
     management: section('management'),
-    // Same gate as SettingsPage: the effective conference role, which already makes
-    // super admins and system-admin members 'admin'.
-    canAccessSettings: projectRole === 'admin',
     userName: appUser?.displayName || appUser?.name || appUser?.email,
     displayRole: sys === 'super_admin' ? 'super_admin' : (projectRole ?? 'user'),
     isActive: (path: string) => pathname === path

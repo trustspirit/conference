@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Button, Drawer } from 'trust-ui-react'
@@ -55,14 +56,18 @@ export default function MobileNavDrawer({
   const { t } = useTranslation()
   const staffItems = [...nav.admin, ...nav.management]
   const settingsItems: NavItem[] = [
-    ...(nav.canAccessSettings ? [{ to: '/settings', label: t('project.projectSettings') }] : []),
     { to: '/profile', label: t('project.personalSettings') },
     { to: '/guide', label: t('usageGuide.navLabel') }
   ]
 
   const renderLinks = (items: NavItem[]) =>
-    items.map((item) => (
-      <DrawerLink key={item.to} item={item} active={nav.isActive(item.to)} onNavigate={onClose} />
+    items.map((item, i) => (
+      <Fragment key={item.to}>
+        {item.system && i > 0 && !items[i - 1].system && (
+          <hr aria-hidden="true" className="mx-3 my-2 border-finance-border-soft" />
+        )}
+        <DrawerLink item={item} active={nav.isActive(item.to)} onNavigate={onClose} />
+      </Fragment>
     ))
 
   return (

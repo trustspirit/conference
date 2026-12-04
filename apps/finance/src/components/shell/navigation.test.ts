@@ -91,37 +91,57 @@ describe('useNavigation signup badge', () => {
   })
 })
 
-describe('useNavigation settings access', () => {
-  const canAccess = () => renderHook(() => useNavigation()).result.current.canAccessSettings
+describe('useNavigation conference settings in 관리', () => {
+  const managementTos = () =>
+    renderHook(() => useNavigation()).result.current.management.map((i) => i.to)
+  const hasSettings = () => managementTos().includes('/settings')
 
-  it('opens settings to the current conference admin on a member account', () => {
+  it('lists 대회 설정 under 관리 for the current conference admin on a member account', () => {
     state.systemRole = 'member'
     state.projectRole = 'admin'
-    expect(canAccess()).toBe(true)
+    expect(hasSettings()).toBe(true)
+    const item = renderHook(() => useNavigation()).result.current.management.find(
+      (i) => i.to === '/settings'
+    )
+    expect(item?.label).toBe('project.projectSettings')
   })
 
-  it('keeps settings closed to other members', () => {
+  it('keeps it from other members', () => {
     state.systemRole = 'member'
     state.projectRole = 'finance_prep'
-    expect(canAccess()).toBe(false)
+    expect(hasSettings()).toBe(false)
   })
 
-  it('opens settings to a system admin only where they act as conference admin', () => {
+  it('shows it to a system admin only where they act as conference admin', () => {
     state.systemRole = 'admin'
     state.projectRole = 'admin'
-    expect(canAccess()).toBe(true)
-  })
-
-  it('keeps settings closed to a system admin outside the conference', () => {
-    state.systemRole = 'admin'
+    expect(hasSettings()).toBe(true)
     state.projectRole = null
-    expect(canAccess()).toBe(false)
+    expect(hasSettings()).toBe(false)
   })
 
-  it('opens settings to super admins (admin in every conference)', () => {
+  it('orders 관리 as members, settings, receipts, then the super admin pages', () => {
     state.systemRole = 'super_admin'
     state.projectRole = 'admin'
-    expect(canAccess()).toBe(true)
+    const { result } = renderHook(() => useNavigation())
+    expect(result.current.management.map((i) => i.to)).toEqual([
+      '/admin/users',
+      '/settings',
+      '/admin/receipts',
+      '/super-admin/users',
+      '/super-admin/roles'
+    ])
+    expect(result.current.management.map((i) => !!i.system)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true
+    ])
+  })
+
+  it('no longer exposes a separate settings flag', () => {
+    expect('canAccessSettings' in renderHook(() => useNavigation()).result.current).toBe(false)
   })
 })
 
@@ -133,6 +153,7 @@ describe('useNavigation role names entry', () => {
 
   it('shows 역할 이름 right after the super admin users entry, for super_admin only', () => {
     state.systemRole = 'super_admin'
+    state.projectRole = 'admin'
     const { result } = renderHook(() => useNavigation())
     const tos = result.current.management.map((i) => i.to)
     expect(tos.indexOf('/super-admin/roles')).toBe(tos.indexOf('/super-admin/users') + 1)

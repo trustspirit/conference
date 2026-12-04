@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Button, IconButton, Menu } from 'trust-ui-react'
@@ -8,7 +8,7 @@ import { isProjectClosed } from '../lib/projectClosed'
 import ProjectSelector from './ProjectSelector'
 import ProjectClosedNotice from './ProjectClosedNotice'
 import DeletedProjectsBanner from './DeletedProjectsBanner'
-import { GearIcon, MenuIcon, ChevronDownIcon } from './Icons'
+import { MenuIcon, ChevronDownIcon } from './Icons'
 import CountBadge from './CountBadge'
 import FloatingChatButton from './chat/FloatingChatButton'
 import UserMenu from './shell/UserMenu'
@@ -56,17 +56,19 @@ function NavMenu({
         </Button>
       </Menu.Trigger>
       <Menu.Content>
-        {items.map((item) => (
-          <Menu.Item
-            key={item.to}
-            onClick={() => navigate(item.to)}
-            className={isActive(item.to) ? 'font-semibold text-finance-primary' : undefined}
-          >
-            <span className="flex w-full items-center justify-between gap-3">
-              {item.label}
-              <CountBadge count={item.badge} className="ml-1.5" />
-            </span>
-          </Menu.Item>
+        {items.map((item, i) => (
+          <Fragment key={item.to}>
+            {item.system && i > 0 && !items[i - 1].system && <Menu.Divider />}
+            <Menu.Item
+              onClick={() => navigate(item.to)}
+              className={isActive(item.to) ? 'font-semibold text-finance-primary' : undefined}
+            >
+              <span className="flex w-full items-center justify-between gap-3">
+                {item.label}
+                <CountBadge count={item.badge} className="ml-1.5" />
+              </span>
+            </Menu.Item>
+          </Fragment>
         ))}
       </Menu.Content>
     </Menu>
@@ -110,19 +112,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="hidden items-center gap-1 lg:flex">
-            {nav.canAccessSettings && (
-              <Link
-                to="/settings"
-                aria-label={t('nav.settings')}
-                title={t('nav.settings')}
-                aria-current={nav.isActive('/settings') ? 'page' : undefined}
-                className={`rounded-full p-2 transition-colors hover:bg-white/10 ${
-                  nav.isActive('/settings') ? 'bg-white/15 text-white' : 'text-white/75'
-                }`}
-              >
-                <GearIcon className="h-5 w-5" />
-              </Link>
-            )}
             <UserMenu userName={nav.userName} role={nav.displayRole} onLogout={logout} />
           </div>
 
