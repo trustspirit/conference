@@ -9,6 +9,9 @@ import OpsBudgetPickerItemList from './OpsBudgetPickerItemList'
 import { ALL_SESSIONS, pickerItemId } from './opsBudgetPickerModel'
 import { useOpsBudgetPickerList } from './useOpsBudgetPickerList'
 import { useOpsBudgetAddFlow } from './useOpsBudgetAddFlow'
+import { effectiveKrwForSnapshot } from './opsBudgetSelectors'
+import { krw } from './moneyFormat'
+import DecisionBar, { DecisionBarSpacer } from '../DecisionBar'
 
 interface Props {
   project: Project
@@ -34,13 +37,17 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
     [flow.categories]
   )
 
-  const handleAddSelected = () => {
-    if (list.selected.size === 0) return
-    const targets = list.rawItems.filter(
-      (it) => it.assignedCategoryId === null && list.selected.has(pickerItemId(it))
-    )
-    void flow.addSelected(targets)
-  }
+  const targets = useMemo(
+    () =>
+      list.rawItems.filter(
+        (it) => it.assignedCategoryId === null && list.selected.has(pickerItemId(it))
+      ),
+    [list.rawItems, list.selected]
+  )
+  const targetsKrw = targets.reduce(
+    (sum, it) => sum + effectiveKrwForSnapshot(it.snapshot, flow.usdToKrwRate),
+    0
+  )
 
   const sessionOptions = [
     { value: ALL_SESSIONS, label: t('dashboard.opsBudget.sessionFilterAll') },
@@ -51,25 +58,37 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
     <>
       <OpsBudgetPickerModals flow={flow} />
 
+      <DecisionBar
+        leading={
+          list.selected.size > 0 && (
+            <span aria-live="polite" className="tabular-nums">
+              {t('dashboard.opsBudget.selectedSummary', {
+                count: list.selected.size,
+                amount: krw(targetsKrw)
+              })}
+            </span>
+          )
+        }
+      >
+        <Button
+          variant="primary"
+          shape="pill"
+          onClick={() => void flow.addSelected(targets)}
+          disabled={list.selected.size === 0 || flow.busy}
+          className="whitespace-nowrap"
+        >
+          {t('dashboard.opsBudget.addSelected', { count: list.selected.size })}
+        </Button>
+      </DecisionBar>
+
       <section className="finance-panel rounded-lg p-4 sm:p-6">
-        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h3 className="text-sm font-semibold text-finance-primary">
-              {t('dashboard.opsBudget.pickerTitleGlobal')}
-            </h3>
-            <p className="mt-1 max-w-md text-xs text-finance-muted">
-              {t('dashboard.opsBudget.pickerHintGlobal')}
-            </p>
-          </div>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={handleAddSelected}
-            disabled={list.selected.size === 0 || flow.busy}
-            className="self-start whitespace-nowrap"
-          >
-            {t('dashboard.opsBudget.addSelected', { count: list.selected.size })}
-          </Button>
+        <div className="mb-3">
+          <h3 className="text-sm font-semibold text-finance-primary">
+            {t('dashboard.opsBudget.pickerTitleGlobal')}
+          </h3>
+          <p className="mt-1 max-w-md text-xs text-finance-muted">
+            {t('dashboard.opsBudget.pickerHintGlobal')}
+          </p>
         </div>
 
         <div className="mb-3 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
@@ -120,6 +139,7 @@ export default function OpsBudgetItemPicker({ project, currentUser }: Props) {
           </>
         )}
       </section>
+      <DecisionBarSpacer />
     </>
   )
 }

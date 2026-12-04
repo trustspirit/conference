@@ -493,6 +493,7 @@
       "pickerTitle": "Add items to '{{name}}'",
       "pickerHint": "Items matching budget code {{code}} are shown by default.",
       "addSelected": "Add {{count}} selected",
+      "selectedSummary": "{{count}} selected · {{amount}}",
       "searchPlaceholder": "Search payee / description / session…",
       "restrictToCode": "Restrict to code {{code}}",
       "selectCategoryFirst": "Select a category first.",
