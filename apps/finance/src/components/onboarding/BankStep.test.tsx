@@ -66,13 +66,14 @@ describe('BankStep', () => {
     expect(state.updateAppUser).not.toHaveBeenCalled()
   })
 
-  it('does not overwrite the stored bank when only the account is cleared', async () => {
+  it('stays on the step when only one of bank and account is filled', () => {
     state.appUser = { ...state.appUser, bankName: '신한은행', bankAccount: '110-123-456789' }
     const onNext = vi.fn()
     render(<BankStep onNext={onNext} onSkip={vi.fn()} />)
     fireEvent.change(accountInput(), { target: { value: '' } })
     fireEvent.click(next())
-    await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1))
+    expect(screen.getByText('onboarding.bank.incomplete')).toBeInTheDocument()
+    expect(onNext).not.toHaveBeenCalled()
     expect(state.updateAppUser).not.toHaveBeenCalled()
   })
 

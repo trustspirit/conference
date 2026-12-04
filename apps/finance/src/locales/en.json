@@ -1014,7 +1014,8 @@
     "previous": "Back",
     "later": "Skip for now",
     "bank": {
-      "why": "The account refunds and payments go to."
+      "why": "The account refunds and payments go to.",
+      "incomplete": "Enter both the bank and the account number, or leave both empty."
     },
     "bankbook": {
       "why": "The finance team uses it to confirm your account when paying.",

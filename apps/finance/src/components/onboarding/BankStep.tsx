@@ -18,9 +18,11 @@ export default function BankStep({ onNext, onBack, onSkip }: StepProps) {
   const [bankName, setBankName] = useState(storedBank)
   const [bankAccount, setBankAccount] = useState(storedAccount)
   const [saving, setSaving] = useState(false)
+  const [incomplete, setIncomplete] = useState(false)
 
   const handleBankChange = (name: string) => {
     setBankName(name)
+    setIncomplete(false)
     if (name && bankAccount) setBankAccount(formatBankAccount(bankAccount, name))
   }
 
@@ -28,8 +30,11 @@ export default function BankStep({ onNext, onBack, onSkip }: StepProps) {
     e.preventDefault()
     const name = bankName.trim()
     const account = bankAccount.trim()
-    // Only a complete pair is saved, so a half-filled step never blanks stored values.
-    if (!name || !account || (name === storedBank && account === storedAccount)) {
+    if (!name !== !account) {
+      setIncomplete(true)
+      return
+    }
+    if (!name || (name === storedBank && account === storedAccount)) {
       onNext()
       return
     }
@@ -56,8 +61,13 @@ export default function BankStep({ onNext, onBack, onSkip }: StepProps) {
           inputMode="numeric"
           autoComplete="off"
           value={bankAccount}
-          onChange={(e) => setBankAccount(formatBankAccount(e.target.value, bankName))}
+          onChange={(e) => {
+            setBankAccount(formatBankAccount(e.target.value, bankName))
+            setIncomplete(false)
+          }}
           placeholder={t('field.bankAccount')}
+          error={incomplete}
+          errorMessage={incomplete ? t('onboarding.bank.incomplete') : undefined}
           fullWidth
         />
       </div>
