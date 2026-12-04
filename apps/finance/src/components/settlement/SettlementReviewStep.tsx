@@ -49,7 +49,7 @@ export default function SettlementReviewStep({
 
   return (
     <>
-      <div className="sm:hidden mb-4 max-w-3xl mx-auto">
+      <div className="lg:hidden mb-4 max-w-3xl mx-auto">
         <ReviewChecklist
           items={SETTLEMENT_CHECKLIST}
           stage="settlement"
@@ -204,7 +204,7 @@ export default function SettlementReviewStep({
           <DecisionBarSpacer />
         </div>
 
-        <div className="hidden sm:block shrink-0">
+        <div className="hidden lg:block shrink-0">
           <ReviewChecklist
             items={SETTLEMENT_CHECKLIST}
             stage="settlement"

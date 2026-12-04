@@ -48,12 +48,12 @@ export default function ReviewChecklist({ items, stage, excludeKeys }: Props) {
 
   return (
     <>
-      <div className={`sticky top-20 hidden w-56 rounded-lg border p-4 sm:block ${tone.box}`}>
+      <div className={`sticky top-20 hidden w-56 rounded-lg border p-4 lg:block ${tone.box}`}>
         <h4 className={`mb-3 text-xs font-semibold ${tone.title}`}>{t('checklist.title')}</h4>
         <ChecklistItems items={visibleItems} className="space-y-2 pl-4" />
       </div>
 
-      <div className={`rounded-lg border sm:hidden ${tone.box}`}>
+      <div className={`rounded-lg border lg:hidden ${tone.box}`}>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
