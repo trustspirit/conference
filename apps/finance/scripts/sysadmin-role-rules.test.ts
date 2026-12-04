@@ -205,4 +205,30 @@ describe('system admin acts as conference admin where assigned', () => {
       })
     )
   })
+  it('a system-admin member CAN review a pending request, but not their own', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      for (const [id, uid] of [
+        ['p-other', 'plain'],
+        ['p-own', 'sysMember']
+      ]) {
+        await setDoc(doc(db, `requests/${id}`), {
+          projectId: 'p1',
+          status: 'pending',
+          committee: 'preparation',
+          totalAmount: 50000,
+          requestedBy: { uid }
+        })
+      }
+    })
+    const review = (uid: string, id: string) =>
+      updateDoc(doc(fs(uid), `requests/${id}`), {
+        status: 'reviewed',
+        reviewedBy: { uid },
+        reviewedAt: new Date()
+      })
+    await assertSucceeds(review('sysMember', 'p-other'))
+    await assertFails(review('sysMember', 'p-own'))
+    await assertFails(review('sysOutsider', 'p-own'))
+  })
 })

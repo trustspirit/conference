@@ -20,7 +20,8 @@ async function resolveUserRole(uid: string, projectId: unknown): Promise<string>
   let memberRoles: Record<string, unknown> | null = null
   if (typeof projectId === 'string' && projectId.length > 0 && !projectId.includes('/')) {
     const projDoc = await db.doc(`projects/${projectId}`).get()
-    memberRoles = (projDoc.data()?.memberRoles ?? null) as Record<string, unknown> | null
+    // A selected conference is project context even without members: {} not null.
+    memberRoles = (projDoc.data()?.memberRoles ?? {}) as Record<string, unknown>
   }
   return resolveChatRole(systemRole, memberRoles, uid)
 }

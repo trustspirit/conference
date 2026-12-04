@@ -70,9 +70,14 @@ describe('resolveChatRole', () => {
     expect(resolveChatRole('admin', { u1: 'executive' }, 'u1')).toBe('admin')
   })
 
-  it('keeps a system admin outside any project on the admin prompt', () => {
+  it('gives a system admin no admin prompt in a conference they are not in', () => {
+    expect(resolveChatRole('admin', { u2: 'user' }, 'u1')).toBe('user')
+    expect(resolveChatRole('admin', {}, 'u1')).toBe('user')
+  })
+
+  it('keeps a system admin on the admin prompt when no conference is selected', () => {
     expect(resolveChatRole('admin', null, 'u1')).toBe('admin')
-    expect(resolveChatRole('admin', { u2: 'user' }, 'u1')).toBe('admin')
+    expect(resolveChatRole('admin', undefined, 'u1')).toBe('admin')
   })
 })
 
