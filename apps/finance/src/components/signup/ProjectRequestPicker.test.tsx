@@ -99,6 +99,18 @@ describe('ProjectRequestPicker', () => {
     )
   })
 
+  it('tells the caller once a request is sent, not when it fails', () => {
+    const onRequested = vi.fn()
+    render(<ProjectRequestPicker onRequested={onRequested} />)
+    fireEvent.click(screen.getByLabelText('가나 프로젝트'))
+    fireEvent.click(screen.getByRole('button', { name: 'awaiting.send' }))
+    const opts = state.mutate.mock.calls[0][1]
+    opts.onError(new Error('x'))
+    expect(onRequested).not.toHaveBeenCalled()
+    opts.onSuccess()
+    expect(onRequested).toHaveBeenCalledTimes(1)
+  })
+
   it('shows the sent request with a change button that reopens the list', () => {
     state.requestedProjectId = 'a'
     render(<ProjectRequestPicker />)

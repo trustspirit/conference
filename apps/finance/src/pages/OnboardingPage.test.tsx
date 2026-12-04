@@ -72,6 +72,7 @@ vi.mock('../components/onboarding/BasicsStep', () => fakeStep('basics'))
 vi.mock('../components/onboarding/BankStep', () => fakeStep('bank'))
 vi.mock('../components/onboarding/BankBookStep', () => fakeStep('bankbook'))
 vi.mock('../components/onboarding/SignatureStep', () => fakeStep('signature'))
+vi.mock('../components/onboarding/ProjectStep', () => fakeStep('project'))
 
 const pendingUser = {
   uid: 'u1',
@@ -194,13 +195,65 @@ describe('OnboardingPage', () => {
     expect(screen.getByText('my-requests')).toBeInTheDocument()
   })
 
-  it('sends a pending user who finishes the signature step to the waiting screen', () => {
+  it('takes a pending user from the signature step to the project step', () => {
     renderPage()
     click('basics-next')
     click('bank-skip')
     click('bankbook-skip')
     click('signature-skip')
-    expect(screen.getByText('awaiting')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: '가입할 프로젝트' })).toBeInTheDocument()
+    expect(screen.getByText('5 / 5')).toBeInTheDocument()
+    click('project-back')
+    expect(screen.getByText('4 / 5')).toBeInTheDocument()
+  })
+
+  it('takes a pending user with nothing optional missing from basics to the project step', () => {
+    state.appUser = { ...pendingUser, ...paymentInfo }
+    renderPage()
+    click('basics-next')
+    expect(screen.getByText('5 / 5')).toBeInTheDocument()
+    expect(markerWrites()).toHaveLength(1)
+  })
+
+  it('keeps the step count and destination when an admin assigns the user mid-guide', () => {
+    const { rerender } = renderPage()
+    click('basics-next')
+    state.appUser = { ...pendingUser, assignedProjectCount: 1 }
+    rerender(
+      <MemoryRouter initialEntries={['/welcome']}>
+        <Routes>
+          <Route path="/welcome" element={<OnboardingPage />} />
+          <Route path="/awaiting-assignment" element={<div>awaiting</div>} />
+          <Route path="/my-requests" element={<div>my-requests</div>} />
+        </Routes>
+      </MemoryRouter>
+    )
+    expect(screen.getByText('2 / 5')).toBeInTheDocument()
+    click('bank-skip')
+    click('bankbook-skip')
+    click('signature-skip')
+    expect(screen.getByText('5 / 5')).toBeInTheDocument()
+  })
+
+  it('sends a user assigned mid-guide to their requests when the guide was not pending', () => {
+    state.appUser = { ...pendingUser, assignedProjectCount: 1 }
+    const { rerender } = renderPage()
+    click('basics-next')
+    state.appUser = { ...pendingUser, assignedProjectCount: 0 }
+    rerender(
+      <MemoryRouter initialEntries={['/welcome']}>
+        <Routes>
+          <Route path="/welcome" element={<OnboardingPage />} />
+          <Route path="/awaiting-assignment" element={<div>awaiting</div>} />
+          <Route path="/my-requests" element={<div>my-requests</div>} />
+        </Routes>
+      </MemoryRouter>
+    )
+    expect(screen.getByText('2 / 4')).toBeInTheDocument()
+    click('bank-skip')
+    click('bankbook-skip')
+    click('signature-skip')
+    expect(screen.getByText('my-requests')).toBeInTheDocument()
   })
 
   it('opens an existing user at the first missing step and marks the guide shown', () => {

@@ -6,8 +6,13 @@ import { usePublicProjects, useRequestProject } from '../../hooks/queries/useSig
 import { useGlobalSettings } from '../../hooks/queries/useSettings'
 import { orderSignupProjects } from '../../lib/signupProjects'
 
+interface Props {
+  /** Called after a request is sent successfully. */
+  onRequested?: () => void
+}
+
 /** Lets a pending account choose the one project it asks to join. */
-export default function ProjectRequestPicker() {
+export default function ProjectRequestPicker({ onRequested }: Props = {}) {
   const { t } = useTranslation()
   const { toast } = useToast()
   const { appUser } = useAuth()
@@ -89,6 +94,7 @@ export default function ProjectRequestPicker() {
           toast({ variant: 'success', message: t('awaiting.requested', { name: target.name }) })
           setEditing(false)
           setPicked(null)
+          onRequested?.()
         },
         onError: () => {
           toast({ variant: 'danger', message: t('awaiting.requestFailed') })

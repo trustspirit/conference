@@ -4,13 +4,23 @@ import { Button } from 'trust-ui-react'
 interface Props {
   onBack?: () => void
   onSkip?: () => void
-  /** 다음 submits the step's form. */
+  /** 다음 submits the step's form unless this is given (a step without a form). */
+  onNext?: () => void
+  /** Leave 다음 out (the step has its own primary action). */
+  hideNext?: boolean
   nextDisabled?: boolean
   saving?: boolean
 }
 
 /** 이전 / 나중에 하기 / 다음 row shared by the optional guide steps. */
-export default function StepActions({ onBack, onSkip, nextDisabled, saving }: Props) {
+export default function StepActions({
+  onBack,
+  onSkip,
+  onNext,
+  hideNext,
+  nextDisabled,
+  saving
+}: Props) {
   const { t } = useTranslation()
   return (
     <div className="mt-6 flex items-center gap-2 border-t border-finance-border-soft pt-4">
@@ -25,15 +35,18 @@ export default function StepActions({ onBack, onSkip, nextDisabled, saving }: Pr
             {t('onboarding.later')}
           </Button>
         )}
-        <Button
-          type="submit"
-          variant="primary"
-          shape="pill"
-          loading={saving}
-          disabled={nextDisabled}
-        >
-          {t('common.next')}
-        </Button>
+        {!hideNext && (
+          <Button
+            type={onNext ? 'button' : 'submit'}
+            onClick={onNext}
+            variant="primary"
+            shape="pill"
+            loading={saving}
+            disabled={nextDisabled}
+          >
+            {t('common.next')}
+          </Button>
+        )}
       </div>
     </div>
   )

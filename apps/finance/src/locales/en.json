@@ -884,8 +884,8 @@
     "title": "Waiting for approval",
     "description": "Request to join a project. Once its admin approves, this screen updates on its own.",
     "status": "Your account is ready. You can start as soon as a project admin approves your membership.",
-    "profileHint": "While you wait, fill in your name, phone and bank details to speed up your first request.",
-    "profileAction": "Fill in my settings",
+    "missingInfo": "Not added yet: {{items}}",
+    "missingInfoAction": "Add in Personal Settings",
     "pickTitle": "Choose a project to join",
     "defaultBadge": "Default",
     "send": "Send join request",
@@ -987,6 +987,9 @@
     },
     "signature": {
       "why": "It appears on your requests and approvals."
+    },
+    "project": {
+      "why": "Pick a project and its admin gets your request to join."
     }
   },
   "signature": {

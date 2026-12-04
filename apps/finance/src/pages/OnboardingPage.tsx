@@ -11,6 +11,7 @@ import BasicsStep from '../components/onboarding/BasicsStep'
 import BankStep from '../components/onboarding/BankStep'
 import BankBookStep from '../components/onboarding/BankBookStep'
 import SignatureStep from '../components/onboarding/SignatureStep'
+import ProjectStep from '../components/onboarding/ProjectStep'
 import type { StepProps } from '../components/onboarding/types'
 import {
   OnboardingStep,
@@ -21,12 +22,13 @@ import {
 } from '../lib/onboarding'
 import type { AppUser } from '../types'
 
-/** Steps the guide can show. A step without a component ends the guide when reached. */
-const STEP_COMPONENTS: Partial<Record<OnboardingStep, ComponentType<StepProps>>> = {
+/** Steps the guide can show. The project step leaves the guide itself. */
+const STEP_COMPONENTS: Record<OnboardingStep, ComponentType<StepProps>> = {
   basics: BasicsStep,
   bank: BankStep,
   bankbook: BankBookStep,
-  signature: SignatureStep
+  signature: SignatureStep,
+  project: ProjectStep
 }
 
 export default function OnboardingPage() {
@@ -41,9 +43,11 @@ function OnboardingFlow({ appUser }: { appUser: AppUser }) {
   const { t } = useTranslation()
   const { logout } = useAuth()
   const navigate = useNavigate()
-  // Fixed on mount: saving a step updates the user doc, and the guide must not
-  // re-decide where it is (or close) because of that.
+  // Fixed on mount: saving a step updates the user doc, and an admin may assign the
+  // user mid-guide; neither may change where the guide is, its length or its end.
   const [start] = useState<OnboardingStep | null>(() => onboardingStart(appUser))
+  const [steps] = useState(() => onboardingSteps(appUser))
+  const [pending] = useState(() => isPending(appUser))
   const [step, setStep] = useState<OnboardingStep | null>(start)
   const markedRef = useRef(!!appUser.onboardingCompletedAt)
 
@@ -68,15 +72,12 @@ function OnboardingFlow({ appUser }: { appUser: AppUser }) {
 
   if (!step) return <Navigate to="/" replace />
   const Step = STEP_COMPONENTS[step]
-  if (!Step) return <Navigate to="/" replace />
-
-  const steps = onboardingSteps(appUser)
   const index = steps.indexOf(step)
 
   const finish = () =>
-    navigate(isPending(appUser) ? '/awaiting-assignment' : '/my-requests', { replace: true })
+    navigate(pending ? '/awaiting-assignment' : '/my-requests', { replace: true })
   const goTo = (next: OnboardingStep | undefined) => {
-    if (next && STEP_COMPONENTS[next]) setStep(next)
+    if (next) setStep(next)
     else finish()
   }
   const goNext = () => {
@@ -91,7 +92,7 @@ function OnboardingFlow({ appUser }: { appUser: AppUser }) {
   // No going back past where this visit started (an existing user who opened on
   // the signature step has no basics step to return to).
   const previous = index > steps.indexOf(start as OnboardingStep) ? steps[index - 1] : undefined
-  const goBack = previous && STEP_COMPONENTS[previous] ? () => setStep(previous) : undefined
+  const goBack = previous ? () => setStep(previous) : undefined
 
   return (
     <BrandShell
