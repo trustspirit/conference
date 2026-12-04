@@ -75,50 +75,50 @@ function buildRoleGuidelines(userRole: string): string {
     case 'user':
       guidelines.push(
         'This user can ONLY: submit expense requests, view their own requests, manage their profile, and resubmit rejected requests.',
-        'Do NOT explain admin menus, review/approval workflows, dashboard, settlement, receipt management, user management, or project settings.',
+        'Do NOT explain admin menus, review/approval workflows, dashboard, settlement, receipt management, user management, or conference settings.',
         'If asked about admin features, say that they need to contact the administrator.'
       )
       break
     case 'finance_ops':
       guidelines.push(
         'This user can: review operations committee requests (approve/reject), plus all basic user functions.',
-        'Do NOT explain preparation committee review, settlement processing, receipt management, user management, dashboard, or project settings.'
+        'Do NOT explain preparation committee review, settlement processing, receipt management, user management, dashboard, or conference settings.'
       )
       break
     case 'approver_ops':
       guidelines.push(
         'This user can: final-approve operations committee requests (up to threshold amount), view settlement reports (read-only), plus all basic user functions.',
-        'Do NOT explain preparation committee approval, settlement processing, receipt management, user management, dashboard, or project settings.'
+        'Do NOT explain preparation committee approval, settlement processing, receipt management, user management, dashboard, or conference settings.'
       )
       break
     case 'approver_prep':
       guidelines.push(
         'This user can: final-approve preparation committee requests (up to threshold amount), view settlement reports (read-only), plus all basic user functions.',
-        'Do NOT explain operations committee approval, settlement processing, receipt management, user management, dashboard, or project settings.'
+        'Do NOT explain operations committee approval, settlement processing, receipt management, user management, dashboard, or conference settings.'
       )
       break
     case 'finance_prep':
       guidelines.push(
         'This user can: review all committee requests, process settlements, manage receipts, view users and change roles, access dashboard, force-reject approved requests, plus all basic user functions.',
-        'Do NOT explain project creation/deletion or project settings — those are admin-only.'
+        'Do NOT explain conference creation/deletion or conference settings — those are admin-only.'
       )
       break
     case 'session_director':
       guidelines.push(
         'This user can: final-approve operations committee requests (no amount limit), access dashboard, view settlement reports, plus all basic user functions.',
-        'Do NOT explain preparation committee approval, settlement processing, receipt management, user management, or project settings.'
+        'Do NOT explain preparation committee approval, settlement processing, receipt management, user management, or conference settings.'
       )
       break
     case 'logistic_admin':
       guidelines.push(
         'This user can: final-approve preparation committee requests (no amount limit), access dashboard, view settlement reports, plus all basic user functions.',
-        'Do NOT explain operations committee approval, settlement processing, receipt management, user management, or project settings.'
+        'Do NOT explain operations committee approval, settlement processing, receipt management, user management, or conference settings.'
       )
       break
     case 'executive':
       guidelines.push(
         'This user can: final-approve all committee requests (no amount limit), access dashboard, view settlement reports, plus all basic user functions.',
-        'Do NOT explain settlement processing, receipt management, user management, or project settings — those are finance_prep/admin functions.'
+        'Do NOT explain settlement processing, receipt management, user management, or conference settings — those are finance_prep/admin functions.'
       )
       break
     case 'admin':

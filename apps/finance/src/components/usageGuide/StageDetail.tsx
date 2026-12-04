@@ -30,7 +30,8 @@ export default function StageDetail({ role, stage, threshold, linksEnabled, onAs
   const link = linksEnabled ? stageLink(role, stage) : undefined
   const steps = t(`usageGuide.stages.${stage}.steps`, {
     amount,
-    highApprovers: roleList(t, highAmountApprovers(threshold))
+    highApprovers: roleList(t, highAmountApprovers(threshold)),
+    ...sharedNames(t)
   }).split('\n')
   const notes = roleNotes(role, stage)
   const scope = stage === 'review' || stage === 'approve' ? stageScope(role, stage, threshold) : []

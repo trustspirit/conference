@@ -201,7 +201,7 @@ describe('OnboardingPage', () => {
     click('bank-skip')
     click('bankbook-skip')
     click('signature-skip')
-    expect(screen.getByRole('heading', { level: 1, name: '가입할 프로젝트' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: '가입할 대회' })).toBeInTheDocument()
     expect(screen.getByText('5 / 5')).toBeInTheDocument()
     click('project-back')
     expect(screen.getByText('4 / 5')).toBeInTheDocument()

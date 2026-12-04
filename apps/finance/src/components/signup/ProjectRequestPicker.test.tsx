@@ -46,7 +46,7 @@ vi.mock('trust-ui-react', async (importOriginal) => ({
 const p = (id: string, name: string) => ({ id, name, isActive: true, visibility: 'public' })
 
 beforeEach(() => {
-  state.projects = [p('b', '나중 프로젝트'), p('def', '기본 프로젝트'), p('a', '가나 프로젝트')]
+  state.projects = [p('b', '나중 대회'), p('def', '기본 대회'), p('a', '가나 대회')]
   state.isLoading = false
   state.isError = false
   state.defaultProjectId = 'def'
@@ -78,7 +78,7 @@ describe('ProjectRequestPicker', () => {
 
   it('sends the selected project id', () => {
     render(<ProjectRequestPicker />)
-    fireEvent.click(screen.getByLabelText('가나 프로젝트'))
+    fireEvent.click(screen.getByLabelText('가나 대회'))
     fireEvent.click(screen.getByRole('button', { name: 'awaiting.send' }))
     expect(state.mutate).toHaveBeenCalledTimes(1)
     expect(state.mutate.mock.calls[0][0]).toEqual({ uid: 'u1', projectId: 'a' })
@@ -86,12 +86,12 @@ describe('ProjectRequestPicker', () => {
 
   it('toasts on success and a danger toast on failure', () => {
     render(<ProjectRequestPicker />)
-    fireEvent.click(screen.getByLabelText('가나 프로젝트'))
+    fireEvent.click(screen.getByLabelText('가나 대회'))
     fireEvent.click(screen.getByRole('button', { name: 'awaiting.send' }))
     const opts = state.mutate.mock.calls[0][1]
     opts.onSuccess()
     expect(state.toast).toHaveBeenLastCalledWith(
-      expect.objectContaining({ message: 'awaiting.requested:가나 프로젝트' })
+      expect.objectContaining({ message: 'awaiting.requested:가나 대회' })
     )
     opts.onError(new Error('x'))
     expect(state.toast).toHaveBeenLastCalledWith(
@@ -102,7 +102,7 @@ describe('ProjectRequestPicker', () => {
   it('tells the caller once a request is sent, not when it fails', () => {
     const onRequested = vi.fn()
     render(<ProjectRequestPicker onRequested={onRequested} />)
-    fireEvent.click(screen.getByLabelText('가나 프로젝트'))
+    fireEvent.click(screen.getByLabelText('가나 대회'))
     fireEvent.click(screen.getByRole('button', { name: 'awaiting.send' }))
     const opts = state.mutate.mock.calls[0][1]
     opts.onError(new Error('x'))
@@ -114,11 +114,11 @@ describe('ProjectRequestPicker', () => {
   it('shows the sent request with a change button that reopens the list', () => {
     state.requestedProjectId = 'a'
     render(<ProjectRequestPicker />)
-    expect(screen.getByText('awaiting.requestSent:가나 프로젝트')).toBeInTheDocument()
+    expect(screen.getByText('awaiting.requestSent:가나 대회')).toBeInTheDocument()
     expect(screen.queryAllByRole('radio')).toHaveLength(0)
     fireEvent.click(screen.getByRole('button', { name: 'awaiting.change' }))
     expect(screen.getAllByRole('radio')).toHaveLength(3)
-    expect(screen.getByLabelText('가나 프로젝트')).toBeChecked()
+    expect(screen.getByLabelText('가나 대회')).toBeChecked()
   })
 
   it('asks to pick again when the requested project is no longer listed', () => {

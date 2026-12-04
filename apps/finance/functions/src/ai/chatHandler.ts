@@ -29,7 +29,7 @@ async function resolveUserRole(uid: string, projectId: unknown): Promise<string>
 async function assertAssignedToAProject(uid: string): Promise<void> {
   const data = (await admin.firestore().doc(`users/${uid}`).get()).data()
   if (data?.systemRole === 'super_admin' || (data?.assignedProjectCount ?? 0) > 0) return
-  throw new HttpsError('permission-denied', 'Chat is available after project assignment')
+  throw new HttpsError('permission-denied', 'Chat is available after conference assignment')
 }
 
 async function consumeRateLimit(uid: string): Promise<void> {

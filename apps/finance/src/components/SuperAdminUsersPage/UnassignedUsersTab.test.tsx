@@ -20,10 +20,10 @@ vi.mock('../../hooks/queries/useUsers', () => ({
 vi.mock('../../contexts/ProjectContext', () => ({
   useProject: () => ({
     projects: [
-      { id: 'cur', name: '현재 프로젝트', memberRoles: {} },
+      { id: 'cur', name: '현재 대회', memberRoles: {} },
       { id: 'p2', name: '두번째', memberRoles: {} }
     ],
-    currentProject: { id: 'cur', name: '현재 프로젝트', memberRoles: {} }
+    currentProject: { id: 'cur', name: '현재 대회', memberRoles: {} }
   })
 }))
 vi.mock('../../hooks/queries/useProjects', () => ({

@@ -10,7 +10,7 @@
     "settlements": "Settle",
     "receipts": "Receipts",
     "dashboard": "Dashboard",
-    "userManagement": "Project members",
+    "userManagement": "Conference members",
     "settings": "Settings",
     "logout": "Logout",
     "management": "Management",
@@ -25,7 +25,7 @@
     "loginFailed": "Login failed",
     "signingIn": "Signing in...",
     "loading": "Loading...",
-    "loginNote": "First-time users choose a project to join and can start once its admin approves."
+    "loginNote": "First-time users choose a conference to join and can start once its admin approves."
   },
   "common": {
     "loading": "Loading...",
@@ -197,7 +197,7 @@
     "errorSPLIT_VENDOR_NOT_ALLOWED": "Vendor requests cannot be split.",
     "errorSPLIT_FORBIDDEN": "You do not have permission to split this request.",
     "errorSPLIT_OPS_BUDGET_INCLUDED": "This request is included in the operations budget. Remove the inclusion before splitting.",
-    "errorSPLIT_PROJECT_CLOSED": "Requests in a closed project cannot be split.",
+    "errorSPLIT_PROJECT_CLOSED": "Requests in a closed conference cannot be split.",
     "errorUnknown": "The split failed. Please try again."
   },
   "filter": {
@@ -546,7 +546,7 @@
       "overflowDeficit": "Overflow",
       "usdRateLabel": "Approved budget exchange rate (USD → KRW)",
       "usdRateNotSet": "Not set (USD excluded from budget)",
-      "usdRateHint": "When this rate is set, USD items are converted to KRW and included in both category budgets and the project-wide dashboard totals.",
+      "usdRateHint": "When this rate is set, USD items are converted to KRW and included in both category budgets and the conference-wide dashboard totals.",
       "usdConvertedHint": "≈ ₩{{amount}} (approved rate applied)"
     },
     "budgetView": {
@@ -555,7 +555,7 @@
     }
   },
   "users": {
-    "title": "Project members",
+    "title": "Conference members",
     "noUsers": "No registered users.",
     "roleChanged": "Role has been changed",
     "selfChangeError": "You cannot change your own role.",
@@ -565,7 +565,7 @@
     "deleteUser": "Delete",
     "deleteConfirm": "Are you sure you want to delete this user?",
     "deletingUser": "Deleting user...",
-    "removeFromProjectConfirm": "Remove this member from the project?",
+    "removeFromProjectConfirm": "Remove this member from the conference?",
     "removeFromProjectFailed": "Failed to remove the member.",
     "removingMember": "Removing member..."
   },
@@ -609,34 +609,34 @@
     "nextRequest": "Next request"
   },
   "project": {
-    "title": "Project Management",
-    "name": "Project Name",
+    "title": "Conference Management",
+    "name": "Conference Name",
     "description": "Description",
-    "create": "Create Project",
-    "select": "Select Project",
+    "create": "Create Conference",
+    "select": "Select Conference",
     "directorThreshold": "High-Amount Approval Threshold",
     "directorThresholdHint": "Requests above this amount require director, executive, or admin approval.",
     "general": "General",
     "members": "Members",
     "setDefault": "Set as Default",
-    "isDefault": "Default Project",
+    "isDefault": "Default Conference",
     "memberCount": "{{count}} members",
     "personalSettings": "Personal Settings",
-    "projectSettings": "Project Settings",
-    "deleteConfirm": "Delete \"{{name}}\"? The budget report is kept right away and the project can be restored within 10 days. After 10 days all data — requests, receipts — is permanently deleted, along with the accounts and bank book copies of members (except admins) who belong to no other project.",
+    "projectSettings": "Conference Settings",
+    "deleteConfirm": "Delete \"{{name}}\"? The budget report is kept right away and the conference can be restored within 10 days. After 10 days all data — requests, receipts — is permanently deleted, along with the accounts and bank book copies of members (except admins) who belong to no other conference.",
     "recentlyDeleted": "Recently Deleted",
     "restore": "Restore",
-    "closeProject": "Close project",
-    "reopenProject": "Reopen project",
-    "closeConfirm": "Close \"{{name}}\"? A closed project stops all requests, reviews, approvals and settlements, and no more notifications are sent. You can reopen it at any time.",
+    "closeProject": "Close conference",
+    "reopenProject": "Reopen conference",
+    "closeConfirm": "Close \"{{name}}\"? A closed conference stops all requests, reviews, approvals and settlements, and no more notifications are sent. You can reopen it at any time.",
     "reopenConfirm": "Reopen \"{{name}}\"?",
     "closedBadge": "Closed",
-    "closedTitle": "This project is closed",
+    "closedTitle": "This conference is closed",
     "closedDescription": "Read-only. Requests, reviews, approvals and settlements are stopped and no notifications are sent. Reopen it from Settings.",
-    "closeFailed": "Failed to close the project.",
-    "reopenFailed": "Failed to reopen the project.",
-    "restoreFailed": "Failed to restore project.",
-    "createFailed": "Failed to create project.",
+    "closeFailed": "Failed to close the conference.",
+    "reopenFailed": "Failed to reopen the conference.",
+    "restoreFailed": "Failed to restore conference.",
+    "createFailed": "Failed to create conference.",
     "autoDeleteDays": "Auto-delete in {{days}} days",
     "autoDeletePending": "Auto-delete pending",
     "perKmRate": "Per-km Rate (Personal Car)",
@@ -648,24 +648,24 @@
     "receiptSizeNormal": "Normal",
     "receiptSizeLarge": "Large (one per page)",
     "deleted": "\"{{name}}\" was deleted. Its budget report is available under 'Past Event Reports', and you can restore it within 10 days.",
-    "deleteFailed": "Failed to delete the project.",
-    "deletedBannerTitle": "Projects pending deletion",
+    "deleteFailed": "Failed to delete the conference.",
+    "deletedBannerTitle": "Conferences pending deletion",
     "deletedBannerHint": "After 10 days, requests, receipts and other detail data are permanently deleted. The budget report (summary) is already preserved under 'Past Event Reports'.",
     "visibilityTitle": "Visibility",
     "visibilityPublic": "Public",
     "visibilityHidden": "Hidden",
-    "visibilityHint": "When public, people who sign up can pick this project and request to join. New projects start hidden.",
+    "visibilityHint": "When public, people who sign up can pick this conference and request to join. New conferences start hidden.",
     "visibilityChanged": "Visibility updated.",
-    "lifecycleTitle": "Project status",
+    "lifecycleTitle": "Conference status",
     "closeHint": "Closing stops new requests. Existing requests and settlements can still be processed.",
-    "reopenHint": "This project is closed. Reopen it to accept new requests.",
+    "reopenHint": "This conference is closed. Reopen it to accept new requests.",
     "deleteHint": "Deleting keeps only the budget report; all data is purged after 10 days.",
-    "defaultSet": "{{name}} is now the default project.",
-    "deleteProject": "Delete project",
-    "deleteTitle": "Delete this project?",
-    "nameRequired": "Enter a project name.",
+    "defaultSet": "{{name}} is now the default conference.",
+    "deleteProject": "Delete conference",
+    "deleteTitle": "Delete this conference?",
+    "nameRequired": "Enter a conference name.",
     "percentRange": "Enter a value between 0 and 100.",
-    "switchTitle": "Switch project",
+    "switchTitle": "Switch conference",
     "valueRequired": "Enter a value.",
     "namePlaceholder": "e.g. 2027 Seoul Youth Conference",
     "descriptionPlaceholder": "e.g. Expense requests and settlements for the Aug 2027 Seoul Youth Conference",
@@ -679,23 +679,23 @@
     "warningThresholdHint": "A warning will be shown when budget usage exceeds this percentage."
   },
   "setupGuide": {
-    "title": "Project setup guide",
-    "intro": "These are the settings worth deciding when you start a project, in a suggested order. For each one, you can see who decides it and where to change it. This page is read-only and does not change any setting.",
+    "title": "Conference setup guide",
+    "intro": "These are the settings worth deciding when you start a conference, in a suggested order. For each one, you can see who decides it and where to change it. This page is read-only and does not change any setting.",
     "openGuide": "Setup guide",
     "goToSetting": "Go to setting",
     "askAi": "Ask AI",
     "owner": "Decided by",
     "items": {
       "basics": {
-        "title": "Project name and description",
-        "owner": "Project admin",
-        "body": "The project name and description shown on requests and settlements. Choose a name members will recognize.",
-        "ask": "Where and how do I enter the project name and description?"
+        "title": "Conference name and description",
+        "owner": "Conference admin",
+        "body": "The conference name and description shown on requests and settlements. Choose a name members will recognize.",
+        "ask": "Where and how do I enter the conference name and description?"
       },
       "documentNo": {
         "title": "Document No.",
         "owner": "Management HQ finance team",
-        "body": "The document number printed in the Finance Verification block of the settlement PDF. The format looks like KOR01-6762808-5xxx-YSA2026KOR. The number comes from the Management HQ finance team, so ask them for it when you start the project.",
+        "body": "The document number printed in the Finance Verification block of the settlement PDF. The format looks like KOR01-6762808-5xxx-YSA2026KOR. The number comes from the Management HQ finance team, so ask them for it when you start the conference.",
         "ask": "Where do I get the Document No. and what format do I enter?"
       },
       "budget": {
@@ -718,8 +718,8 @@
       },
       "warning": {
         "title": "Budget warning threshold",
-        "owner": "Project admin",
-        "body": "A warning is shown when budget usage reaches this percentage. The default is 85%. The project admin sets it to suit how the project is run.",
+        "owner": "Conference admin",
+        "body": "A warning is shown when budget usage reaches this percentage. The default is 85%. The conference admin sets it to suit how the conference is run.",
         "ask": "What is the budget warning threshold and where do I change it?"
       },
       "perKm": {
@@ -730,26 +730,26 @@
       },
       "cardTitle": {
         "title": "Corporate card report title",
-        "owner": "Project admin (match the card issuer)",
+        "owner": "Conference admin (match the card issuer)",
         "body": "The title shown at the top of the corporate card report. The default is \"신한카드 보고서\". Change it to match the card issuer you use, in the 'Corporate Card Report Title' field in Settings.",
         "ask": "Where do I change the corporate card report title?"
       },
       "opsBudget": {
         "title": "Operations committee budget categories",
         "owner": "Operations finance officer / operations chair",
-        "body": "The operations committee budget is managed by creating categories in the Operations budget tab. The operations finance officer or operations chair should prepare the categories and amounts when the project starts.",
+        "body": "The operations committee budget is managed by creating categories in the Operations budget tab. The operations finance officer or operations chair should prepare the categories and amounts when the conference starts.",
         "ask": "Who sets up the operations committee budget categories, and where?"
       },
       "members": {
         "title": "Members and roles",
-        "owner": "Project admin",
+        "owner": "Conference admin",
         "body": "Add the finance officers who review and the approvers, chairs and event chair who approve, and assign their roles. Members sign up on their own; an admin picks their account under Add members and assigns the role. Make sure no review or approval role is left unfilled.",
         "ask": "How do I add members and assign roles?"
       },
       "visibility": {
         "title": "Visibility",
-        "owner": "Project admin",
-        "body": "New projects start as hidden. To let people choose this project and request to join when they sign up, switch it to public under Settings → Visibility. This project's admins approve requests under Members → Join requests.",
+        "owner": "Conference admin",
+        "body": "New conferences start as hidden. To let people choose this conference and request to join when they sign up, switch it to public under Settings → Visibility. This conference's admins approve requests under Members → Join requests.",
         "ask": "Where do I change visibility, and how do I approve join requests?"
       }
     }
@@ -882,27 +882,27 @@
   },
   "awaiting": {
     "title": "Waiting for approval",
-    "description": "Request to join a project. Once its admin approves, this screen updates on its own.",
-    "status": "Your account is ready. You can start as soon as a project admin approves your membership.",
+    "description": "Request to join a conference. Once its admin approves, this screen updates on its own.",
+    "status": "Your account is ready. You can start as soon as a conference admin approves your membership.",
     "missingInfo": "Not added yet: {{items}}",
     "missingInfoAction": "Add in Personal Settings",
-    "pickTitle": "Choose a project to join",
+    "pickTitle": "Choose a conference to join",
     "defaultBadge": "Default",
     "send": "Send join request",
     "requestSent": "Requested: {{name}}",
     "change": "Change",
-    "requestUnavailable": "The project you requested can no longer be chosen. Please pick again.",
-    "noPublicProjects": "No project is taking signups right now.",
+    "requestUnavailable": "The conference you requested can no longer be chosen. Please pick again.",
+    "noPublicProjects": "No conference is taking signups right now.",
     "requested": "Asked to join {{name}}.",
     "requestFailed": "Couldn't send the join request. Please try again.",
-    "loadFailed": "Couldn't load the project list. Please try again shortly."
+    "loadFailed": "Couldn't load the conference list. Please try again shortly."
   },
   "members": {
     "addTitle": "Add members",
-    "addHint": "Accounts not yet in this project. Pick a role, then add.",
+    "addHint": "Accounts not yet in this conference. Pick a role, then add.",
     "joinRequestsTitle": "Join requests",
     "joinRequestsCount": "{{count}}",
-    "joinRequestsHint": "New signups who asked to join this project. Pick a role, then approve.",
+    "joinRequestsHint": "New signups who asked to join this conference. Pick a role, then approve.",
     "joinRequestApprove": "Approve",
     "joinRequestApproved": "Approved {{name}}.",
     "otherAccountsTitle": "Other accounts",
@@ -913,8 +913,8 @@
     "add": "Add",
     "added": "Added {{name}}.",
     "addFailed": "Failed to add the member.",
-    "manageLink": "Members and roles are managed on the Project members page.",
-    "manageLinkAction": "Go to Project members",
+    "manageLink": "Members and roles are managed on the Conference members page.",
+    "manageLinkAction": "Go to Conference members",
     "adminsHiddenHint": "Admins are not listed.",
     "systemAdminRoleHint": "System administrators are always admins in their conferences.",
     "systemAdminAutoAdminHint": "System administrators get admin rights automatically.",
@@ -922,7 +922,7 @@
     "noOtherMembers": "No members besides admins",
     "noOtherMembersHint": "Add accounts with “Add members” above.",
     "remove": "Remove",
-    "removeConfirm": "Remove {{name}} from this project? Their requests are kept.",
+    "removeConfirm": "Remove {{name}} from this conference? Their requests are kept.",
     "removeTitle": "Remove member",
     "removed": "Removed {{name}}.",
     "roleChangeAction": "Change",
@@ -935,17 +935,17 @@
     "accountDeleted": "Deleted {{name}}'s account."
   },
   "noProjects": {
-    "title": "No projects yet",
-    "description": "Create the first project to start taking requests and managing the budget.",
-    "preparingTitle": "Setting up the project",
-    "preparing": "You’ll be taken to project settings in a moment."
+    "title": "No conferences yet",
+    "description": "Create the first conference to start taking requests and managing the budget.",
+    "preparingTitle": "Setting up the conference",
+    "preparing": "You’ll be taken to conference settings in a moment."
   },
   "superAdmin": {
     "title": "Signups & users",
-    "description": "Assign new signups to projects and manage every account.",
+    "description": "Assign new signups to conferences and manage every account.",
     "tabPending": "Signups",
     "tabAll": "All users",
-    "pendingHint": "{{count}} account(s) without a project. Pick a project and role, then assign.",
+    "pendingHint": "{{count}} account(s) without a conference. Pick a conference and role, then assign.",
     "allHint": "{{count}} account(s) · system admins are not listed.",
     "requestedProject": "Requested: {{name}}",
     "requestedNone": "No request",
@@ -953,9 +953,9 @@
     "assigned": "Assigned {{name}} to {{project}}.",
     "noPending": "No signups waiting",
     "noPendingHint": "New signups will appear here.",
-    "noProjects": "No projects",
+    "noProjects": "No conferences",
     "noUsers": "No accounts to show.",
-    "projectsColumn": "Projects",
+    "projectsColumn": "Conferences",
     "promote": "Make system admin",
     "promoteTitle": "Make system admin",
     "promoteConfirm": "Make {{name}} a system admin?",
@@ -972,7 +972,7 @@
       "bank": "Bank details",
       "bankbook": "Bankbook copy",
       "signature": "Signature",
-      "project": "Project to join"
+      "project": "Conference to join"
     },
     "basics": {
       "intro": "This goes on your requests. You can change it later in Personal Settings.",
@@ -991,7 +991,7 @@
       "why": "It appears on your requests and approvals."
     },
     "project": {
-      "why": "Pick a project and its admin gets your request to join."
+      "why": "Pick a conference and its admin gets your request to join."
     }
   },
   "signature": {
@@ -1028,25 +1028,25 @@
     "stages": {
       "create": {
         "name": "File",
-        "steps": "From New, enter the payee and bank details, the date and your committee.\nFor each expense item (up to 10), pick a budget code and enter the amount. Attach at least one receipt; a request with only own-car transport needs none, as its route map is the proof.\nTick every item on the pre-submit checklist to submit. Text you type is saved automatically in the same tab; attachments and signatures are not.\nWhile a request is pending you can cancel it from My Requests; rejected, force-rejected or cancelled requests can be edited and resubmitted.",
+        "steps": "From {{newRequest}}, enter the payee and bank details, the date and your committee.\nFor each expense item (up to 10), pick a budget code and enter the amount. Attach at least one receipt; a request with only own-car transport needs none, as its route map is the proof.\nTick every item on the pre-submit checklist to submit. Text you type is saved automatically in the same tab; attachments and signatures are not.\nWhile a request is pending you can cancel it from {{myRequests}}; rejected, force-rejected or cancelled requests can be edited and resubmitted.",
         "requester": "Every role can file requests.",
         "ask": "As {{role}}, how do I fill in and submit a request?"
       },
       "review": {
         "name": "Review",
-        "steps": "Open a pending request under Manage.\nCheck that the receipts match the line items, the amounts are correct, the budget codes are valid, and the name, bank and account number on the bank book match the request.\nMark it as reviewed, or reject it with a reason. You then move on to the next open request.\nYou cannot review your own requests.",
+        "steps": "Open a pending request under {{adminRequests}}.\nCheck that the receipts match the line items, the amounts are correct, the budget codes are valid, and the name, bank and account number on the bank book match the request.\nMark it as reviewed, or reject it with a reason. You then move on to the next open request.\nYou cannot review your own requests.",
         "requester": "A submitted request starts as pending and becomes reviewed once checked. You can cancel it yourself only while it is pending.",
         "ask": "As {{role}}, which requests do I review and how?"
       },
       "approve": {
         "name": "Approve",
-        "steps": "Open a reviewed request under Manage.\nCheck that the items are appropriate, the budget is sufficient and the bank book name matches the payee.\nSign and approve, or reject with a reason. You can reuse the signature saved in your profile or sign on the spot.\nRequests over {{amount}} or with USD can be approved only by {{highApprovers}}. You cannot approve your own requests.",
+        "steps": "Open a reviewed request under {{adminRequests}}.\nCheck that the items are appropriate, the budget is sufficient and the bank book name matches the payee.\nSign and approve, or reject with a reason. You can reuse the signature saved in your profile or sign on the spot.\nRequests over {{amount}} or with USD can be approved only by {{highApprovers}}. You cannot approve your own requests.",
         "requester": "A reviewed request becomes approved once approved. If it is rejected, read the reason on its detail page, fix it and resubmit.",
         "ask": "As {{role}}, which requests can I approve and how?"
       },
       "settle": {
         "name": "Settle",
-        "steps": "Under Settle, choose New Settlement and select approved requests. Requests with the same requester, account and committee are grouped automatically.\nCheck each one's receipts, approver signature and bank book. You can force-reject a problem request right there.\nConfirm to create the settlement report; the requests become settled. Reports can be printed to PDF.",
+        "steps": "Under {{settlements}}, choose New Settlement and select approved requests. Requests with the same requester, account and committee are grouped automatically.\nCheck each one's receipts, approver signature and bank book. You can force-reject a problem request right there.\nConfirm to create the settlement report; the requests become settled. Reports can be printed to PDF.",
         "requester": "An approved request becomes settled once it is included in a settlement report. Settled is the final status.",
         "ask": "As {{role}}, what can I do with settlements?"
       }

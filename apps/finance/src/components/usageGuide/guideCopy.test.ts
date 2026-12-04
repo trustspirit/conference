@@ -12,6 +12,7 @@ import {
   directorRoles,
   highAmountApprovers,
   roleList,
+  sharedNames,
   stageLink,
   stageRoles
 } from './guideCopy'
@@ -75,5 +76,17 @@ describe('guideCopy', () => {
       expect(ko.usageGuide.actions).toHaveProperty(key)
       expect(en.usageGuide.actions).toHaveProperty(key)
     }
+  })
+
+  it('provides every name the stage steps interpolate, so menu names follow nav.*', () => {
+    const provided = new Set(['amount', 'highApprovers', ...Object.keys(sharedNames(t))])
+    for (const dict of [ko, en]) {
+      for (const stage of Object.values(dict.usageGuide.stages)) {
+        for (const [, name] of stage.steps.matchAll(/\{\{(\w+)\}\}/g)) {
+          expect(provided, name).toContain(name)
+        }
+      }
+    }
+    expect(sharedNames(t).adminRequests).toBe('<nav.adminRequests>')
   })
 })

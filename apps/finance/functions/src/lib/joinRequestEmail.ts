@@ -5,5 +5,5 @@ export function joinRequestLinkPath(isSuperAdmin: boolean): string {
 
 /** 여러 프로젝트를 관리하는 수신자를 위한 안내 문구 (프로젝트명은 이스케이프된 값을 넘길 것). */
 export function joinRequestSwitchHint(escapedProjectName: string): string {
-  return `여러 프로젝트를 관리한다면 화면 위에서 현재 프로젝트를 ${escapedProjectName}로 바꾼 뒤 확인하세요.`
+  return `여러 대회를 관리한다면 화면 위에서 현재 대회를 ${escapedProjectName}로 바꾼 뒤 확인하세요.`
 }

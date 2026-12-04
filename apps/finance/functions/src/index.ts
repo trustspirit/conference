@@ -403,7 +403,7 @@ async function assertCanUploadToProject(
     throw new HttpsError('invalid-argument', 'projectId is required')
   }
   if (!isValidUploadTarget(await callerProjectRole(projectId, uid), committee)) {
-    throw new HttpsError('permission-denied', 'Not a member of this project')
+    throw new HttpsError('permission-denied', 'Not a member of this conference')
   }
   return { projectId, committee }
 }
@@ -1193,13 +1193,13 @@ export const onJoinRequestChanged = onDocumentUpdated(
           subject: `[지불/환불] ${projectName} 가입 요청`,
           html: `
             <div style="font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
-              <h2 style="color: #002c5f; margin-bottom: 16px;">${escapeHtml(projectName)} 프로젝트에 가입을 요청했습니다</h2>
+              <h2 style="color: #002c5f; margin-bottom: 16px;">${escapeHtml(projectName)} 대회에 가입을 요청했습니다</h2>
               <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
-                <tr><td style="padding: 8px 0; color: #6b7280;">프로젝트</td><td style="padding: 8px 0;">${escapeHtml(projectName)}</td></tr>
+                <tr><td style="padding: 8px 0; color: #6b7280;">대회</td><td style="padding: 8px 0;">${escapeHtml(projectName)}</td></tr>
                 <tr><td style="padding: 8px 0; color: #6b7280;">이름</td><td style="padding: 8px 0;">${escapeHtml(name)}</td></tr>
                 <tr><td style="padding: 8px 0; color: #6b7280;">이메일</td><td style="padding: 8px 0;">${escapeHtml(email)}</td></tr>
               </table>
-              <p style="color: #6b7280; font-size: 13px;">사용자 관리 화면에서 이 요청을 승인하면 프로젝트 멤버로 추가됩니다.</p>
+              <p style="color: #6b7280; font-size: 13px;">사용자 관리 화면에서 이 요청을 승인하면 대회 멤버로 추가됩니다.</p>
               <p style="color: #6b7280; font-size: 13px;">${joinRequestSwitchHint(escapeHtml(projectName))}</p>
               <p style="margin-top: 20px;"><a href="${APP_URL}${linkPath}" style="display: inline-block; padding: 10px 20px; background-color: #002c5f; color: white; text-decoration: none; border-radius: 6px; font-size: 14px;">가입 요청 확인</a></p>
             </div>
@@ -1406,7 +1406,7 @@ function buildWeeklyDigestEmail(
     html: `
       <div style="font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
         <h2 style="color: #2563eb; margin-bottom: 16px;">주간 처리 현황</h2>
-        <p style="margin-bottom: 8px; color: #6b7280;">프로젝트: <strong>${escapeHtml(projectName)}</strong></p>
+        <p style="margin-bottom: 8px; color: #6b7280;">대회: <strong>${escapeHtml(projectName)}</strong></p>
         <p style="margin-bottom: 16px;">${escapeHtml(userName)}님, 처리가 필요한 건이 있습니다.</p>
         <ul style="margin-bottom: 20px; padding-left: 20px;">${sectionHtml}</ul>
         <p style="margin-top: 20px;"><a href="${APP_URL}/admin/requests" style="display: inline-block; padding: 10px 20px; background-color: #2563eb; color: white; text-decoration: none; border-radius: 6px; font-size: 14px;">확인하기</a></p>
@@ -1575,7 +1575,7 @@ export const getDashboardStats = onCall(async (request) => {
   const isSuperAdmin = callerSystemRole === 'super_admin'
   const isMember = projSnap.data()?.memberRoles?.[callerUid] != null
   if (!isSuperAdmin && !isMember) {
-    throw new HttpsError('permission-denied', 'Not a member of this project')
+    throw new HttpsError('permission-denied', 'Not a member of this conference')
   }
 
   const projectData = projSnap.data() ?? {}

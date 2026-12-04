@@ -62,7 +62,11 @@ export function sharedNames(t: TFunction) {
   return {
     opsBudget: t('dashboard.tabs.opsBudget'),
     ops: t('committee.operations'),
-    prep: t('committee.preparation')
+    prep: t('committee.preparation'),
+    newRequest: t('nav.newRequest'),
+    myRequests: t('nav.myRequests'),
+    adminRequests: t('nav.adminRequests'),
+    settlements: t('nav.settlements')
   }
 }
 
