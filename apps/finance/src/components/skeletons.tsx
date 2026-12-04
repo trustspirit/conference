@@ -177,7 +177,10 @@ export function PageSkeleton() {
   }
   return (
     <div className="min-h-screen finance-app-bg">
-      <div className="finance-masthead h-14 print:hidden" />
+      {/* Fixed like the real nav: iOS Safari tints its status bar only from a
+          fixed top bar, and blurs the page under it otherwise. */}
+      <div className="finance-masthead fixed inset-x-0 top-0 z-40 h-14 print:hidden" />
+      <div aria-hidden="true" className="h-14 print:hidden" />
       <div className="mx-auto max-w-6xl px-3 pb-24 pt-4 sm:px-4 sm:pt-6">
         <RouteBodySkeleton pathname={pathname} />
       </div>
