@@ -470,7 +470,7 @@ input[type='radio'] {
 @media (max-width: 767px) {
   :root:not([data-density]),
   :root[data-density] {
-    --tui-control-sm: 30px;
+    --tui-control-sm: 36px;
     --tui-control-md: 36px;
     --tui-control-lg: 40px;
     --tui-row-height: 48px;
