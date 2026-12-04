@@ -7,7 +7,6 @@ import { MoreIcon } from '../Icons'
 interface Props {
   permissions: RequestPermissions
   summary: string
-  reviewPending: boolean
   onReview: () => void
   onApprove: () => void
   onReject: () => void
@@ -21,7 +20,6 @@ interface Props {
 export default function RequestActionBar({
   permissions,
   summary,
-  reviewPending,
   onReview,
   onApprove,
   onReject,
@@ -80,7 +78,7 @@ export default function RequestActionBar({
         </Button>
       )}
       {canReview && (
-        <Button shape="pill" variant="primary" onClick={onReview} loading={reviewPending}>
+        <Button shape="pill" variant="primary" onClick={onReview}>
           {t('approval.review')}
         </Button>
       )}

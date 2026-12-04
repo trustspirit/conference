@@ -1,12 +1,7 @@
 import type { AppUser, PaymentRequest, ProjectRole } from '../types'
 import { can } from './permissions'
-import {
-  canApproveDirectorRequest,
-  canFinalApproveRequest,
-  canReviewCommittee,
-  canSeeCommitteeRequests,
-  isDirectorRole
-} from './roles'
+import { canSeeCommitteeRequests } from './roles'
+import { stageQueue } from './decisionQueue'
 
 /** Id of the main page's 내 신청 section; /my-requests (old bookmarks, emails) lands on /#my-requests. */
 export const MY_REQUESTS_ANCHOR = 'my-requests'
@@ -26,7 +21,7 @@ interface TaskInput {
   usdRate: number
 }
 
-/** Same rules as the request page's buttons (requestPermissions.ts), so a count never includes what the viewer can't act on. */
+/** Counts the same stage queues the request page walks through, so a count never includes what the viewer can't act on. */
 export function homeTaskCounts({
   role,
   uid,
@@ -38,26 +33,12 @@ export function homeTaskCounts({
   usdRate
 }: TaskInput): HomeTaskCounts {
   const counts: HomeTaskCounts = {}
-  const others = openRequests.filter((r) => r.requestedBy.uid !== uid)
+  const decider = { role, uid, memberRoles, threshold, usdRate }
   if (can(role, 'request.review')) {
-    counts.review = others.filter(
-      (r) => r.status === 'pending' && canReviewCommittee(role, r.committee)
-    ).length
+    counts.review = stageQueue('review', openRequests, decider).length
   }
   if (can(role, 'request.finalApprove')) {
-    counts.approve = others.filter(
-      (r) =>
-        r.status === 'reviewed' &&
-        canFinalApproveRequest(
-          role,
-          r.committee,
-          r.totalAmount,
-          threshold,
-          r.totalAmountUsd,
-          usdRate
-        ) &&
-        (!isDirectorRole(memberRoles[r.requestedBy.uid]) || canApproveDirectorRequest(role))
-    ).length
+    counts.approve = stageQueue('approve', openRequests, decider).length
   }
   if (can(role, 'request.settle')) {
     counts.settle = approvedRequests.filter((r) =>

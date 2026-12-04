@@ -32,6 +32,7 @@ import { formatTotals } from '../lib/currency'
 import EmptyState from '../components/EmptyState'
 import { TableSkeleton } from '../components/skeletons'
 import StatusFilter from '../components/requestDetail/StatusFilter'
+import StageDoneNotice from '../components/requestDetail/StageDoneNotice'
 
 type SortKey = 'date' | 'payee' | 'totalAmount' | 'status'
 type SortDir = 'asc' | 'desc'
@@ -82,6 +83,8 @@ export default function AdminRequestsPage() {
     },
     [searchParams, setSearchParams]
   )
+  // Coming back from a request (or a finished run) restores the same filters.
+  const listPath = `/admin/requests${searchParams.size ? `?${searchParams}` : ''}`
   const setFilter = (v: RequestStatus | 'all') => updateParam('status', v, 'all')
   const setCommitteeFilter = (v: Committee | 'all') => updateParam('committee', v, 'all')
   // Orthogonal to status/committee, so it gets its own URL parameter.
@@ -361,6 +364,8 @@ export default function AdminRequestsPage() {
         </Button>
       </div>
 
+      <StageDoneNotice className="mb-4" />
+
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {showCommitteeFilter && (
           <SegmentedControl<Committee | 'all'>
@@ -488,7 +493,7 @@ export default function AdminRequestsPage() {
                     <FinanceTable.Td>
                       <Link
                         to={`/request/${req.id}`}
-                        state={{ from: '/admin/requests' }}
+                        state={{ from: listPath }}
                         className="text-finance-primary hover:underline"
                       >
                         {req.date}
@@ -529,7 +534,7 @@ export default function AdminRequestsPage() {
                     />
                     <Link
                       to={`/request/${req.id}`}
-                      state={{ from: '/admin/requests' }}
+                      state={{ from: listPath }}
                       className="flex-1 min-w-0"
                     >
                       <div className="flex items-start justify-between gap-2 mb-2">

@@ -37,7 +37,7 @@ interface Options {
   isSelf: boolean
   nextId: string | null
   backPath: string
-  leaveTo: (targetId: string | null) => void
+  advance: (targetId: string | null, message?: string) => void
 }
 
 export function useRequestDecisions({
@@ -49,7 +49,7 @@ export function useRequestDecisions({
   isSelf,
   nextId,
   backPath,
-  leaveTo
+  advance
 }: Options) {
   const { t } = useTranslation()
   const { toast } = useToast()
@@ -68,16 +68,31 @@ export function useRequestDecisions({
   const deleteMutation = useDeleteRequest()
   const splitMutation = useSplitCorporateCardRequest(projectId)
 
+  const isAlreadyProcessed = (err: unknown) =>
+    err instanceof Error && err.message === 'already_processed'
+
   // 'already_processed' means another staff member acted on this request first.
   const handleActionError = (err: unknown) => {
-    const code = err instanceof Error ? err.message : ''
     toast({
       variant: 'danger',
-      message:
-        code === 'already_processed' ? t('approval.alreadyProcessed') : t('approval.actionFailed')
+      message: isAlreadyProcessed(err) ? t('approval.alreadyProcessed') : t('approval.actionFailed')
     })
     queryClient.invalidateQueries({ queryKey: ['requests'] })
   }
+
+  // The dialog stays open (loading) while the decision is saved, then the queue moves on.
+  const decided = (capturedNext: string | null, doneKey: string) => ({
+    onSuccess: () => {
+      close()
+      advance(capturedNext, t(doneKey))
+    },
+    onError: (err: unknown) => {
+      handleActionError(err)
+      if (!isAlreadyProcessed(err)) return
+      close()
+      advance(capturedNext)
+    }
+  })
 
   const actor = () => {
     if (!user || !appUser) return null
@@ -126,29 +141,26 @@ export function useRequestDecisions({
   const confirmReview = () => {
     const reviewer = actor()
     if (!reviewer || !request || !projectId) return
-    close()
-    const capturedNext = nextId
     reviewMutation.mutate(
       { requestId: request.id, projectId, reviewer },
-      { onSuccess: () => leaveTo(capturedNext), onError: handleActionError }
+      decided(nextId, 'approval.reviewDone')
     )
   }
 
   const confirmApprove = (signature: string) => {
     const approver = actor()
     if (!approver || !request || !projectId) return
-    const capturedNext = nextId
     const signatureChanged = !!signature && signature !== appUser?.signature
+    const handlers = decided(nextId, 'approval.approveDone')
     approveMutation.mutate(
       { requestId: request.id, projectId, approver, signature },
       {
+        ...handlers,
         onSuccess: () => {
-          close()
           // The profile only learns the new signature once it is on an approved request.
           if (signatureChanged) updateAppUser({ signature }).catch(() => {})
-          leaveTo(capturedNext)
-        },
-        onError: handleActionError
+          handlers.onSuccess()
+        }
       }
     )
   }
@@ -156,29 +168,22 @@ export function useRequestDecisions({
   const confirmReject = (rejectionReason: string) => {
     const approver = actor()
     if (!approver || !request || !projectId) return
-    const capturedNext = nextId
     rejectMutation.mutate(
       { requestId: request.id, projectId, approver, rejectionReason },
-      {
-        onSuccess: () => {
-          close()
-          leaveTo(capturedNext)
-        },
-        onError: handleActionError
-      }
+      decided(nextId, 'approval.rejectDone')
     )
   }
 
   const confirmForceReject = (rejectionReason: string) => {
     const approver = actor()
     if (!approver || !request || !projectId) return
-    const capturedNext = nextId
     forceRejectMutation.mutate(
       { requestId: request.id, projectId, approver, rejectionReason },
       {
         onSuccess: () => {
           close()
-          leaveTo(capturedNext)
+          toast({ variant: 'success', message: t('approval.rejectDone') })
+          navigate(backPath)
         },
         onError: () => toast({ variant: 'danger', message: t('approval.forceRejectFailed') })
       }

@@ -1,63 +1,104 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { useToast } from 'trust-ui-react'
 import { useRequestsByStatus } from '../../hooks/queries/useRequests'
-import { canReviewCommittee, canFinalApproveCommittee, isStaff } from '../../lib/roles'
-import type { ProjectRole } from '../../types'
+import {
+  nextInRun,
+  stageOf,
+  stageQueue,
+  type Decider,
+  type DecisionStage
+} from '../../lib/decisionQueue'
+import type { RequestStatus } from '../../types'
 
 const OPEN_STATUSES = ['pending', 'reviewed'] as const
 const SLIDE_MS = 300
 
 export type SlideState = 'idle' | 'out' | 'in'
 
+interface Run {
+  stage: DecisionStage
+  ids: string[]
+}
+
+export interface QueueNavState {
+  from?: string
+  run?: Run
+  stageDone?: DecisionStage
+}
+
 interface Options {
   requestId: string | undefined
+  status: RequestStatus | undefined
   projectId: string | undefined
-  uid: string | undefined
-  role: ProjectRole
+  decider: Decider | null
   backPath: string
 }
 
-/** The staff member's queue of requests still waiting on them, and the slide between them. */
-export function useApprovalQueue({ requestId, projectId, uid, role, backPath }: Options) {
+/** Walks the viewer through one stage's waiting requests in an order fixed when the run starts. */
+export function useApprovalQueue({ requestId, status, projectId, decider, backPath }: Options) {
+  const { t } = useTranslation()
+  const { toast } = useToast()
   const navigate = useNavigate()
+  const location = useLocation()
+  const navState = location.state as QueueNavState | null
   const [slideState, setSlideState] = useState<SlideState>('idle')
   const isFirstMount = useRef(true)
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // A plain member has nothing to act on and may not list other people's requests.
-  const { data: openRequests = [] } = useRequestsByStatus(projectId, OPEN_STATUSES, {
-    enabled: isStaff(role)
+  const { data: openRequests } = useRequestsByStatus(projectId, OPEN_STATUSES, {
+    enabled: !!decider
   })
 
-  const actionable = useMemo(() => {
-    if (!uid) return []
-    return openRequests.filter((r) => {
-      if (r.requestedBy.uid === uid) return false
-      if (r.status === 'pending') return canReviewCommittee(role, r.committee)
-      return r.status === 'reviewed' && canFinalApproveCommittee(role, r.committee)
-    })
-  }, [openRequests, uid, role])
+  const stage = navState?.run?.stage ?? (status ? stageOf(status) : null)
+  const waiting = useMemo(
+    () =>
+      stage && decider && openRequests
+        ? stageQueue(stage, openRequests, decider).map((r) => r.id)
+        : [],
+    [stage, decider, openRequests]
+  )
+  const run = useMemo(
+    () => navState?.run ?? (stage ? { stage, ids: waiting } : undefined),
+    [navState?.run, stage, waiting]
+  )
+  const nextId = run ? nextInRun(run.ids, waiting, requestId) : null
+  const remainingCount = waiting.filter((id) => id !== requestId).length
 
-  const currentIndex = actionable.findIndex((r) => r.id === requestId)
-  const nextId =
-    currentIndex >= 0 && currentIndex < actionable.length - 1
-      ? actionable[currentIndex + 1].id
-      : null
-  const remainingCount = currentIndex >= 0 ? actionable.length - currentIndex - 1 : 0
+  // Fix the order when the run starts so a refetch mid-run cannot reshuffle what comes next.
+  useEffect(() => {
+    if (navState?.run || !stage || !openRequests || !decider) return
+    navigate(location.pathname, { replace: true, state: { ...navState, run } })
+  }, [navState, stage, openRequests, decider, run, navigate, location.pathname])
 
-  // Callers pass the `nextId` they saw before firing a mutation: its success
-  // invalidates the request list, which drops the current item and would make
-  // a freshly computed nextId point nowhere by the time the slide-out ends.
-  const leaveTo = useCallback(
-    (targetId: string | null) => {
+  const goTo = useCallback(
+    (targetId: string) => {
       setSlideState('out')
       leaveTimer.current = setTimeout(() => {
         window.scrollTo({ top: 0 })
-        if (targetId) navigate(`/request/${targetId}`, { state: { from: backPath } })
-        else navigate(backPath)
+        navigate(`/request/${targetId}`, { state: { from: backPath, run } })
       }, SLIDE_MS)
     },
-    [navigate, backPath]
+    [navigate, backPath, run]
+  )
+
+  // Callers pass the nextId they saw before the mutation: its success refetches the queue.
+  const advance = useCallback(
+    (targetId: string | null, message?: string) => {
+      if (targetId) {
+        if (message) toast({ variant: 'success', message })
+        goTo(targetId)
+      } else if (stage) {
+        toast({ variant: 'success', message: t(`approval.stageDone.${stage}`) })
+        navigate(backPath, { state: { stageDone: stage } })
+      } else {
+        if (message) toast({ variant: 'success', message })
+        navigate(backPath)
+      }
+    },
+    [toast, goTo, stage, t, navigate, backPath]
   )
 
   useEffect(
@@ -83,7 +124,7 @@ export function useApprovalQueue({ requestId, projectId, uid, role, backPath }: 
     }
   }, [requestId])
 
-  return { nextId, remainingCount, slideState, leaveTo }
+  return { stage, nextId, remainingCount, slideState, goTo, advance }
 }
 
 export const slideClass: Record<SlideState, string> = {

@@ -41,6 +41,7 @@ vi.mock('../components/Layout', () => ({
 }))
 vi.mock('../components/CsvExportDialog', () => ({ default: () => null }))
 vi.mock('../components/InfiniteScrollSentinel', () => ({ default: () => null }))
+vi.mock('../components/requestDetail/StageDoneNotice', () => ({ default: () => null }))
 vi.mock('../contexts/ProjectContext', () => ({
   useProject: () => ({ currentProject: { id: 'p1', directorApprovalThreshold: 600000 } })
 }))

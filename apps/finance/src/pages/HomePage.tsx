@@ -28,13 +28,14 @@ import {
   type AmountTotal,
   type HomeTask
 } from '../lib/homeSummary'
+import { STAGE_LIST_PATH } from '../lib/decisionQueue'
+import StageDoneNotice from '../components/requestDetail/StageDoneNotice'
 import type { PaymentRequest, RequestStatus } from '../types'
 
 const OPEN_STATUSES: readonly RequestStatus[] = ['pending', 'reviewed']
 
 const TASK_LINKS: Record<HomeTask, string> = {
-  review: '/admin/requests?status=pending',
-  approve: '/admin/requests?status=reviewed',
+  ...STAGE_LIST_PATH,
   settle: '/admin/settlement/new',
   join: '/admin/users'
 }
@@ -317,6 +318,7 @@ export default function HomePage() {
               </TextLink>
             </div>
           )}
+          {currentProject && showTasks && <StageDoneNotice />}
           {currentProject && showTasks && <Tasks counts={counts} />}
           {currentProject && can(role, 'project.viewDashboard') && (
             <Budget totalBudget={currentProject.budgetConfig?.totalBudget || 0} />

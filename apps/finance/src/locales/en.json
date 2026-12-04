@@ -322,14 +322,28 @@
     "cancelConfirm": "Are you sure you want to cancel this request?",
     "cancelSuccess": "Request cancelled.",
     "cancelFailed": "Failed to cancel the request.",
-    "remainingCount": "{{count}} remaining",
+    "remaining": {
+      "review": "{{count}} left to review",
+      "approve": "{{count}} left to approve"
+    },
     "viewOriginal": "View Original",
-    "alreadyProcessed": "Another staff member already processed this request. Refreshing.",
+    "alreadyProcessed": "Another staff member already processed this request.",
     "actionFailed": "The action failed. Please try again.",
     "alreadyResubmitted": "This request has already been resubmitted.",
     "viewResubmission": "View resubmission",
     "resubmitSuccess": "Your request has been resubmitted.",
-    "reviewedByLabel": "Reviewed by"
+    "reviewedByLabel": "Reviewed by",
+    "stageDone": {
+      "review": "All requests reviewed",
+      "approve": "All requests approved"
+    },
+    "viewStage": {
+      "review": "View {{count}} awaiting review",
+      "approve": "View {{count}} awaiting approval"
+    },
+    "reviewDone": "Reviewed",
+    "approveDone": "Approved",
+    "rejectDone": "Rejected"
   },
   "settlement": {
     "title": "Settlement",
@@ -613,7 +627,8 @@
     "notFound": "Request not found.",
     "settlementReport": "Settlement Report",
     "viewReport": "View Report",
-    "nextRequest": "Next request"
+    "nextRequest": "Next request",
+    "skipRequest": "Skip"
   },
   "project": {
     "title": "Conference Management",
@@ -1043,7 +1058,7 @@
       },
       "review": {
         "name": "Review",
-        "steps": "Open a pending request under {{adminRequests}}.\nCheck that the receipts match the line items, the amounts are correct, the budget codes are valid, and the name, bank and account number on the bank book match the request.\nMark it as reviewed, or reject it with a reason. You then move on to the next open request.\nYou cannot review your own requests.",
+        "steps": "Open a pending request under {{adminRequests}}.\nCheck that the receipts match the line items, the amounts are correct, the budget codes are valid, and the name, bank and account number on the bank book match the request.\nMark it as reviewed, or reject it with a reason. You then move on to the next request awaiting review, and back to the list when none are left.\nYou cannot review your own requests.",
         "requester": "A submitted request starts as pending and becomes reviewed once checked. You can cancel it yourself only while it is pending.",
         "ask": "As {{role}}, which requests do I review and how?"
       },

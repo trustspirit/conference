@@ -8,6 +8,7 @@ import { useRequest, useResubmissionCount } from '../hooks/queries/useRequests'
 import { useUser } from '../hooks/queries/useUsers'
 import { effectiveSystemRole, useProjectRole } from '../hooks/useProjectRole'
 import { useBudgetUsage } from '../hooks/useBudgetUsage'
+import { useDecider } from '../hooks/useDecider'
 import { useReceiptSizeToggle } from '../hooks/useReceiptSizeToggle'
 import { isProjectClosed } from '../lib/projectClosed'
 import {
@@ -40,7 +41,11 @@ import {
   getRequestPermissions,
   directorRequiredText
 } from '../components/requestDetail/requestPermissions'
-import { useApprovalQueue, slideClass } from '../components/requestDetail/useApprovalQueue'
+import {
+  useApprovalQueue,
+  slideClass,
+  type QueueNavState
+} from '../components/requestDetail/useApprovalQueue'
 import { useRequestDecisions } from '../components/requestDetail/useRequestDecisions'
 import RequestActionBar from '../components/requestDetail/RequestActionBar'
 import QueueNav from '../components/requestDetail/QueueNav'
@@ -59,7 +64,7 @@ export default function RequestDetailPage() {
   const role = useProjectRole() ?? 'user'
   const isSuperAdmin = effectiveSystemRole(appUser) === 'super_admin'
   const location = useLocation()
-  const backPath = (location.state as { from?: string })?.from || '/'
+  const backPath = (location.state as QueueNavState | null)?.from || '/'
   const threshold = currentProject?.directorApprovalThreshold ?? DEFAULT_APPROVAL_THRESHOLD
   const usdRate = approvalUsdRate(currentProject)
   const budgetUsage = useBudgetUsage()
@@ -77,11 +82,12 @@ export default function RequestDetailPage() {
     currentProject?.defaultReceiptDisplaySize
   )
 
+  const decider = useDecider()
   const queue = useApprovalQueue({
     requestId: id,
+    status: request?.status,
     projectId: currentProject?.id,
-    uid: user?.uid,
-    role,
+    decider,
     backPath
   })
 
@@ -98,7 +104,7 @@ export default function RequestDetailPage() {
     isSelf,
     nextId: queue.nextId,
     backPath,
-    leaveTo: queue.leaveTo
+    advance: queue.advance
   })
 
   const { data: resubmissionCount = 0 } = useResubmissionCount(request?.id, isSuperAdmin)
@@ -160,9 +166,11 @@ export default function RequestDetailPage() {
           <div className={`finance-panel rounded-lg p-4 sm:p-6 ${slideClass[queue.slideState]}`}>
             <QueueNav
               backPath={backPath}
+              stage={queue.stage}
               remainingCount={queue.remainingCount}
               nextId={queue.nextId}
-              onNext={queue.leaveTo}
+              undecided={permissions.canReview || permissions.canApprove}
+              onNext={queue.goTo}
             />
             <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
               <div className="min-w-0">
@@ -195,7 +203,6 @@ export default function RequestDetailPage() {
             <RequestActionBar
               permissions={permissions}
               summary={`${request.payee} · ${formatTotals(request.totalAmount, request.totalAmountUsd || 0)}`}
-              reviewPending={pending.review}
               onReview={decisions.openReview}
               onApprove={decisions.openApprove}
               onReject={decisions.openReject}
@@ -292,7 +299,7 @@ export default function RequestDetailPage() {
           <Button variant="outline" onClick={close}>
             {t('common.cancel')}
           </Button>
-          <Button variant="primary" onClick={decisions.confirmReview}>
+          <Button variant="primary" onClick={decisions.confirmReview} loading={pending.review}>
             {t('approval.review')}
           </Button>
         </Dialog.Actions>
