@@ -371,6 +371,7 @@
     "noSettlements": "정산 내역이 없습니다.",
     "settleConfirm": "{{count}}건의 신청서를 정산 처리하시겠습니까?\n신청자 {{payeeCount}}명의 통합 리포트가 생성됩니다.",
     "settledDone": "{{count}}건 정산 처리를 완료했습니다.",
+    "closedEmpty": "닫힌 대회에서는 새 정산을 처리할 수 없습니다.",
     "settleFailed": "정산 처리에 실패했습니다.",
     "revert": "정산 되돌리기",
     "revertConfirm": "이 정산 배치를 되돌리시겠습니까?\n정산 문서가 삭제되고 묶인 신청서들이 '승인됨' 상태로 복구됩니다.",

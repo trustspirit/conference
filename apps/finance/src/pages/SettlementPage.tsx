@@ -16,6 +16,8 @@ import { useBudgetUsage } from '../hooks/useBudgetUsage'
 import { Dialog, Button, useToast } from 'trust-ui-react'
 import Layout from '../components/Layout'
 import { isProjectClosed } from '../lib/projectClosed'
+import EmptyState from '../components/EmptyState'
+import TextLink from '../components/TextLink'
 import SettlementSelectTable from '../components/settlement/SettlementSelectTable'
 import LoadErrorBanner from '../components/LoadErrorBanner'
 import SettlementReviewStep from '../components/settlement/SettlementReviewStep'
@@ -415,7 +417,15 @@ export default function SettlementPage() {
     )
   }
 
-  if (isProjectClosed(currentProject)) return <Layout>{null}</Layout>
+  if (isProjectClosed(currentProject))
+    return (
+      <Layout>
+        <EmptyState title={t('settlement.closedEmpty')} />
+        <TextLink to="/admin/settlements" className="mt-4">
+          {t('settlement.backToList')}
+        </TextLink>
+      </Layout>
+    )
 
   return (
     <Layout>
