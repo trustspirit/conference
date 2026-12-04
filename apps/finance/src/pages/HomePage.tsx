@@ -119,7 +119,19 @@ function Stage({
   const count = t('home.count', { count: total.count })
   return (
     <div data-testid={`stage-${stage}`} className="min-w-0">
-      <dt className="text-xs text-finance-muted">{t(`home.stages.${stage}`)}</dt>
+      <dt className="text-xs text-finance-muted">
+        {t(`home.stages.${stage}`)}
+        {stage === 'inProgress' && (
+          <span className="ml-1">
+            (
+            {t('home.inProgressHint', {
+              pending: t('status.pending'),
+              reviewed: t('status.reviewed')
+            })}
+            )
+          </span>
+        )}
+      </dt>
       {countOnly ? (
         <dd className="mt-1 break-words text-lg font-semibold tabular-nums text-finance-text">
           {count}
