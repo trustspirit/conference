@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { ProjectRole } from '../../types'
 import { ACTION_PERMISSIONS } from '../../lib/permissions'
 import { GUIDE_ROLES, TABLE_ACTIONS } from '../../lib/usageGuide'
-import { actionKey } from './guideCopy'
+import { actionKey, sharedNames } from './guideCopy'
 
 const allowedRoles = (action: (typeof TABLE_ACTIONS)[number]) =>
   GUIDE_ROLES.filter((role) => ACTION_PERMISSIONS[action].includes(role))
@@ -13,6 +13,7 @@ const allowedRoles = (action: (typeof TABLE_ACTIONS)[number]) =>
  */
 export default function PermissionTable({ selected }: { selected: ProjectRole }) {
   const { t } = useTranslation()
+  const names = sharedNames(t)
   const highlight = (role: ProjectRole) => (role === selected ? 'bg-finance-primary-subtle' : '')
 
   return (
@@ -27,7 +28,7 @@ export default function PermissionTable({ selected }: { selected: ProjectRole })
           return (
             <li key={action} data-action={action} className="py-3">
               <p className="text-sm text-finance-text">
-                {t(`usageGuide.actions.${actionKey(action)}`)}
+                {t(`usageGuide.actions.${actionKey(action)}`, names)}
               </p>
               {roles.length > 0 ? (
                 <ul className="mt-1.5 flex flex-wrap gap-1.5">
@@ -81,7 +82,7 @@ export default function PermissionTable({ selected }: { selected: ProjectRole })
           {TABLE_ACTIONS.map((action) => (
             <tr key={action} className="border-b border-finance-border-soft last:border-b-0">
               <th scope="row" className="py-2 pr-3 text-left font-normal text-finance-text">
-                {t(`usageGuide.actions.${actionKey(action)}`)}
+                {t(`usageGuide.actions.${actionKey(action)}`, names)}
               </th>
               {GUIDE_ROLES.map((role) => {
                 const allowed = ACTION_PERMISSIONS[action].includes(role)

@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import type { TFunction } from 'i18next'
-import { TABLE_ACTIONS } from '../../lib/usageGuide'
+import type { ProjectRole } from '../../types'
+import { can } from '../../lib/permissions'
+import { canOpenRoute } from '../../lib/roles'
+import { GUIDE_ROLES, TABLE_ACTIONS, roleTools } from '../../lib/usageGuide'
 import ko from '../../locales/ko.json'
 import en from '../../locales/en.json'
 import {
@@ -10,7 +13,8 @@ import {
   highAmountApprovers,
   roleList,
   stageLink,
-  stageRoles
+  stageRoles,
+  toolLinkAllowed
 } from './guideCopy'
 
 const t = ((key: string) =>
@@ -43,6 +47,34 @@ describe('guideCopy', () => {
     expect(stageLink('approver_ops', 'approve')).toBe('/admin/requests')
     expect(stageLink('executive', 'settle')).toBe('/admin/settlements')
     expect(stageLink('finance_ops', 'settle')).toBeUndefined()
+  })
+
+  it('only links tools to screens the role can open', () => {
+    const routeFor: Record<string, (r: ProjectRole) => boolean> = {
+      '/admin/dashboard': (r) => canOpenRoute(r, 'dashboard'),
+      '/admin/dashboard?tab=opsBudget': (r) =>
+        canOpenRoute(r, 'dashboard') && can(r, 'opsBudget.access'),
+      '/admin/receipts': (r) => canOpenRoute(r, 'receipts'),
+      '/admin/users': (r) => canOpenRoute(r, 'users'),
+      '/admin/settlements': (r) => canOpenRoute(r, 'settlements'),
+      // SettingsPage: project admin and, on top, a system admin account
+      '/settings': (r) => can(r, 'project.editSettings'),
+      '/profile': () => true
+    }
+    for (const role of GUIDE_ROLES) {
+      for (const tool of roleTools(role)) {
+        if (!tool.to) continue
+        expect(routeFor[tool.to], tool.to).toBeDefined()
+        expect(routeFor[tool.to](role), `${role} ${tool.to}`).toBe(true)
+        if (tool.id === 'settings') {
+          expect(toolLinkAllowed(tool, 'member')).toBe(false)
+          expect(toolLinkAllowed(tool, 'admin')).toBe(true)
+          expect(toolLinkAllowed(tool, 'super_admin')).toBe(true)
+        } else {
+          expect(toolLinkAllowed(tool, 'member')).toBe(true)
+        }
+      }
+    }
   })
 
   it('has a ko and en label for every table action', () => {

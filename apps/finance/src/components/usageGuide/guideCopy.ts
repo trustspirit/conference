@@ -1,8 +1,15 @@
 import type { TFunction } from 'i18next'
-import type { ProjectRole } from '../../types'
+import type { ProjectRole, SystemRole } from '../../types'
 import type { Action } from '../../lib/permissions'
 import { canApproveDirectorRequest, canOpenRoute, isDirectorRole } from '../../lib/roles'
-import { GUIDE_ROLES, stageActive, stageScope, type GuideStage } from '../../lib/usageGuide'
+import {
+  GUIDE_ROLES,
+  stageActive,
+  stageScope,
+  type GuideStage,
+  type GuideTool,
+  type GuideToolId
+} from '../../lib/usageGuide'
 
 /**
  * Role names are renamable, so copy never spells one out: it interpolates the
@@ -49,4 +56,27 @@ export function stageLink(role: ProjectRole, stage: GuideStage): string | undefi
 export function actionKey(action: Action): string {
   const [head, tail] = action.split('.')
   return head + tail.charAt(0).toUpperCase() + tail.slice(1)
+}
+
+/** Names shared with other screens, interpolated so the guide follows them. */
+export function sharedNames(t: TFunction) {
+  return {
+    opsBudget: t('dashboard.tabs.opsBudget'),
+    ops: t('committee.operations'),
+    prep: t('committee.preparation')
+  }
+}
+
+export function toolName(t: TFunction, id: GuideToolId): string {
+  return id === 'opsBudget' ? t('dashboard.tabs.opsBudget') : t(`usageGuide.tools.${id}.name`)
+}
+
+/**
+ * Whether the viewer can follow the tool's link. SettingsPage also requires a
+ * system admin account (it redirects everyone else), on top of the project role.
+ */
+export function toolLinkAllowed(tool: GuideTool, systemRole: SystemRole | null): boolean {
+  if (!tool.to) return false
+  if (tool.id === 'settings') return systemRole === 'admin' || systemRole === 'super_admin'
+  return true
 }

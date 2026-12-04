@@ -1026,13 +1026,13 @@
     "stages": {
       "create": {
         "name": "File",
-        "steps": "From New, enter the payee and bank details, the date and your committee.\nFor each expense item (up to 10), pick a budget code and enter the amount. Attach at least one receipt.\nTick every item on the pre-submit checklist to submit. Text you type is saved automatically in the same tab; attachments and signatures are not.\nWhile a request is pending you can cancel it from My Requests; rejected, force-rejected or cancelled requests can be edited and resubmitted.",
+        "steps": "From New, enter the payee and bank details, the date and your committee.\nFor each expense item (up to 10), pick a budget code and enter the amount. Attach at least one receipt; a request with only own-car transport needs none, as its route map is the proof.\nTick every item on the pre-submit checklist to submit. Text you type is saved automatically in the same tab; attachments and signatures are not.\nWhile a request is pending you can cancel it from My Requests; rejected, force-rejected or cancelled requests can be edited and resubmitted.",
         "requester": "Every role can file requests.",
         "ask": "As {{role}}, how do I fill in and submit a request?"
       },
       "review": {
         "name": "Review",
-        "steps": "Open a pending request under Manage.\nCheck the receipts, amounts, budget codes and item descriptions.\nMark it as reviewed, or reject it with a reason. You then move on to the next open request.\nYou cannot review your own requests.",
+        "steps": "Open a pending request under Manage.\nCheck that the receipts match the line items, the amounts are correct, the budget codes are valid, and the name, bank and account number on the bank book match the request.\nMark it as reviewed, or reject it with a reason. You then move on to the next open request.\nYou cannot review your own requests.",
         "requester": "A submitted request starts as pending and becomes reviewed once checked. You can cancel it yourself only while it is pending.",
         "ask": "As {{role}}, which requests do I review and how?"
       },
@@ -1054,7 +1054,8 @@
       "vendorRequestsPrepOnly": "If you choose the {{prep}}, you can also file vendor requests.",
       "directorRequests": "Requests filed by {{directors}} can be approved only by {{approvers}}.",
       "forceReject": "You can force-reject requests that are approved but not yet settled. Settled requests cannot be force-rejected.",
-      "settlementReport": "This role does not settle, but can read the settlement report list and each report."
+      "settlementReport": "This role does not settle, but can read the settlement report list and each report.",
+      "directorOwnRequests": "Your own requests can be approved only by {{approvers}}."
     },
     "tools": {
       "dashboard": {
@@ -1063,9 +1064,8 @@
         "ask": "What can I see on the dashboard?"
       },
       "opsBudget": {
-        "name": "Session budget",
-        "desc": "The Session budget tab on the dashboard. Allocate budget to the committee's own categories and add items from approved or settled Session Committee requests to track spending.",
-        "ask": "How do I use the Session budget tab?"
+        "desc": "The {{opsBudget}} tab on the dashboard. Allocate budget to categories the {{ops}} defines, and add items from approved or settled {{ops}} requests to track spending.",
+        "ask": "How do I use the {{opsBudget}} tab?"
       },
       "receipts": {
         "name": "Receipts",
@@ -1079,7 +1079,7 @@
       },
       "settings": {
         "name": "Conference settings",
-        "desc": "Change conference settings such as the document number, budgets, the high-amount approval threshold and the per-km car rate. The setup guide in settings lists what to decide first.",
+        "desc": "Change conference settings such as the document number, budgets, the high-amount approval threshold and the per-km car rate. The setup guide in settings lists what to decide first. Only system admin accounts can open this screen.",
         "ask": "What can I change in conference settings?"
       },
       "settlementReport": {
@@ -1105,10 +1105,10 @@
       "requestSettle": "Settle requests",
       "requestForceReject": "Force-reject approved requests",
       "projectViewDashboard": "View the dashboard",
-      "opsBudgetAccess": "Manage the Session budget",
+      "opsBudgetAccess": "Manage the {{opsBudget}}",
       "receiptsAccess": "Manage receipts",
       "projectManageMembers": "Manage members",
-      "projectEditSettings": "Change conference settings",
+      "projectEditSettings": "Change conference settings (system admin accounts only)",
       "settlementRead": "Read settlement reports"
     }
   }

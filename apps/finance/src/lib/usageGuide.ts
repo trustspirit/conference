@@ -2,12 +2,12 @@ import type { AppUser, Committee, ProjectRole } from '../types'
 import { ACTION_PERMISSIONS, can, type Action } from './permissions'
 import {
   DEFAULT_APPROVAL_THRESHOLD,
-  canApproveDirectorRequest,
   canCreateVendorRequest,
   canFinalApproveRequest,
   canOpenRoute,
   canReviewCommittee,
-  effectiveSystemRole
+  effectiveSystemRole,
+  isDirectorRole
 } from './roles'
 
 /** Display order only; everything else about a role is derived from the permission matrix. */
@@ -70,6 +70,7 @@ export function stageScope(
 
 export type GuideNote =
   | 'directorRequests'
+  | 'directorOwnRequests'
   | 'vendorRequests'
   | 'vendorRequestsPrepOnly'
   | 'forceReject'
@@ -80,8 +81,11 @@ export function roleNotes(role: ProjectRole, stage: GuideStage): GuideNote[] {
   if (stage === 'create') {
     if (canCreateVendorRequest(role)) notes.push('vendorRequests')
     else if (canCreateVendorRequest(role, 'preparation')) notes.push('vendorRequestsPrepOnly')
+    // A director's own requests skip the regular approvers (requestPermissions.ts directorGateOk).
+    if (isDirectorRole(role)) notes.push('directorOwnRequests')
   }
-  if (stage === 'approve' && canApproveDirectorRequest(role)) notes.push('directorRequests')
+  // Every approver needs to know director-filed requests are limited to a few roles.
+  if (stage === 'approve' && stageActive(role, 'approve')) notes.push('directorRequests')
   if (stage === 'settle') {
     // Force reject applies to approved, not-yet-settled requests (requestPermissions.ts: status === 'approved').
     if (can(role, 'request.forceReject')) notes.push('forceReject')

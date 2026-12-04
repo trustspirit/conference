@@ -9,6 +9,7 @@ import {
   formatThreshold,
   highAmountApprovers,
   roleList,
+  sharedNames,
   stageLink,
   stageRoles
 } from './guideCopy'
@@ -118,7 +119,7 @@ export default function StageDetail({ role, stage, threshold, linksEnabled, onAs
             <li key={note} className="text-sm leading-relaxed text-finance-body">
               {t(`usageGuide.notes.${note}`, {
                 directors: roleList(t, directorRoles()),
-                prep: t('committee.preparation'),
+                ...sharedNames(t),
                 approvers: roleList(t, directorRequestApprovers())
               })}
             </li>

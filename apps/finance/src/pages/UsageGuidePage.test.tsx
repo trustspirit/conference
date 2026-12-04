@@ -268,13 +268,47 @@ describe('UsageGuidePage', () => {
     expect(chip('finance_ops')).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('links the settings tool only for a system admin account', () => {
+    state.projectRole = 'admin'
+    state.system = 'member'
+    const { unmount } = renderPage()
+    const openSettings = () =>
+      fireEvent.click(
+        within(screen.getByRole('list', { name: ko.usageGuide.toolsTitle })).getByRole('button', {
+          name: ko.usageGuide.tools.settings.name
+        })
+      )
+    openSettings()
+    expect(screen.getByText(/시스템 관리자 계정만/, { selector: 'p' })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: ko.usageGuide.goToScreen, hidden: false })
+    ).toHaveAttribute('href', '/request/new')
+    unmount()
+    state.system = 'admin'
+    renderPage()
+    openSettings()
+    expect(
+      screen
+        .getAllByRole('link', { name: ko.usageGuide.goToScreen })
+        .map((a) => a.getAttribute('href'))
+    ).toContain('/settings')
+  })
+
+  it('names the ops budget from the dashboard tab label', () => {
+    state.overrides = { 'committee.operations': '세션 위원회' }
+    renderPage()
+    const tools = within(screen.getByRole('list', { name: ko.usageGuide.toolsTitle }))
+    fireEvent.click(tools.getByRole('button', { name: ko.dashboard.tabs.opsBudget }))
+    expect(screen.getByText(/세션 위원회가 정한/)).toBeInTheDocument()
+  })
+
   it('expands one tool at a time', () => {
     renderPage()
     const tools = within(screen.getByRole('list', { name: ko.usageGuide.toolsTitle }))
     const dashboard = tools.queryByRole('button', { name: ko.usageGuide.tools.dashboard.name })
     // finance_ops cannot open the dashboard overview, only the ops budget
     expect(dashboard).not.toBeInTheDocument()
-    const ops = tools.getByRole('button', { name: ko.usageGuide.tools.opsBudget.name })
+    const ops = tools.getByRole('button', { name: ko.dashboard.tabs.opsBudget })
     const profile = tools.getByRole('button', { name: ko.usageGuide.tools.profile.name })
     fireEvent.click(ops)
     expect(ops).toHaveAttribute('aria-expanded', 'true')
