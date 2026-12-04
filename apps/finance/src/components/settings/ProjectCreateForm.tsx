@@ -1,4 +1,4 @@
-import { Banner, Button, TextField } from 'trust-ui-react'
+import { Banner, Button, Dialog, TextField } from 'trust-ui-react'
 import { FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
@@ -9,12 +9,15 @@ import { Project } from '../../types'
 import { useCreateProject } from '../../hooks/queries/useProjects'
 import { DEFAULT_APPROVAL_THRESHOLD } from '../../lib/roles'
 
+/** In a dialog (`inDialog`) the buttons go to Dialog.Actions, outside the scrolling content. */
 export default function ProjectCreateForm({
   onCreated,
-  onCancel
+  onCancel,
+  inDialog = false
 }: {
   onCreated: (id: string) => void | Promise<void>
   onCancel?: () => void
+  inDialog?: boolean
 }) {
   const { t } = useTranslation()
   const coarse = useMediaQuery('(pointer: coarse)')
@@ -61,8 +64,8 @@ export default function ProjectCreateForm({
     }
   }
 
-  return (
-    <form onSubmit={handleCreate} className="space-y-3">
+  const fields = (
+    <div className="space-y-3">
       <TextField
         label={t('project.name')}
         required
@@ -84,30 +87,48 @@ export default function ProjectCreateForm({
         autoComplete="off"
       />
       {error && <Banner status="danger" role="alert" title={error} />}
-      <div className="flex justify-end gap-2 pt-2">
-        {onCancel && (
-          <Button
-            shape="pill"
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onCancel}
-            disabled={saving}
-          >
-            {t('common.cancel')}
-          </Button>
-        )}
+    </div>
+  )
+  const actions = (
+    <>
+      {onCancel && (
         <Button
           shape="pill"
-          type="submit"
-          variant="primary"
+          type="button"
+          variant="outline"
           size="sm"
-          disabled={!name.trim()}
-          loading={saving}
+          onClick={onCancel}
+          disabled={saving}
         >
-          {t('project.create')}
+          {t('common.cancel')}
         </Button>
-      </div>
+      )}
+      <Button
+        shape="pill"
+        type="submit"
+        variant="primary"
+        size="sm"
+        disabled={!name.trim()}
+        loading={saving}
+      >
+        {t('project.create')}
+      </Button>
+    </>
+  )
+
+  if (inDialog) {
+    return (
+      <form onSubmit={handleCreate} className="flex min-h-0 flex-col">
+        <Dialog.Content>{fields}</Dialog.Content>
+        <Dialog.Actions>{actions}</Dialog.Actions>
+      </form>
+    )
+  }
+
+  return (
+    <form onSubmit={handleCreate} className="space-y-3">
+      {fields}
+      <div className="flex justify-end gap-2 pt-2">{actions}</div>
     </form>
   )
 }

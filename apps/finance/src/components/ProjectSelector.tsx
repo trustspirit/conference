@@ -235,16 +235,13 @@ export default function ProjectSelector({ onMasthead = false }: { onMasthead?: b
       {createPortal(
         <Dialog open={showCreate} onClose={() => setShowCreate(false)} size="sm">
           <Dialog.Title onClose={() => setShowCreate(false)}>{t('project.create')}</Dialog.Title>
-          <Dialog.Content>
-            {showCreate && (
-              <div className="pb-5">
-                <ProjectCreateForm
-                  onCreated={handleCreated}
-                  onCancel={() => setShowCreate(false)}
-                />
-              </div>
-            )}
-          </Dialog.Content>
+          {showCreate && (
+            <ProjectCreateForm
+              inDialog
+              onCreated={handleCreated}
+              onCancel={() => setShowCreate(false)}
+            />
+          )}
         </Dialog>,
         document.body
       )}
