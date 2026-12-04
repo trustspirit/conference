@@ -7,9 +7,13 @@ describe('isListedMember', () => {
     expect(isListedMember({ projectRole: 'finance_prep', systemRole: 'member' })).toBe(true)
   })
 
-  it('hides conference admins, including system admins whatever their stored role', () => {
+  it('lists a system admin stored with a non-admin role (shown locked as admin)', () => {
+    expect(isListedMember({ projectRole: 'user', systemRole: 'admin' })).toBe(true)
+  })
+
+  it('hides stored admins and super admins, as before', () => {
     expect(isListedMember({ projectRole: 'admin', systemRole: 'member' })).toBe(false)
-    expect(isListedMember({ projectRole: 'user', systemRole: 'admin' })).toBe(false)
+    expect(isListedMember({ projectRole: 'admin', systemRole: 'admin' })).toBe(false)
     expect(isListedMember({ projectRole: 'user', systemRole: 'super_admin' })).toBe(false)
   })
 })

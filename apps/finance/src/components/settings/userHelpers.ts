@@ -19,16 +19,12 @@ export function matchesUserSearch(
 }
 
 /**
- * The members list leaves out conference admins: stored admins, and system admins
- * (who are conference admins wherever they are members, whatever is stored).
+ * The members list leaves out stored conference admins and super admins. A system
+ * admin stored with another role stays listed, shown locked as admin.
  */
 export function isListedMember(member: {
   projectRole: ProjectRole
   systemRole?: AppUser['systemRole']
 }) {
-  return (
-    member.projectRole !== 'admin' &&
-    member.systemRole !== 'admin' &&
-    member.systemRole !== 'super_admin'
-  )
+  return member.projectRole !== 'admin' && member.systemRole !== 'super_admin'
 }

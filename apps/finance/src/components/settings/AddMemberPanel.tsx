@@ -75,7 +75,7 @@ export default function AddMemberPanel({ project }: { project: Project }) {
   const rowProps = (u: AppUser, approving: boolean) => ({
     role: u.systemRole === 'admin' ? ('admin' as const) : (roles[u.uid] ?? 'user'),
     roleLocked: u.systemRole === 'admin',
-    roleLockedHint: t('members.systemAdminRoleHint'),
+    roleLockedHint: t('members.systemAdminAutoAdminHint'),
     // 'admin' is never assignable here; a locked row only shows it.
     roleOptions:
       u.systemRole === 'admin' ? [{ value: 'admin', label: t('role.admin') }] : roleOptions,

@@ -182,10 +182,10 @@ describe('AddMemberPanel', () => {
     const select = within(sysRow).getByLabelText('role.label') as HTMLSelectElement
     expect(select.value).toBe('admin')
     expect(select).toBeDisabled()
-    expect(within(sysRow).getByText('members.systemAdminRoleHint')).toBeInTheDocument()
+    expect(within(sysRow).getByText('members.systemAdminAutoAdminHint')).toBeInTheDocument()
     const actRow = rows.find((r) => within(r).queryByText('act@x.com'))!
     expect(within(actRow).getByLabelText('role.label')).not.toBeDisabled()
-    expect(within(actRow).queryByText('members.systemAdminRoleHint')).not.toBeInTheDocument()
+    expect(within(actRow).queryByText('members.systemAdminAutoAdminHint')).not.toBeInTheDocument()
 
     fireEvent.click(within(sysRow).getByText('members.add'))
     expect(state.mutate).toHaveBeenCalledWith(

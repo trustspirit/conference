@@ -57,7 +57,7 @@ function MemberName({ member, isMe }: { member: ProjectMember; isMe: boolean }) 
   )
 }
 
-function MemberControls({
+export function MemberControls({
   member,
   isMe,
   onRoleChange,
@@ -71,7 +71,13 @@ function MemberControls({
   onDeleteAccount?: (member: ProjectMember) => void
 }) {
   const { t } = useTranslation()
-  const roleOptions = useAssignableRoleOptions()
+  const assignableOptions = useAssignableRoleOptions()
+  // A system admin is a conference admin wherever they are a member, whatever is
+  // stored, so the role cannot be changed here. Removing them still works.
+  const isSystemAdmin = member.systemRole === 'admin'
+  const roleOptions = isSystemAdmin
+    ? [{ value: 'admin', label: t('role.admin') }]
+    : assignableOptions
   return (
     <div className="flex items-center gap-1.5">
       <div className="min-w-0 flex-1 sm:w-44 sm:flex-none">
@@ -79,11 +85,14 @@ function MemberControls({
           size="sm"
           aria-label={t('role.label')}
           options={roleOptions}
-          value={member.projectRole}
-          disabled={isMe}
+          value={isSystemAdmin ? 'admin' : member.projectRole}
+          disabled={isMe || isSystemAdmin}
           onChange={(v) => onRoleChange(member, v as ProjectRole)}
           fullWidth
         />
+        {isSystemAdmin && (
+          <p className="mt-1 text-xs text-finance-muted">{t('members.systemAdminRoleHint')}</p>
+        )}
       </div>
       <Menu>
         <Menu.Trigger>
@@ -112,6 +121,10 @@ function MemberControls({
   )
 }
 
+// System admins sort with the admins they act as.
+const rank = (m: ProjectMember) =>
+  PROJECT_ROLE_RANK[m.systemRole === 'admin' ? 'admin' : m.projectRole] ?? 99
+
 export default function AdminUsersPage() {
   const { t } = useTranslation()
   const { toast } = useToast()
@@ -134,9 +147,7 @@ export default function AdminUsersPage() {
       members
         .filter(isListedMember)
         .sort(
-          (a, b) =>
-            (PROJECT_ROLE_RANK[a.projectRole] ?? 99) - (PROJECT_ROLE_RANK[b.projectRole] ?? 99) ||
-            userDisplayName(a).localeCompare(userDisplayName(b), 'ko')
+          (a, b) => rank(a) - rank(b) || userDisplayName(a).localeCompare(userDisplayName(b), 'ko')
         ),
     [members]
   )
