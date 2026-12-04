@@ -81,57 +81,84 @@ export default function ArchivedItemList({ items, truncated, usdToKrwRate }: Pro
           <EmptyState title={t('common.noData')} />
         ) : (
           <>
-            <FinanceTable variant="embedded" minWidthClassName="min-w-[640px]">
-              <FinanceTable.Head>
-                <tr>
-                  <FinanceTable.Th size="compact">{t('archive.itemList.date')}</FinanceTable.Th>
-                  <FinanceTable.Th size="compact">
-                    {t('archive.itemList.committee')}
-                  </FinanceTable.Th>
-                  <FinanceTable.Th size="compact">{t('archive.itemList.code')}</FinanceTable.Th>
-                  <FinanceTable.Th size="compact">{t('archive.itemList.purpose')}</FinanceTable.Th>
-                  <FinanceTable.Th size="compact" align="right">
-                    {t('archive.itemList.amount')}
-                  </FinanceTable.Th>
-                  <FinanceTable.Th size="compact">{t('archive.itemList.status')}</FinanceTable.Th>
-                </tr>
-              </FinanceTable.Head>
-              <FinanceTable.Body>
-                {rows.map((i, idx) => (
-                  <FinanceTable.Row key={idx} hover={false} className="align-top">
-                    <FinanceTable.Td size="compact" className="whitespace-nowrap">
-                      {i.date}
-                    </FinanceTable.Td>
-                    <FinanceTable.Td size="compact" className="whitespace-nowrap">
-                      {t(`committee.${i.committee}`)}
-                    </FinanceTable.Td>
-                    <FinanceTable.Td size="compact">
-                      <div className="text-xs font-semibold">
-                        {i.budgetCode} · {t(`budgetCode.${i.budgetCode}`)}
-                      </div>
-                      {i.budgetDescKey && (
-                        <div className="text-[11px] text-finance-muted">
-                          {t(`budgetCode.items.${i.budgetDescKey}`)}
+            <div className="hidden sm:block">
+              <FinanceTable variant="embedded" minWidthClassName="min-w-[640px]">
+                <FinanceTable.Head>
+                  <tr>
+                    <FinanceTable.Th size="compact">{t('archive.itemList.date')}</FinanceTable.Th>
+                    <FinanceTable.Th size="compact">
+                      {t('archive.itemList.committee')}
+                    </FinanceTable.Th>
+                    <FinanceTable.Th size="compact">{t('archive.itemList.code')}</FinanceTable.Th>
+                    <FinanceTable.Th size="compact">
+                      {t('archive.itemList.purpose')}
+                    </FinanceTable.Th>
+                    <FinanceTable.Th size="compact" align="right">
+                      {t('archive.itemList.amount')}
+                    </FinanceTable.Th>
+                    <FinanceTable.Th size="compact">{t('archive.itemList.status')}</FinanceTable.Th>
+                  </tr>
+                </FinanceTable.Head>
+                <FinanceTable.Body>
+                  {rows.map((i, idx) => (
+                    <FinanceTable.Row key={idx} hover={false} className="align-top">
+                      <FinanceTable.Td size="compact" className="whitespace-nowrap">
+                        {i.date}
+                      </FinanceTable.Td>
+                      <FinanceTable.Td size="compact" className="whitespace-nowrap">
+                        {t(`committee.${i.committee}`)}
+                      </FinanceTable.Td>
+                      <FinanceTable.Td size="compact">
+                        <div className="text-xs font-semibold">
+                          {i.budgetCode} · {t(`budgetCode.${i.budgetCode}`)}
                         </div>
-                      )}
-                    </FinanceTable.Td>
-                    <FinanceTable.Td size="compact" className="min-w-[12rem]">
-                      {i.description}
-                    </FinanceTable.Td>
-                    <FinanceTable.Td
-                      size="compact"
-                      align="right"
-                      className="whitespace-nowrap font-mono tabular-nums"
-                    >
+                        {i.budgetDescKey && (
+                          <div className="text-[11px] text-finance-muted">
+                            {t(`budgetCode.items.${i.budgetDescKey}`)}
+                          </div>
+                        )}
+                      </FinanceTable.Td>
+                      <FinanceTable.Td size="compact" className="min-w-[12rem]">
+                        {i.description}
+                      </FinanceTable.Td>
+                      <FinanceTable.Td
+                        size="compact"
+                        align="right"
+                        className="whitespace-nowrap font-mono tabular-nums"
+                      >
+                        {renderAmount(i)}
+                      </FinanceTable.Td>
+                      <FinanceTable.Td size="compact">
+                        <StatusBadge status={i.status as RequestStatus} />
+                      </FinanceTable.Td>
+                    </FinanceTable.Row>
+                  ))}
+                </FinanceTable.Body>
+              </FinanceTable>
+            </div>
+
+            <ul className="divide-y divide-finance-border-soft border-y border-finance-border-soft sm:hidden">
+              {rows.map((i, idx) => (
+                <li key={idx} className="py-2.5">
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <span className="truncate text-xs text-finance-muted">
+                      {i.date} · {t(`committee.${i.committee}`)}
+                    </span>
+                    <StatusBadge status={i.status as RequestStatus} />
+                  </div>
+                  <div className="mb-1 flex items-start justify-between gap-2">
+                    <span className="min-w-0 text-xs font-semibold">
+                      {i.budgetCode} · {t(`budgetCode.${i.budgetCode}`)}
+                    </span>
+                    <span className="text-right font-mono text-sm font-semibold tabular-nums">
                       {renderAmount(i)}
-                    </FinanceTable.Td>
-                    <FinanceTable.Td size="compact">
-                      <StatusBadge status={i.status as RequestStatus} />
-                    </FinanceTable.Td>
-                  </FinanceTable.Row>
-                ))}
-              </FinanceTable.Body>
-            </FinanceTable>
+                    </span>
+                  </div>
+                  <p className="text-xs text-finance-muted">{i.description}</p>
+                </li>
+              ))}
+            </ul>
+
             {filtered.length > rows.length && (
               <LoadMoreButton
                 remaining={filtered.length - rows.length}
