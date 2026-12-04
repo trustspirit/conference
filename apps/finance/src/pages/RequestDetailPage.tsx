@@ -100,8 +100,9 @@ export default function RequestDetailPage() {
   })
 
   const isSelf = request?.requestedBy.uid === user?.uid
-  const requesterProjectRole = requester && currentProject?.memberRoles?.[requester.uid]
-  const isDirectorRequest = isDirectorRole(requesterProjectRole)
+  const isDirectorRequest = isDirectorRole(
+    request ? currentProject?.memberRoles?.[request.requestedBy.uid] : undefined
+  )
 
   const decisions = useRequestDecisions({
     request,
