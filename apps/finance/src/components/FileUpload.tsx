@@ -14,7 +14,6 @@ interface ExistingFile {
 interface Props {
   files: File[]
   onFilesChange: (files: File[]) => void
-  label?: string
   required?: boolean
   disabled?: boolean
   existingCount?: number
@@ -57,7 +56,6 @@ function PreviewTile({
 export default function FileUpload({
   files,
   onFilesChange,
-  label,
   required = true,
   disabled = false,
   existingCount,
@@ -80,7 +78,7 @@ export default function FileUpload({
   return (
     <div className="mb-6" data-field="receipts">
       <p className="mb-1 text-sm font-medium text-finance-text-secondary">
-        {label ?? t('field.receipts')}
+        {t('field.receipts')}
         {required && <span className="text-finance-danger"> *</span>}
       </p>
       {showExisting && !!existingCount && existingCount > 0 && existingLabel && (

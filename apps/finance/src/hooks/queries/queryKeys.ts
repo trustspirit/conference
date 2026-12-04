@@ -35,7 +35,6 @@ export const queryKeys = {
     joinRequests: (projectId: string) => ['projects', projectId, 'joinRequests'] as const
   },
   settlements: {
-    all: (projectId: string) => ['settlements', projectId] as const,
     detail: (id: string) => ['settlements', id] as const,
     infinite: (projectId: string, committee?: string) =>
       ['settlements', projectId, 'infinite', committee] as const,

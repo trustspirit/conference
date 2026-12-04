@@ -7,7 +7,7 @@ export interface BudgetUsage {
   warning: boolean
 }
 
-export const DEFAULT_BUDGET_WARNING_THRESHOLD = 85
+const DEFAULT_BUDGET_WARNING_THRESHOLD = 85
 
 /**
  * Budget usage as shown in the warning banner. USD spending is converted with the

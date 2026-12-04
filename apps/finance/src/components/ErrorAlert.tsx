@@ -3,20 +3,19 @@ import { Banner } from 'trust-ui-react'
 
 interface Props {
   errors: string[]
-  title?: string
 }
 
-export default function ErrorAlert({ errors, title }: Props) {
+export default function ErrorAlert({ errors }: Props) {
   const { t } = useTranslation()
   if (errors.length === 0) return null
 
-  const single = !title && errors.length === 1
+  const single = errors.length === 1
   return (
     <Banner
       role="alert"
       status="danger"
       className="mb-6"
-      title={single ? errors[0] : (title ?? t('form.checkErrors'))}
+      title={single ? errors[0] : t('form.checkErrors')}
       description={
         single ? undefined : (
           <ul className="list-inside list-disc space-y-1">

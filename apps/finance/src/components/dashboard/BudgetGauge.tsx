@@ -33,7 +33,7 @@ interface Props {
  * The single definition of "remaining budget" used by the figure, its colour
  * and its percentage, so the three can never disagree again.
  */
-export function computeRemaining(
+function computeRemaining(
   totalBudget: number,
   approvedAmount: number,
   pendingAmount: number

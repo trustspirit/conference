@@ -194,26 +194,6 @@ export function checkRedistribution(
   return { kind: 'needed', context }
 }
 
-/**
- * Computes the deficit and pool when reducing the total budget below the current sum.
- */
-export function computeReduceTotalContext(
-  currentCategories: OpsBudgetCategory[],
-  newTotalKrw: number
-): RedistributeContext {
-  const currentSum = currentCategories.reduce((s, c) => s + c.allocatedKrw, 0)
-  return {
-    deficit: currentSum - newTotalKrw,
-    newSum: currentSum,
-    totalKrw: newTotalKrw,
-    availablePool: currentCategories.map((c) => ({
-      id: c.id,
-      name: c.name,
-      allocatedKrw: c.allocatedKrw
-    }))
-  }
-}
-
 export interface IncludableItem {
   requestId: string
   itemIndex: number

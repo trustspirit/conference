@@ -70,22 +70,6 @@ export async function fetchSettlementsByBatchIds(
   return snaps.flatMap((snap) => toSettlements(snap.docs))
 }
 
-export function useSettlements(projectId: string | undefined) {
-  return useQuery({
-    queryKey: queryKeys.settlements.all(projectId!),
-    queryFn: async () => {
-      const q = query(
-        collection(db, 'settlements'),
-        where('projectId', '==', projectId),
-        orderBy('createdAt', 'desc')
-      )
-      const snap = await getDocs(q)
-      return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Settlement)
-    },
-    enabled: !!projectId
-  })
-}
-
 export function useInfiniteSettlements(projectId: string | undefined, committee?: Committee) {
   return useInfiniteQuery({
     queryKey: queryKeys.settlements.infinite(projectId!, committee),

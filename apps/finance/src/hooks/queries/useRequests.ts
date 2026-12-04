@@ -11,7 +11,6 @@ import {
   getDocs,
   getDoc,
   doc,
-  addDoc,
   updateDoc,
   query,
   where,
@@ -286,23 +285,6 @@ export function useRequest(id: string | undefined) {
       return { id: snap.id, ...snap.data() } as PaymentRequest
     },
     enabled: !!id
-  })
-}
-
-export function useCreateRequest() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async (
-      data: Omit<PaymentRequest, 'id' | 'createdAt'> & { createdAt?: unknown }
-    ) => {
-      const docData = stripUndefined({ ...data, createdAt: serverTimestamp() })
-      const ref = await addDoc(collection(db, 'requests'), docData)
-      return ref.id
-    },
-    onSuccess: (id, variables) => {
-      invalidateRequestCaches(queryClient, variables.projectId, id)
-    }
   })
 }
 

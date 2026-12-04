@@ -37,9 +37,7 @@ interface Props {
   totalAmount?: number
   /** Optional USD total (shown alongside KRW totalAmount when > 0) */
   totalAmountUsd?: number
-  totalLabel?: string
   confirmLabel?: string
-  cancelLabel?: string
   /** Items for receipt cross-check */
   requestItems?: RequestItem[]
   /** Receipt files for preview */
@@ -56,18 +54,14 @@ export default function ConfirmModal({
   items,
   totalAmount,
   totalAmountUsd,
-  totalLabel,
   confirmLabel,
-  cancelLabel,
   requestItems,
   receiptFiles,
   isPending = false
 }: Props) {
   const { t } = useTranslation()
   const resolvedTitle = title ?? t('form.confirmTitle')
-  const resolvedTotalLabel = totalLabel ?? t('field.totalAmount')
   const resolvedConfirm = confirmLabel ?? t('form.confirmSubmit')
-  const resolvedCancel = cancelLabel ?? t('common.cancel')
 
   const files = receiptFiles ?? []
   const hasReceiptPreview = files.length > 0
@@ -93,7 +87,7 @@ export default function ConfirmModal({
         {totalAmount !== undefined && (
           <div className="bg-finance-primary-surface border border-finance-border rounded p-3 mb-4">
             <div className="flex justify-between text-sm font-medium gap-2">
-              <span>{resolvedTotalLabel}</span>
+              <span>{t('field.totalAmount')}</span>
               <span className="text-right tabular-nums">
                 {formatTotals(totalAmount, totalAmountUsd || 0)}
               </span>
@@ -183,7 +177,7 @@ export default function ConfirmModal({
       </Dialog.Content>
       <Dialog.Actions>
         <Button variant="outline" onClick={onClose} disabled={isPending}>
-          {resolvedCancel}
+          {t('common.cancel')}
         </Button>
         <Button variant="primary" onClick={onConfirm} loading={isPending}>
           {resolvedConfirm}

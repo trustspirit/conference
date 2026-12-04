@@ -33,9 +33,6 @@ import {
   loadingDocumentHtml
 } from './pdfTemplates'
 
-export { expandReceiptImages } from './pdfReceipts'
-export { signatureImg } from './pdfTemplates'
-
 export interface PdfExportOptions {
   includeBankBooks?: boolean
   originalRequests?: PaymentRequest[]
@@ -304,7 +301,7 @@ function renderIndividualForm(params: {
  * cover (budget code summary + signatures), payee summary (multiple payees),
  * per-request individual forms with their receipts, then optional bank books.
  */
-export async function buildBatchSettlementHtml(
+async function buildBatchSettlementHtml(
   settlements: Settlement[],
   documentNo = '',
   projectName = '',

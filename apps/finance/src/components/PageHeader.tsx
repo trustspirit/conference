@@ -17,7 +17,6 @@ interface Props {
   title: string
   description?: string
   backTo?: string
-  backLabel?: string
   action?: ActionItem
   actions?: ActionItem[]
 }
@@ -47,14 +46,7 @@ function ActionButton({ action }: { action: ActionItem }) {
   )
 }
 
-export default function PageHeader({
-  title,
-  description,
-  backTo,
-  backLabel,
-  action,
-  actions
-}: Props) {
+export default function PageHeader({ title, description, backTo, action, actions }: Props) {
   const { t } = useTranslation()
   const allActions = actions ?? (action ? [action] : [])
 
@@ -62,7 +54,7 @@ export default function PageHeader({
     <div className="mb-6">
       {backTo && (
         <TextLink to={backTo} back className="mb-2">
-          {backLabel || t('common.back')}
+          {t('common.back')}
         </TextLink>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">

@@ -10,18 +10,12 @@ interface TabsProps<K extends string> {
   tabs: TabDef<K>[]
   active: K
   onChange: (key: K) => void
-  className?: string
 }
 
-export default function Tabs<K extends string>({
-  tabs,
-  active,
-  onChange,
-  className = ''
-}: TabsProps<K>) {
+export default function Tabs<K extends string>({ tabs, active, onChange }: TabsProps<K>) {
   if (tabs.length <= 1) return null
   return (
-    <TuiTabs value={active} onChange={(value) => onChange(value as K)} className={className}>
+    <TuiTabs value={active} onChange={(value) => onChange(value as K)}>
       <TuiTabs.List>
         {tabs.map((tab) => (
           <TuiTabs.Trigger key={tab.key} value={tab.key}>

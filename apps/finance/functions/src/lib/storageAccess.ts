@@ -1,4 +1,4 @@
-export const STAFF_ROLES: ReadonlySet<string> = new Set([
+const STAFF_ROLES: ReadonlySet<string> = new Set([
   'admin',
   'super_admin',
   'executive',
@@ -10,7 +10,7 @@ export const STAFF_ROLES: ReadonlySet<string> = new Set([
   'approver_prep'
 ])
 
-export const COMMITTEES: ReadonlySet<string> = new Set(['operations', 'preparation'])
+const COMMITTEES: ReadonlySet<string> = new Set(['operations', 'preparation'])
 
 export interface ProjectRoles {
   id: string

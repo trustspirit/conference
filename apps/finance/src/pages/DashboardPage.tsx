@@ -23,7 +23,7 @@ import { BUDGET_COUNTED_STATUSES } from '../lib/budgetStatuses'
 import { useDashboardStats } from '../hooks/queries/useCloudFunctions'
 import { useBudgetUsage } from '../hooks/useBudgetUsage'
 import { formatAmount } from '../lib/currency'
-import { canViewOpsBudgetTab, canViewProjectOverviewTab } from '../lib/opsBudgetRoles'
+import { can } from '../lib/permissions'
 import { resolveUsdToKrwRate } from '../components/dashboard/opsBudgetSelectors'
 
 type DashboardTab = 'overview' | 'opsBudget'
@@ -154,9 +154,9 @@ export default function DashboardPage() {
 
   const tabs = useMemo<TabDef<DashboardTab>[]>(() => {
     const defs: TabDef<DashboardTab>[] = []
-    if (canViewProjectOverviewTab(role))
+    if (role && can(role, 'project.viewDashboard'))
       defs.push({ key: 'overview', label: t('dashboard.tabs.overview') })
-    if (canViewOpsBudgetTab(role))
+    if (role && can(role, 'opsBudget.access'))
       defs.push({ key: 'opsBudget', label: t('dashboard.tabs.opsBudget') })
     return defs
   }, [role, t])

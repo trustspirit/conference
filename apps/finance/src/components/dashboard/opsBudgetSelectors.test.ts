@@ -5,7 +5,6 @@ import {
   diffIncludableItems,
   paletteColor,
   computeRedistributeContext,
-  computeReduceTotalContext,
   checkRedistribution,
   effectiveTotalKrw,
   sortCategories,
@@ -278,27 +277,6 @@ describe('computeRedistributeContext', () => {
     expect(ctx.availablePool.map((p) => p.id)).toEqual(['c2'])
     // newSum = 2000 + 4000 = 6000; deficit = 6000 - 5000 = 1000
     expect(ctx.deficit).toBe(1000)
-  })
-})
-
-describe('computeReduceTotalContext', () => {
-  const cats: OpsBudgetCategory[] = [
-    { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 1000, sortIndex: 0 },
-    { id: 'c2', name: 'B', budgetCode: 5110, allocatedKrw: 2000, sortIndex: 1 }
-  ]
-
-  it('returns deficit > 0 when reducing below sum', () => {
-    // currentSum = 3000; newTotal = 2000; deficit = 1000
-    expect(computeReduceTotalContext(cats, 2000).deficit).toBe(1000)
-  })
-
-  it('returns deficit ≤ 0 when new total ≥ sum', () => {
-    // currentSum = 3000; newTotal = 4000; deficit = -1000
-    expect(computeReduceTotalContext(cats, 4000).deficit).toBe(-1000)
-  })
-
-  it('pool includes all categories', () => {
-    expect(computeReduceTotalContext(cats, 2000).availablePool).toHaveLength(2)
   })
 })
 

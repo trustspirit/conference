@@ -14,7 +14,7 @@ function Busy({ children, className = '' }: { children: React.ReactNode; classNa
   )
 }
 
-export function PageHeaderSkeleton({ withAction = true }: { withAction?: boolean }) {
+function PageHeaderSkeleton({ withAction = true }: { withAction?: boolean }) {
   return (
     <div className="mb-6 flex items-center justify-between gap-3">
       <Skeleton width={160} height={28} shape="rect" />

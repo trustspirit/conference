@@ -10,13 +10,8 @@ export function effectiveSystemRole(appUser: AppUser | null | undefined): System
 export const DEFAULT_APPROVAL_THRESHOLD = 600000
 
 /** Check if role has admin-level privileges */
-export function isAdmin(role: ProjectRole): boolean {
+function isAdmin(role: ProjectRole): boolean {
   return role === 'admin'
-}
-
-/** Can review requests (finance_ops for operations, finance_prep for all) */
-export function canReview(role: ProjectRole): boolean {
-  return ['finance_ops', 'finance_prep', 'admin'].includes(role)
 }
 
 /** Can review a specific committee's requests */
@@ -24,18 +19,6 @@ export function canReviewCommittee(role: ProjectRole, committee: Committee): boo
   if (isAdmin(role) || role === 'finance_prep') return true
   if (role === 'finance_ops' && committee === 'operations') return true
   return false
-}
-
-/** Can final-approve requests (reviewed->approved) */
-export function canFinalApprove(role: ProjectRole): boolean {
-  return [
-    'approver_ops',
-    'approver_prep',
-    'session_director',
-    'logistic_admin',
-    'executive',
-    'admin'
-  ].includes(role)
 }
 
 /** Can final-approve a specific committee's requests (ignoring amount) */
@@ -123,7 +106,7 @@ export function isStaff(role: ProjectRole): boolean {
 }
 
 /** All roles for dropdown (super_admin is NOT included — only settable via Firestore) */
-export const ALL_ROLES: ProjectRole[] = [
+const ALL_ROLES: ProjectRole[] = [
   'user',
   'finance_ops',
   'approver_ops',

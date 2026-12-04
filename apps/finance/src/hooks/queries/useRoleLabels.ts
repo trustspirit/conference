@@ -4,10 +4,6 @@ import { doc, onSnapshot, setDoc } from 'firebase/firestore'
 import { db } from '@conference/firebase'
 import { ROLE_KEYS, type RoleLabelMap, type RoleLabels } from '../../lib/roleNames'
 
-// Role keys and label types live in lib/roleNames, free of Firebase, so copy
-// helpers can use them without pulling in the SDK.
-export { ROLE_KEYS, type RoleKey, type RoleLabelMap, type RoleLabels } from '../../lib/roleNames'
-
 export const ROLE_LABEL_MAX_LENGTH = 20
 
 /**

@@ -13,15 +13,16 @@ export interface SignaturePadRef {
 const isCoarsePointer = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches
 
+const width = 400
+const height = 150
+
 interface Props {
-  width?: number
-  height?: number
   initialData?: string
   onChange?: (dataUrl: string) => void
 }
 
 const SignaturePad = forwardRef<SignaturePadRef, Props>(function SignaturePad(
-  { width = 400, height = 150, initialData, onChange },
+  { initialData, onChange },
   ref
 ) {
   const { t } = useTranslation()
@@ -52,7 +53,7 @@ const SignaturePad = forwardRef<SignaturePadRef, Props>(function SignaturePad(
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
     initializedRef.current = false
-  }, [getCtx, width, height])
+  }, [getCtx])
 
   useEffect(() => {
     if (initializedRef.current || !initialData) return
@@ -135,7 +136,7 @@ const SignaturePad = forwardRef<SignaturePadRef, Props>(function SignaturePad(
     // An empty pad is ready to sign, except on touch screens (see isCoarsePointer).
     setEditing(!isCoarsePointer())
     onChange?.('')
-  }, [getCtx, width, height, onChange])
+  }, [getCtx, onChange])
 
   useImperativeHandle(
     ref,

@@ -8,7 +8,9 @@ vi.mock('pdfjs-dist', () => ({
 }))
 vi.mock('@conference/firebase', () => ({ functions: {} }))
 
-import { expandReceiptImages, signatureImg, exportBatchSettlementPdf } from './pdfExport'
+import { exportBatchSettlementPdf } from './pdfExport'
+import { expandReceiptImages } from './pdfReceipts'
+import { signatureImg } from './pdfTemplates'
 import type { Receipt } from '../types'
 
 const receipt = (fileName: string): Receipt => ({

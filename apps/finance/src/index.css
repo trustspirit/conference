@@ -21,15 +21,11 @@ html {
   --tui-z-dropdown: 1100;
   --finance-primary: #002c5f;
   --finance-primary-hover: #001f43;
-  --finance-primary-active: #001832;
   --finance-primary-surface: #e8eef5;
-  --finance-primary-surface-hover: #dce6f0;
   --finance-primary-subtle: #f0f4f8;
-  --finance-primary-soft: #e7edf4;
   --finance-accent: #007fa8;
   --finance-link: #0a58b0;
   --finance-seal: #c9a23f;
-  --finance-accent-hover: #006987;
   --finance-bg: #f6f7f9;
   --finance-panel: #ffffff;
   --finance-surface: #f8fafc;
@@ -46,7 +42,6 @@ html {
   --finance-placeholder: #9aa4b2;
   --finance-chart-muted: #d1d5db;
   --finance-warning: #9a6b00;
-  --finance-warning-hover: #7f5700;
   --finance-danger: #c2262e;
   --finance-danger-hover: #a11e25;
   --finance-danger-bg: #fdeeee;
@@ -67,17 +62,10 @@ html {
 
 @theme {
   --color-finance-primary: var(--finance-primary);
-  --color-finance-primary-hover: var(--finance-primary-hover);
-  --color-finance-primary-active: var(--finance-primary-active);
   --color-finance-primary-surface: var(--finance-primary-surface);
-  --color-finance-primary-surface-hover: var(--finance-primary-surface-hover);
   --color-finance-primary-subtle: var(--finance-primary-subtle);
-  --color-finance-primary-soft: var(--finance-primary-soft);
   --color-finance-accent: var(--finance-accent);
-  --color-finance-link: var(--finance-link);
   --color-finance-seal: var(--finance-seal);
-  --color-finance-accent-hover: var(--finance-accent-hover);
-  --color-finance-bg: var(--finance-bg);
   --color-finance-panel: var(--finance-panel);
   --color-finance-surface: var(--finance-surface);
   --color-finance-muted-surface: var(--finance-muted-surface);
@@ -91,16 +79,12 @@ html {
   --color-finance-neutral: var(--finance-neutral);
   --color-finance-neutral-subtle: var(--finance-neutral-subtle);
   --color-finance-placeholder: var(--finance-placeholder);
-  --color-finance-chart-muted: var(--finance-chart-muted);
   --color-finance-warning: var(--finance-warning);
-  --color-finance-warning-hover: var(--finance-warning-hover);
   --color-finance-warning-bg: var(--finance-warning-bg);
   --color-finance-warning-border: var(--finance-warning-border);
   --color-finance-danger: var(--finance-danger);
-  --color-finance-danger-hover: var(--finance-danger-hover);
   --color-finance-danger-bg: var(--finance-danger-bg);
   --color-finance-danger-border: var(--finance-danger-border);
-  --color-finance-success: var(--finance-accent);
   --color-finance-success-bg: var(--finance-success-bg);
   --color-finance-success-border: var(--finance-success-border);
   --color-finance-selected-ring: var(--finance-selected-ring);
@@ -153,85 +137,9 @@ body {
   box-shadow: 0 2px 8px rgba(16, 24, 40, 0.035);
 }
 
-.finance-primary-button {
-  background-color: var(--finance-primary);
-  color: #ffffff;
-}
-
-.finance-primary-button:hover {
-  background-color: var(--finance-primary-hover);
-}
-
-.finance-secondary-button {
-  background-color: #ffffff;
-  color: var(--finance-primary);
-  border: 1px solid var(--finance-border-hover);
-}
-
-.finance-secondary-button:hover {
-  background-color: var(--finance-primary-subtle);
-}
-
-.finance-danger-button {
-  background-color: var(--finance-danger);
-  color: #ffffff;
-}
-
-.finance-danger-button:hover {
-  background-color: var(--finance-danger-hover);
-}
-
-.finance-ghost-button {
-  background-color: transparent;
-  color: var(--finance-primary);
-  border: 1px solid transparent;
-}
-
-.finance-ghost-button:hover {
-  background-color: var(--finance-primary-subtle);
-}
-
 input[type='checkbox'],
 input[type='radio'] {
   accent-color: var(--finance-primary);
-}
-
-.finance-checkbox,
-.finance-radio {
-  width: 1rem;
-  height: 1rem;
-  flex-shrink: 0;
-  border: 1px solid var(--finance-border);
-  background-color: #ffffff;
-  accent-color: var(--finance-primary);
-  cursor: pointer;
-}
-
-.finance-checkbox {
-  border-radius: 0.25rem;
-}
-
-.finance-radio {
-  border-radius: 9999px;
-}
-
-.finance-checkbox:hover:not(:disabled),
-.finance-radio:hover:not(:disabled) {
-  border-color: var(--finance-primary);
-}
-
-.finance-checkbox:focus-visible,
-.finance-radio:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px #ffffff,
-    0 0 0 4px rgba(0, 44, 95, 0.28);
-}
-
-.finance-checkbox:disabled,
-.finance-radio:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
 }
 
 .finance-nav-active {
@@ -350,12 +258,6 @@ input[type='radio'] {
   border-inline-start: 1px solid var(--tui-rule) !important;
 }
 
-.finance-tab-active {
-  background-color: var(--finance-primary);
-  border-color: var(--finance-primary);
-  color: #ffffff;
-}
-
 .finance-table-embedded {
   background-color: var(--finance-panel);
   border: 1px solid var(--finance-table-border);
@@ -431,22 +333,6 @@ input[type='radio'] {
 
 .finance-table-cell-compact {
   padding: 0.5rem 0.75rem;
-}
-
-.finance-chip {
-  background-color: var(--finance-surface);
-  border: 1px solid var(--finance-border);
-  color: var(--finance-muted);
-}
-
-.finance-chip:hover {
-  border-color: var(--finance-primary);
-}
-
-.finance-chip-selected {
-  background-color: var(--finance-success-bg);
-  border: 1px solid var(--finance-success-border);
-  color: var(--finance-accent);
 }
 
 .finance-success-text {

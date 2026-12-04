@@ -27,7 +27,7 @@ interface Props {
   onRoutePathChange?: (path: number[] | undefined) => void
 }
 
-export const TRANSPORT_BUDGET_CODE = 5110
+const TRANSPORT_BUDGET_CODE = 5110
 export const DEFAULT_PER_KM_RATE = 250
 
 const emptyTransportDetail = (): TransportDetail => ({

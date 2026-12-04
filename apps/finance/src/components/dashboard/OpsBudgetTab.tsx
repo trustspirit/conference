@@ -32,7 +32,7 @@ function TabLabel({ label, count }: { label: string; count: number }) {
   )
 }
 
-export function OpsBudgetTabSkeleton() {
+function OpsBudgetTabSkeleton() {
   return (
     <div aria-busy="true">
       <OpsBudgetSummaryCardsSkeleton />

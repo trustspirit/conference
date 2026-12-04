@@ -27,7 +27,7 @@ export interface CategoryDraft {
 
 type RedistributePool = Array<{ id: string; name: string; allocatedKrw: number }>
 
-export type RedistributeState =
+type RedistributeState =
   | {
       mode: 'add' | 'edit'
       pool: RedistributePool

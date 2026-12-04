@@ -41,7 +41,6 @@ function ShrinkIcon() {
 
 interface Props {
   receipts: Receipt[]
-  title?: string
   /** storagePath → 명시적 표시 크기. 키가 없으면 `defaultSize`를 상속한다. */
   displaySizes?: ReceiptDisplaySizes
   /** 프로젝트의 기본 표시 크기. 생략하면 'normal'. */
@@ -55,7 +54,6 @@ interface Props {
 
 export default function ReceiptGallery({
   receipts,
-  title,
   displaySizes,
   defaultSize,
   onToggleDisplaySize,
@@ -74,7 +72,7 @@ export default function ReceiptGallery({
   return (
     <div className="mb-6">
       <h3 className="mb-3 text-sm font-medium text-finance-primary">
-        {title ?? t('field.receipts')} ({receipts.length})
+        {t('field.receipts')} ({receipts.length})
       </h3>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {receipts.map((r, i) => {

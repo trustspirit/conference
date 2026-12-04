@@ -4,7 +4,6 @@ import { Button } from 'trust-ui-react'
 
 interface Props {
   children: ReactNode
-  fallback?: (error: Error, reset: () => void) => ReactNode
 }
 
 interface State {
@@ -29,8 +28,6 @@ export default class ErrorBoundary extends Component<Props, State> {
   render() {
     const { error } = this.state
     if (!error) return this.props.children
-
-    if (this.props.fallback) return this.props.fallback(error, this.reset)
 
     const t = i18n.t.bind(i18n)
     return (

@@ -1,6 +1,6 @@
 import { Currency, RequestItem } from '../types'
 
-export const DEFAULT_CURRENCY: Currency = 'KRW'
+const DEFAULT_CURRENCY: Currency = 'KRW'
 export const CURRENCY_OPTIONS: Currency[] = ['KRW', 'USD']
 
 export const CURRENCY_SYMBOL: Record<Currency, string> = {

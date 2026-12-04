@@ -354,57 +354,6 @@ function getSettlementBudgetCodeCsvCellValue(
   }
 }
 
-function getSettlementCsvCellValue(
-  s: Settlement,
-  key: SettlementCsvColumnKey,
-  requestDateMap?: Map<string, string>
-): string {
-  switch (key) {
-    case 'payee':
-      return s.payee
-    case 'committee':
-      return getCommitteeLabel(s.committee)
-    case 'budgetCode':
-      return [...new Set(s.items.map((i) => String(i.budgetCode)))].join('/')
-    case 'totalAmount':
-      return String(s.totalAmount)
-    case 'totalAmountUsd':
-      return s.totalAmountUsd ? String(s.totalAmountUsd) : ''
-    case 'currency':
-      return [...new Set(s.items.map(getItemCurrency))].sort().join('/')
-    case 'requestDate':
-      return requestDateMap ? getEarliestRequestDate(s, requestDateMap) : ''
-    case 'date':
-      return formatFirestoreDate(s.createdAt)
-    case 'bank':
-      return s.bankName || ''
-    case 'bankAccount':
-      return s.bankAccount || ''
-    case 'itemDescriptions':
-      return s.items.map((i) => i.description).join(', ')
-    case 'approvedBy':
-      return s.approvedBy?.name || ''
-    default: {
-      const _exhaustive: never = key
-      return _exhaustive
-    }
-  }
-}
-
-export function exportSettlementsCsv(
-  settlements: Settlement[],
-  requestDateMap: Map<string, string>,
-  columns: SettlementCsvColumnKey[] = DEFAULT_SETTLEMENT_CSV_COLUMNS
-) {
-  const header = columns.map((key) => escapeCsvField(getSettlementCsvColumnLabel(key)))
-  const rows = settlements.map((s) =>
-    columns
-      .map((key) => escapeCsvField(getSettlementCsvCellValue(s, key, requestDateMap)))
-      .join(',')
-  )
-  downloadCsv(header, rows, 'settlements')
-}
-
 export function exportSettlementsByBudgetCodeCsv(
   settlements: Settlement[],
   requestDateMap: Map<string, string>,

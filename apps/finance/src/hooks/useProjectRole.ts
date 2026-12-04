@@ -1,7 +1,6 @@
 import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
 import { AppUser, Project, ProjectRole } from '../types'
-import { Action, can } from '../lib/permissions'
 import { effectiveSystemRole } from '../lib/roles'
 
 export { effectiveSystemRole }
@@ -28,9 +27,4 @@ export function useProjectRole(): ProjectRole | null {
   const { appUser } = useAuth()
   const { currentProject } = useProject()
   return effectiveProjectRole(appUser, currentProject)
-}
-
-export function useCan(action: Action): boolean {
-  const role = useProjectRole()
-  return can(role, action)
 }

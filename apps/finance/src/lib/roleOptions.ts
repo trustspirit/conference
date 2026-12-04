@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { ProjectRole } from '../types'
 
 /** Project roles in the order they are offered in role pickers (least → most privileged). */
-export const PROJECT_ROLE_OPTIONS: ProjectRole[] = [
+const PROJECT_ROLE_OPTIONS: ProjectRole[] = [
   'user',
   'finance_ops',
   'approver_ops',
@@ -20,7 +20,7 @@ export const PROJECT_ROLE_OPTIONS: ProjectRole[] = [
  * set up once when a project is created and are deliberately kept off these
  * screens, so 'admin' is never offered.
  */
-export const ASSIGNABLE_PROJECT_ROLES: ProjectRole[] = PROJECT_ROLE_OPTIONS.filter(
+const ASSIGNABLE_PROJECT_ROLES: ProjectRole[] = PROJECT_ROLE_OPTIONS.filter(
   (role) => role !== 'admin'
 )
 

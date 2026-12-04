@@ -3,7 +3,6 @@ import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { UNIQUE_BUDGET_CODES } from '../../constants/budgetCodes'
 import { useUpdateProject } from '../../hooks/queries/useProjects'
-import { useProjectRole } from '../../hooks/useProjectRole'
 import FinanceTable from '../table/FinanceTable'
 import { krw } from './moneyFormat'
 import ConfirmActionDialog, { type ConfirmAction } from '../settings/ConfirmActionDialog'
@@ -19,7 +18,6 @@ function SettingPanel({
   title,
   editing,
   dirty,
-  canEdit = true,
   saving,
   onEdit,
   onCancel,
@@ -29,7 +27,6 @@ function SettingPanel({
   title: string
   editing: boolean
   dirty: boolean
-  canEdit?: boolean
   saving: boolean
   onEdit: () => void
   onCancel: () => void
@@ -60,21 +57,20 @@ function SettingPanel({
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h3 className="text-sm font-semibold text-finance-primary">{title}</h3>
-          {canEdit &&
-            (editing ? (
-              <div className="flex gap-2">
-                <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-                  {t('common.cancel')}
-                </Button>
-                <Button type="submit" variant="primary" size="sm" loading={saving}>
-                  {t('common.save')}
-                </Button>
-              </div>
-            ) : (
-              <Button type="button" variant="ghost" size="sm" onClick={onEdit}>
-                {t('common.edit')}
+          {editing ? (
+            <div className="flex gap-2">
+              <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+                {t('common.cancel')}
               </Button>
-            ))}
+              <Button type="submit" variant="primary" size="sm" loading={saving}>
+                {t('common.save')}
+              </Button>
+            </div>
+          ) : (
+            <Button type="button" variant="ghost" size="sm" onClick={onEdit}>
+              {t('common.edit')}
+            </Button>
+          )}
         </div>
         {children}
       </form>
@@ -95,7 +91,6 @@ export default function BudgetSettingsSection({
   const { t } = useTranslation()
   const { toast } = useToast()
   const updateProject = useUpdateProject()
-  const canEditRate = useProjectRole() === 'admin'
   const budget = project.budgetConfig ?? { totalBudget: 0, byCode: {} }
   const docNo = project.documentNo ?? ''
   const usdToKrwRate = project.usdToKrwRate ?? 0
@@ -282,7 +277,6 @@ export default function BudgetSettingsSection({
         title={t('dashboard.opsBudget.usdRateLabel')}
         editing={editing.rate}
         dirty={tempRate !== usdToKrwRate}
-        canEdit={canEditRate}
         saving={saving === 'rate'}
         onEdit={() => {
           setTempRate(usdToKrwRate)
@@ -298,7 +292,7 @@ export default function BudgetSettingsSection({
             ? `1 USD = ${krw(usdToKrwRate)}`
             : t('dashboard.opsBudget.usdRateNotSet')}
         </p>
-        {canEditRate && editing.rate && (
+        {editing.rate && (
           <div className="mt-2 flex items-center gap-2">
             <span className="text-sm text-finance-muted">1 USD =</span>
             <TextField

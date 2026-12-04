@@ -8,15 +8,13 @@ interface Props {
   fetchNextPage: () => void
   /** The last page failed: stop auto-loading and offer a retry instead. */
   failed?: boolean
-  rootRef?: React.RefObject<HTMLElement | null>
 }
 
 export default function InfiniteScrollSentinel({
   hasNextPage,
   isFetchingNextPage,
   fetchNextPage,
-  failed = false,
-  rootRef
+  failed = false
 }: Props) {
   const { t } = useTranslation()
   const sentinelRef = useRef<HTMLDivElement>(null)
@@ -40,12 +38,12 @@ export default function InfiniteScrollSentinel({
           fetchNextPage()
         }
       },
-      { root: rootRef?.current ?? null, rootMargin: '100px' }
+      { rootMargin: '100px' }
     )
 
     observer.observe(el)
     return () => observer.disconnect()
-  }, [rootRef, hasNextPage, isFetchingNextPage])
+  }, [hasNextPage, isFetchingNextPage])
 
   if (!hasNextPage) return null
   if (failed && !isFetchingNextPage)

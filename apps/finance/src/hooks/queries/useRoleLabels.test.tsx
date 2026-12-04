@@ -21,7 +21,7 @@ vi.mock('firebase/firestore', () => ({
 }))
 vi.mock('@conference/firebase', () => ({ db: {} }))
 
-import { ROLE_KEYS, useRoleLabels, useSaveRoleLabels } from './useRoleLabels'
+import { useRoleLabels, useSaveRoleLabels } from './useRoleLabels'
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
@@ -34,23 +34,6 @@ beforeEach(() => {
   fs.unsubscribe = vi.fn()
   fs.setDoc.mockReset()
   fs.setDoc.mockResolvedValue(undefined)
-})
-
-describe('ROLE_KEYS', () => {
-  it('lists the nine project roles and super_admin', () => {
-    expect(ROLE_KEYS).toEqual([
-      'user',
-      'finance_ops',
-      'finance_prep',
-      'approver_ops',
-      'approver_prep',
-      'session_director',
-      'logistic_admin',
-      'executive',
-      'admin',
-      'super_admin'
-    ])
-  })
 })
 
 describe('useRoleLabels', () => {
