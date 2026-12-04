@@ -103,7 +103,8 @@ service cloud.firestore {
     // approvers. A threshold of 0 means no limit, and 600000 is the client default.
     function withinApprovalThreshold(data, project) {
       let rate = project.get('usdToKrwRate', 0);
-      let limit = project.get('directorApprovalThreshold', 600000);
+      let set = project.get('directorApprovalThreshold', null);
+      let limit = set == null ? 600000 : set;
       return hasNoUsdAmount(data)
         ? (limit <= 0 || data.totalAmount <= limit)
         : (rate is number && rate > 0 && data.totalAmountUsd is number
