@@ -370,6 +370,7 @@
     "noApproved": "No approved requests.",
     "noSettlements": "No settlements yet.",
     "settleConfirm": "Settle {{count}} requests?\n{{payeeCount}} consolidated reports will be generated.",
+    "settledDone": "Settled {{count}} requests.",
     "settleFailed": "Settlement failed.",
     "revert": "Revert Settlement",
     "revertConfirm": "Revert this settlement batch?\nThe settlement documents will be deleted and the bundled requests will return to the 'Approved' state.",

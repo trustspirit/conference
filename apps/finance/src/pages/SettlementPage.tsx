@@ -302,6 +302,10 @@ export default function SettlementPage() {
         settlements: settlementData
       })
       setSelected(new Set())
+      toast({
+        variant: 'success',
+        message: t('settlement.settledDone', { count: includedRequests.length })
+      })
       navigate('/admin/settlements')
     } catch (error) {
       console.error('Failed to create settlement:', error)

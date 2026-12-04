@@ -106,6 +106,7 @@ export default function BudgetSettingsSection({
         onSuccess: () => {
           setFieldEditing(field, false)
           setSaving(null)
+          toast({ variant: 'success', message: t('common.saved') })
         },
         onError: () => {
           setSaving(null)
