@@ -520,6 +520,7 @@ export default function AdminRequestsPage() {
                       <Checkbox
                         checked={selectedIds.has(req.id)}
                         onChange={() => toggleOne(req.id)}
+                        aria-label={req.payee}
                       />
                     </FinanceTable.Td>
                     <FinanceTable.Td>
@@ -554,6 +555,10 @@ export default function AdminRequestsPage() {
           </div>
 
           <div className="lg:hidden">
+            <label className="finance-panel mb-3 flex items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium text-finance-body">
+              <Checkbox checked={allSelected} onChange={toggleAll} />
+              {t('filter.selectAllLoaded', { count: accessible.length })}
+            </label>
             <div className={`space-y-3 transition-opacity ${refetching ? 'opacity-40' : ''}`}>
               {accessible.map((req) => {
                 const remarks = renderRemarks(req)
@@ -563,6 +568,7 @@ export default function AdminRequestsPage() {
                       checked={selectedIds.has(req.id)}
                       onChange={() => toggleOne(req.id)}
                       className="mt-0.5"
+                      aria-label={req.payee}
                     />
                     <div className="flex-1 min-w-0">
                       <Link to={`/request/${req.id}`} state={{ from: listPath }} className="block">

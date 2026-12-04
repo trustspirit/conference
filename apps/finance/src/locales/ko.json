@@ -206,6 +206,7 @@
     "corporateCardOnly": "법인카드만",
     "sortLockedByCorporateCard": "법인카드 필터가 켜져 있어 최신순으로 고정됩니다.",
     "selectAll": "전체 선택",
+    "selectAllLoaded": "불러온 {{count}}건 모두 선택",
     "sort": "정렬"
   },
   "form": {

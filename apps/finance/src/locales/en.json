@@ -206,6 +206,7 @@
     "corporateCardOnly": "Corp. Card only",
     "sortLockedByCorporateCard": "Sorted by newest while the corporate card filter is on.",
     "selectAll": "Select all",
+    "selectAllLoaded": "Select all {{count}} loaded",
     "sort": "Sort"
   },
   "form": {

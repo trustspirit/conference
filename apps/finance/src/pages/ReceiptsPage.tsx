@@ -260,7 +260,11 @@ export default function ReceiptsPage() {
                   return (
                     <FinanceTable.Row key={key} selected={selected.has(key)}>
                       <FinanceTable.Td>
-                        <Checkbox checked={selected.has(key)} onChange={() => toggleOne(key)} />
+                        <Checkbox
+                          checked={selected.has(key)}
+                          onChange={() => toggleOne(key)}
+                          aria-label={row.receipt.fileName}
+                        />
                       </FinanceTable.Td>
                       <FinanceTable.Td>
                         <div className="flex min-w-0 items-center gap-3">
@@ -319,6 +323,7 @@ export default function ReceiptsPage() {
                     checked={selected.has(key)}
                     onChange={() => toggleOne(key)}
                     onClick={(e) => e.stopPropagation()}
+                    aria-label={row.receipt.fileName}
                   />
                   <ReceiptThumb
                     url={row.receipt.url || row.receipt.driveUrl || ''}
