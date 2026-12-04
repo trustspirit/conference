@@ -6,6 +6,7 @@ import { ProjectRole } from '../types'
 import NoProjectsPage from '../pages/NoProjectsPage'
 import AwaitingAssignmentPage from '../pages/AwaitingAssignmentPage'
 import { PageSkeleton } from './skeletons'
+import SessionCheck from './SessionCheck'
 
 interface Props {
   children: React.ReactNode
@@ -22,7 +23,7 @@ export default function ProtectedRoute({ children, requiredRoles }: Props) {
   const { currentProject, loading: projectsLoading } = useProject()
   const projectRole = useProjectRole()
 
-  if (authLoading) return <PageSkeleton />
+  if (authLoading) return <SessionCheck />
   if (!user) return <Navigate to="/login" replace />
 
   if (requiredRoles) {
@@ -31,7 +32,8 @@ export default function ProtectedRoute({ children, requiredRoles }: Props) {
     // would bounce staff to /my-requests. assignedProjectCount can be absent
     // (super_admin, legacy users), so the query's own loading flag is the
     // signal that always works. The AssignmentGuard handles truly-unassigned users.
-    if (!appUser || projectsLoading) return <PageSkeleton />
+    if (!appUser) return <SessionCheck />
+    if (projectsLoading) return <PageSkeleton />
 
     // assignedProjectCount still counts a soft-deleted project, so a user whose
     // only project was deleted is "assigned" yet has nothing to open.

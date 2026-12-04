@@ -15,9 +15,37 @@
   </head>
   <body>
     <div id="root">
-      <!-- Fixed navy bar until React renders, so iOS Safari tints the status bar
-           navy instead of blurring an empty page. Replaced on first render. -->
-      <div style="position: fixed; inset: 0 0 auto 0; height: 56px; background: #002c5f"></div>
+      <!-- Static copy of SessionCheck so the first paint already says what is
+           happening (and iOS Safari tints the status bar from the fixed navy bar).
+           React replaces it on first render. -->
+      <div class="finance-app-bg" style="min-height: 100dvh; background: #f6f7f9">
+        <div
+          class="finance-masthead"
+          style="
+            position: fixed;
+            inset: 0 0 auto 0;
+            height: 56px;
+            background: #002c5f;
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+          "
+        >
+          <span style="color: #fff; font-weight: 700; font-size: 1rem">지불/환불 신청</span>
+        </div>
+        <div class="session-check">
+          <svg class="session-check__mark" viewBox="0 0 40 52" aria-hidden="true">
+            <path
+              class="session-check__paper"
+              d="M4 2h32v46l-5.3-3-5.4 3-5.3-3-5.3 3-5.4-3L4 48z"
+            />
+            <line class="session-check__line" x1="11" y1="14" x2="29" y2="14" />
+            <line class="session-check__line" x1="11" y1="22" x2="29" y2="22" />
+            <line class="session-check__line" x1="11" y1="30" x2="22" y2="30" />
+          </svg>
+          <p class="session-check__text">로그인 정보를 확인하고 있어요</p>
+        </div>
+      </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

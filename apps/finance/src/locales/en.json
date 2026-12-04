@@ -26,7 +26,8 @@
     "loginFailed": "Login failed",
     "signingIn": "Signing in...",
     "loading": "Loading...",
-    "loginNote": "First-time users choose a conference to join and can start once its {{admin}} approves."
+    "loginNote": "First-time users choose a conference to join and can start once its {{admin}} approves.",
+    "checkingSession": "Checking your sign-in"
   },
   "common": {
     "loading": "Loading...",

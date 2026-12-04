@@ -26,7 +26,8 @@
     "loginFailed": "로그인 실패",
     "signingIn": "로그인 중...",
     "loading": "로딩 중...",
-    "loginNote": "처음 로그인하면 가입할 대회를 골라 요청하고, 그 대회의 {{admin}} 승인을 받으면 바로 사용할 수 있습니다."
+    "loginNote": "처음 로그인하면 가입할 대회를 골라 요청하고, 그 대회의 {{admin}} 승인을 받으면 바로 사용할 수 있습니다.",
+    "checkingSession": "로그인 정보를 확인하고 있어요"
   },
   "common": {
     "loading": "불러오는 중...",

@@ -11,8 +11,8 @@ vi.mock('react-i18next', () => ({
 vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({ ...auth, signInWithGoogle: vi.fn() })
 }))
-vi.mock('../components/skeletons', () => ({
-  PageSkeleton: () => <div data-testid="page-skeleton" />
+vi.mock('../components/SessionCheck', () => ({
+  default: () => <div data-testid="session-check" />
 }))
 
 function renderLogin() {
@@ -32,10 +32,10 @@ beforeEach(() => {
 })
 
 describe('LoginPage', () => {
-  it('shows the app shell, not the login screen, while the session is restoring', () => {
+  it('says it is checking, not the login screen, while the session restores', () => {
     auth.loading = true
     renderLogin()
-    expect(screen.getByTestId('page-skeleton')).toBeInTheDocument()
+    expect(screen.getByTestId('session-check')).toBeInTheDocument()
     expect(screen.queryByText('auth.googleLogin')).not.toBeInTheDocument()
   })
 

@@ -11,7 +11,7 @@ const state = vi.hoisted(() => ({
 vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({ user: state.user, appUser: state.appUser })
 }))
-vi.mock('./skeletons', () => ({ PageSkeleton: () => <div>skeleton</div> }))
+vi.mock('./SessionCheck', () => ({ default: () => <div>checking</div> }))
 
 const newUser = { uid: 'u1', displayName: '', systemRole: 'member', assignedProjectCount: 0 }
 const doneUser = {
@@ -84,10 +84,10 @@ describe('OnboardingRedirect', () => {
     expect(screen.getByText('page')).toBeInTheDocument()
   })
 
-  it('shows the shell skeleton, not the app, before the user doc has loaded', () => {
+  it('says it is checking, not the app, before the user doc has loaded', () => {
     state.appUser = null
     renderAt('/my-requests')
-    expect(screen.getByText('skeleton')).toBeInTheDocument()
+    expect(screen.getByText('checking')).toBeInTheDocument()
     expect(screen.queryByText('page')).toBeNull()
   })
 
