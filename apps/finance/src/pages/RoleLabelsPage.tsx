@@ -23,6 +23,9 @@ import { formatThreshold, toolName } from '../components/usageGuide/guideCopy'
 import { commonToolIds } from '../components/roleLabels/permissionSummary'
 
 type Draft = Record<Lang, Record<RoleKey, string>>
+type RoleNames = Record<Lang, string>
+/** Raw field values of the roles the user has edited, kept as typed. */
+type Edits = Partial<Record<RoleKey, RoleNames>>
 
 function toDraft(labels: RoleLabels | undefined): Draft {
   const side = (lang: Lang) =>
@@ -30,6 +33,15 @@ function toDraft(labels: RoleLabels | undefined): Draft {
       RoleKey,
       string
     >
+  return { ko: side('ko'), en: side('en') }
+}
+
+/** Edited roles over the saved names; untouched roles always show the latest save. */
+function withEdits(saved: Draft, edits: Edits): Draft {
+  const side = (lang: Lang) =>
+    Object.fromEntries(
+      ROLE_KEYS.map((key) => [key, edits[key]?.[lang] ?? saved[lang][key]])
+    ) as Record<RoleKey, string>
   return { ko: side('ko'), en: side('en') }
 }
 
@@ -42,8 +54,7 @@ function toLabels(draft: Draft): Required<RoleLabels> {
   return { ko: side('ko'), en: side('en') }
 }
 
-const sameLabels = (a: Draft, b: Draft) =>
-  JSON.stringify(toLabels(a)) === JSON.stringify(toLabels(b))
+const LANGS: readonly Lang[] = ['ko', 'en']
 
 export default function RoleLabelsPage() {
   const { t, i18n } = useTranslation()
@@ -52,15 +63,16 @@ export default function RoleLabelsPage() {
   const { toast } = useToast()
   const { data, isLoading } = useRoleLabels()
   const save = useSaveRoleLabels()
-  const [draft, setDraft] = useState<Draft | null>(null)
+  const [edits, setEdits] = useState<Edits>({})
   const [saving, setSaving] = useState(false)
   const [confirm, setConfirm] = useState<ConfirmAction | null>(null)
 
   const saved = useMemo(() => toDraft(data), [data])
-  // Until the first edit the fields follow the saved doc, so a save (or another
-  // admin's change) shows up without resetting anything by hand.
-  const current = draft ?? saved
-  const dirty = !sameLabels(current, saved)
+  const current = withEdits(saved, edits)
+  // Compared trimmed, so a trailing space is kept in the field but is not a change.
+  const dirty = (Object.keys(edits) as RoleKey[]).some((key) =>
+    LANGS.some((l) => current[l][key].trim() !== saved[l][key].trim())
+  )
   const hasSaved = Object.values(toLabels(saved)).some((side) => Object.keys(side).length > 0)
 
   if (effectiveSystemRole(appUser) !== 'super_admin') return <Navigate to="/" replace />
@@ -69,19 +81,22 @@ export default function RoleLabelsPage() {
   const threshold = currentProject?.directorApprovalThreshold ?? DEFAULT_APPROVAL_THRESHOLD
   const amount = formatThreshold(t, threshold)
 
-  const update = (next: Draft) => setDraft(sameLabels(next, saved) ? null : next)
   const setName = (key: RoleKey, l: Lang, value: string) =>
-    update({ ...current, [l]: { ...current[l], [key]: value } })
-  const resetRole = (key: RoleKey) =>
-    update({ ko: { ...current.ko, [key]: '' }, en: { ...current.en, [key]: '' } })
+    setEdits((prev) => ({
+      ...prev,
+      [key]: { ko: current.ko[key], en: current.en[key], ...prev[key], [l]: value }
+    }))
+  const resetRole = (key: RoleKey) => setEdits((prev) => ({ ...prev, [key]: { ko: '', en: '' } }))
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault()
     if (!dirty || saving) return
     setSaving(true)
     try {
-      await save.mutateAsync(toLabels(current))
-      setDraft(null)
+      // Untouched roles take the latest saved names, so a change made meanwhile
+      // (e.g. in another tab) is not written back over.
+      await save.mutateAsync(toLabels(withEdits(saved, edits)))
+      setEdits({})
       toast({ variant: 'success', message: t('common.saved') })
     } catch (err) {
       console.error('Failed to save role labels:', err)
@@ -98,14 +113,17 @@ export default function RoleLabelsPage() {
       confirmLabel: t('roleLabels.resetAll'),
       tone: 'danger',
       run: async () => {
+        setSaving(true)
         try {
           await save.mutateAsync({ ko: {}, en: {} })
-          setDraft(null)
+          setEdits({})
           toast({ variant: 'success', message: t('roleLabels.resetAllDone') })
         } catch (err) {
           console.error('Failed to reset role labels:', err)
           toast({ variant: 'danger', message: t('roleLabels.saveFailed') })
           throw err
+        } finally {
+          setSaving(false)
         }
       }
     })
@@ -120,7 +138,7 @@ export default function RoleLabelsPage() {
           label: t('roleLabels.resetAll'),
           onClick: askResetAll,
           variant: 'outline',
-          disabled: isLoading || (!hasSaved && !dirty)
+          disabled: isLoading || saving || (!hasSaved && !dirty)
         }}
       />
 

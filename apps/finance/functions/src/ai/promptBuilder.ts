@@ -43,6 +43,19 @@ const ROLE_LABELS: Record<string, string> = {
   super_admin: '시스템 관리자'
 }
 
+/**
+ * How the context docs name each role, for the rename block. The docs say
+ * 대회 관리자 for the conference admin role and 최고 (시스템) 관리자 for
+ * super_admin; plain "시스템 관리자" means system admins, which are not renamable.
+ */
+const DOC_ROLE_NAMES: Record<string, string[]> = {
+  ...Object.fromEntries(Object.entries(ROLE_LABELS).map(([key, name]) => [key, [name]])),
+  admin: ['대회 관리자'],
+  super_admin: ['최고 시스템 관리자', '최고 관리자']
+}
+
+const ROLE_NAME_MAX_LENGTH = 20
+
 type RoleNameMap = Record<string, string>
 interface RoleNames {
   ko: RoleNameMap
@@ -63,7 +76,15 @@ function cleanNames(map: unknown): RoleNameMap {
   if (!map || typeof map !== 'object') return out
   for (const key of Object.keys(ROLE_LABELS)) {
     const value = (map as Record<string, unknown>)[key]
-    if (typeof value === 'string' && value.trim()) out[key] = value.trim()
+    if (typeof value !== 'string') continue
+    // The name goes into the system prompt: keep it to one short, unquoted line.
+    const name = value
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+      .replace(/"/g, '')
+      .trim()
+    const short = name.slice(0, ROLE_NAME_MAX_LENGTH).trim()
+    if (short) out[key] = short
   }
   return out
 }
@@ -94,7 +115,7 @@ function buildRoleNameBlock(names: RoleNames): string {
     .map((key) => {
       const ko = names.ko[key] ?? ROLE_LABELS[key]
       const en = names.en[key] ? ` (English: ${names.en[key]})` : ''
-      return `- ${ROLE_LABELS[key]} (${key}) → ${ko}${en}`
+      return `- ${DOC_ROLE_NAMES[key].join(' / ')} (${key}) → ${ko}${en}`
     })
   if (lines.length === 0) return ''
   return `[Role Names]

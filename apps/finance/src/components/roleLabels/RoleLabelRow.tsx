@@ -8,6 +8,9 @@ import { roleSummary, type CommitteeScope } from './permissionSummary'
 
 export type Lang = 'ko' | 'en'
 
+/** Characters left before the limit at which the length counter appears. */
+const COUNTER_FROM_REMAINING = 5
+
 interface Props {
   roleKey: RoleKey
   /** UI language: picks which name heads the row. */
@@ -31,12 +34,15 @@ export default function RoleLabelRow({
   const { t } = useTranslation()
   const headingId = useId()
   const heading = names[lang].trim() || defaultRoleName(lang, roleKey)
-  const isEmpty = !names.ko && !names.en
+  const changed = (l: Lang) => {
+    const value = names[l].trim()
+    return !!value && value !== defaultRoleName(l, roleKey)
+  }
+  const differs = changed('ko') || changed('en')
 
   const field = (l: Lang) => {
     const fallback = defaultRoleName(l, roleKey)
     const value = names[l]
-    const changed = !!value.trim() && value.trim() !== fallback
     return (
       <TextField
         label={l === 'ko' ? t('roleLabels.nameKo') : t('roleLabels.nameEn')}
@@ -46,9 +52,10 @@ export default function RoleLabelRow({
         autoComplete="off"
         value={value}
         placeholder={fallback}
-        maxLength={maxLength}
-        onChange={(e) => onChange(l, e.target.value)}
-        helperText={changed ? t('roleLabels.defaultIs', { name: fallback }) : undefined}
+        // trust-ui shows a "n/20" counter whenever maxLength is set: only near the limit.
+        maxLength={value.length >= maxLength - COUNTER_FROM_REMAINING ? maxLength : undefined}
+        onChange={(e) => onChange(l, e.target.value.slice(0, maxLength))}
+        helperText={changed(l) ? t('roleLabels.defaultIs', { name: fallback }) : undefined}
       />
     )
   }
@@ -60,25 +67,26 @@ export default function RoleLabelRow({
       className="grid gap-x-10 gap-y-4 py-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
     >
       <div className="min-w-0">
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex min-h-8 items-center justify-between gap-3">
           <h2
             id={headingId}
             className="min-w-0 break-words text-base font-semibold text-finance-text"
           >
             {heading}
           </h2>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onReset}
-            disabled={isEmpty}
-            aria-describedby={headingId}
-          >
-            {t('roleLabels.resetOne')}
-          </Button>
+          {differs && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onReset}
+              aria-describedby={headingId}
+            >
+              {t('roleLabels.resetOne')}
+            </Button>
+          )}
         </div>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-2 gap-3">
           <div className="min-w-0">{field('ko')}</div>
           <div className="min-w-0">{field('en')}</div>
         </div>

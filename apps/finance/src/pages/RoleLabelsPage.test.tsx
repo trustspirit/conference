@@ -61,15 +61,17 @@ beforeEach(() => {
   state.toast = vi.fn()
 })
 
+const page = () => (
+  <MemoryRouter initialEntries={['/super-admin/roles']}>
+    <Routes>
+      <Route path="/" element={<p>home</p>} />
+      <Route path="/super-admin/roles" element={<RoleLabelsPage />} />
+    </Routes>
+  </MemoryRouter>
+)
+
 function renderPage() {
-  return render(
-    <MemoryRouter initialEntries={['/super-admin/roles']}>
-      <Routes>
-        <Route path="/" element={<p>home</p>} />
-        <Route path="/super-admin/roles" element={<RoleLabelsPage />} />
-      </Routes>
-    </MemoryRouter>
-  )
+  return render(page())
 }
 
 function row(key: string): HTMLElement {
@@ -95,7 +97,6 @@ describe('RoleLabelsPage', () => {
     expect(document.querySelectorAll('[data-role]')).toHaveLength(10)
     for (const key of ROLE_KEYS) {
       expect(koInput(key).placeholder).toBe((ko.role as Record<string, string>)[key])
-      expect(koInput(key).maxLength).toBe(20)
     }
     expect(koInput('executive').value).toBe('조직위원장')
     expect(enInput('executive').value).toBe('Chair')
@@ -103,6 +104,68 @@ describe('RoleLabelsPage', () => {
     expect(enInput('user').placeholder).toBe('User')
     expect(within(row('executive')).getByText('기본: 대회장')).toBeInTheDocument()
     expect(within(row('user')).queryByText(/^기본:/)).toBeNull()
+  })
+
+  it('counts characters only near the 20-character limit and never accepts more', () => {
+    renderPage()
+    expect(koInput('user').maxLength).toBe(-1)
+    expect(within(row('user')).queryByText(/\/20/)).toBeNull()
+    fireEvent.change(koInput('user'), { target: { value: '가'.repeat(25) } })
+    expect(koInput('user').value).toBe('가'.repeat(20))
+    expect(koInput('user').maxLength).toBe(20)
+  })
+
+  it('keeps a trailing space as typed without counting it as a change', () => {
+    state.labels = { ko: { admin: '운영자' }, en: {} }
+    renderPage()
+    fireEvent.change(koInput('admin'), { target: { value: '운영자 ' } })
+    expect(koInput('admin').value).toBe('운영자 ')
+    expect(saveButton()).toBeDisabled()
+    expect(screen.queryByText('guard-armed')).toBeNull()
+    fireEvent.change(koInput('admin'), { target: { value: '운영자 팀' } })
+    expect(koInput('admin').value).toBe('운영자 팀')
+    expect(saveButton()).toBeEnabled()
+  })
+
+  it('offers 기본값으로 only on rows that differ from the default', () => {
+    state.labels = { ko: { executive: '조직위원장', user: '일반 사용자' }, en: {} }
+    renderPage()
+    expect(within(row('executive')).getByRole('button', { name: '기본값으로' })).toBeTruthy()
+    expect(within(row('user')).queryByRole('button', { name: '기본값으로' })).toBeNull()
+    expect(within(row('admin')).queryByRole('button', { name: '기본값으로' })).toBeNull()
+    fireEvent.change(enInput('admin'), { target: { value: 'Host' } })
+    expect(within(row('admin')).getByRole('button', { name: '기본값으로' })).toBeTruthy()
+  })
+
+  it('keeps names saved elsewhere meanwhile for roles left untouched', async () => {
+    state.labels = { ko: { admin: '운영자' }, en: {} }
+    const { rerender } = renderPage()
+    fireEvent.change(koInput('executive'), { target: { value: '조직위원장' } })
+    // Another tab saves a new admin name while this page has unsaved edits.
+    state.labels = { ko: { admin: '대회 운영팀' }, en: { user: 'Member' } }
+    rerender(page())
+    expect(koInput('admin').value).toBe('대회 운영팀')
+    fireEvent.click(saveButton())
+    await waitFor(() =>
+      expect(state.save).toHaveBeenCalledWith({
+        ko: { executive: '조직위원장', admin: '대회 운영팀' },
+        en: { user: 'Member' }
+      })
+    )
+  })
+
+  it('disables 모두 기본값으로 while saving', async () => {
+    let finish: () => void = () => {}
+    state.labels = { ko: { admin: '운영자' }, en: {} }
+    state.save = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)))
+    renderPage()
+    const resetAll = screen.getByRole('button', { name: '모두 기본값으로' })
+    expect(resetAll).toBeEnabled()
+    fireEvent.change(koInput('user'), { target: { value: '신청자' } })
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(resetAll).toBeDisabled())
+    finish()
+    await waitFor(() => expect(resetAll).toBeEnabled())
   })
 
   it('shows the default beside a changed name and renames the row heading live', () => {
