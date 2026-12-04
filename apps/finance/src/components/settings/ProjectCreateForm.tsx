@@ -6,6 +6,7 @@ import { db } from '@conference/firebase'
 import { useAuth } from '../../contexts/AuthContext'
 import { Project } from '../../types'
 import { useCreateProject } from '../../hooks/queries/useProjects'
+import { DEFAULT_APPROVAL_THRESHOLD } from '../../lib/roles'
 
 export default function ProjectCreateForm({
   onCreated,
@@ -42,7 +43,7 @@ export default function ProjectCreateForm({
           },
           budgetConfig: { totalBudget: 0, byCode: {} },
           documentNo: '',
-          directorApprovalThreshold: 600000,
+          directorApprovalThreshold: DEFAULT_APPROVAL_THRESHOLD,
           budgetWarningThreshold: 85,
           memberRoles: { [appUser.uid]: 'admin' as const },
           isActive: true,

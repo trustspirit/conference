@@ -645,7 +645,7 @@
     "create": "Create Conference",
     "select": "Select Conference",
     "directorThreshold": "High-Amount Approval Threshold",
-    "directorThresholdHint": "Requests above this amount can be approved only by the {{session_director}}, {{logistic_admin}}, {{executive}} or {{admin}}.",
+    "directorThresholdHint": "Requests above this amount can be approved only by the {{session_director}}, {{logistic_admin}}, {{executive}} or {{admin}}. 0 means no limit.",
     "general": "General",
     "members": "Members",
     "setDefault": "Set as Default",
