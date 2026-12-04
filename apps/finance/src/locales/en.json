@@ -1171,11 +1171,12 @@
     },
     "budgetTitle": "Budget",
     "budgetUsed": "used",
-    "budgetTotal": "Total budget {{amount}}",
     "budgetNotSet": "No total budget has been set yet.",
     "toDashboard": "See the dashboard",
     "missingInfo": "Still missing for your requests: {{items}}",
     "missingInfoAction": "Add it in Personal Settings",
-    "mineLocation": "My requests on Home"
+    "mineLocation": "My requests on Home",
+    "budgetAmounts": "{{used}} of {{total}}",
+    "purpose": "Purpose"
   }
 }

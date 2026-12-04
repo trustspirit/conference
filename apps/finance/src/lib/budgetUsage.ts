@@ -1,4 +1,6 @@
 export interface BudgetUsage {
+  /** KRW, USD converted at the project rate. */
+  usedAmount: number
   percent: number
   warningThreshold: number
   exceeded: boolean
@@ -27,6 +29,7 @@ export function computeBudgetUsage(params: {
   const warningThreshold = params.warningThreshold ?? DEFAULT_BUDGET_WARNING_THRESHOLD
 
   return {
+    usedAmount,
     percent,
     warningThreshold,
     exceeded: percent >= 100,

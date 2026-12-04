@@ -11,7 +11,13 @@ describe('computeBudgetUsage', () => {
   it('reports KRW usage against the default warning threshold', () => {
     expect(
       computeBudgetUsage({ usedKrw: 500_000, usedUsd: 0, usdToKrwRate: 0, totalBudget: 1_000_000 })
-    ).toEqual({ percent: 50, warningThreshold: 85, exceeded: false, warning: false })
+    ).toEqual({
+      usedAmount: 500_000,
+      percent: 50,
+      warningThreshold: 85,
+      exceeded: false,
+      warning: false
+    })
   })
 
   it('adds USD spending converted with the project rate', () => {
@@ -21,7 +27,13 @@ describe('computeBudgetUsage', () => {
       usdToKrwRate: 1400,
       totalBudget: 1_000_000
     })
-    expect(usage).toEqual({ percent: 106, warningThreshold: 85, exceeded: true, warning: true })
+    expect(usage).toEqual({
+      usedAmount: 1_060_000,
+      percent: 106,
+      warningThreshold: 85,
+      exceeded: true,
+      warning: true
+    })
   })
 
   it('ignores USD when no rate is configured', () => {
@@ -42,6 +54,12 @@ describe('computeBudgetUsage', () => {
       totalBudget: 1_000_000,
       warningThreshold: 70
     })
-    expect(usage).toEqual({ percent: 70, warningThreshold: 70, exceeded: false, warning: true })
+    expect(usage).toEqual({
+      usedAmount: 700_000,
+      percent: 70,
+      warningThreshold: 70,
+      exceeded: false,
+      warning: true
+    })
   })
 })

@@ -13,6 +13,7 @@ import {
 } from '../../hooks/queries/useRequests'
 import type { PaymentRequest, RequestStatus } from '../../types'
 import StatusBadge from '../StatusBadge'
+import { ChevronDownIcon } from '../Icons'
 import EmptyState from '../EmptyState'
 import InfiniteScrollSentinel from '../InfiniteScrollSentinel'
 import FinanceTable from '../table/FinanceTable'
@@ -80,6 +81,15 @@ function RowAction({
   if (CLOSED_STATUSES.includes(request.status))
     return <ResubmitAction requestId={request.id} uid={uid} />
   return null
+}
+
+function purpose(req: PaymentRequest): string {
+  const first = req.items[0]?.description ?? ''
+  return req.items.length > 1 ? `${first} +${req.items.length - 1}` : first
+}
+
+function budgetCodes(req: PaymentRequest): string {
+  return [...new Set(req.items.map((i) => i.budgetCode))].join(', ')
 }
 
 function CreatedAt({ value }: { value: unknown }) {
@@ -172,43 +182,56 @@ export default function MyRequestsList() {
         />
       ) : (
         <>
-          <div className="hidden sm:block">
-            <FinanceTable>
+          <div className="hidden lg:block">
+            <FinanceTable variant="plain" wrapperClassName="border-y border-finance-border">
               <FinanceTable.Head>
                 <tr>
                   <FinanceTable.Th>{t('field.date')}</FinanceTable.Th>
-                  <FinanceTable.Th>{t('field.committee')}</FinanceTable.Th>
-                  <FinanceTable.Th>{t('field.items')}</FinanceTable.Th>
+                  <FinanceTable.Th>{t('home.purpose')}</FinanceTable.Th>
                   <FinanceTable.Th align="right">{t('field.totalAmount')}</FinanceTable.Th>
                   <FinanceTable.Th align="center">{t('status.label')}</FinanceTable.Th>
                   <FinanceTable.Th align="center">
                     <span className="sr-only">{t('common.actions')}</span>
+                  </FinanceTable.Th>
+                  <FinanceTable.Th>
+                    <span className="sr-only">{t('common.more')}</span>
                   </FinanceTable.Th>
                 </tr>
               </FinanceTable.Head>
               <FinanceTable.Body className={`transition-opacity ${refetching ? 'opacity-40' : ''}`}>
                 {requests.map((req) => (
                   <FinanceTable.Row key={req.id}>
-                    <FinanceTable.Td>
+                    <FinanceTable.Td className="whitespace-nowrap tabular-nums">
+                      {req.date}
+                    </FinanceTable.Td>
+                    <FinanceTable.Td className="max-w-0 w-full">
                       <Link
                         to={`/request/${req.id}`}
-                        className="text-finance-primary hover:underline"
+                        className="block truncate font-medium text-finance-text hover:underline"
                       >
-                        {req.date}
+                        {purpose(req)}
                       </Link>
-                      <CreatedAt value={req.createdAt} />
+                      <span className="block truncate text-xs text-finance-muted">
+                        {t(`committee.${req.committee}Short`)} · {budgetCodes(req)}
+                      </span>
                     </FinanceTable.Td>
-                    <FinanceTable.Td>{t(`committee.${req.committee}Short`)}</FinanceTable.Td>
-                    <FinanceTable.Td>
-                      {t('form.itemCount', { count: req.items.length })}
-                    </FinanceTable.Td>
-                    <FinanceTable.Td align="right" className="tabular-nums">
+                    <FinanceTable.Td align="right" className="whitespace-nowrap tabular-nums">
                       {formatTotals(req.totalAmount, req.totalAmountUsd || 0)}
                     </FinanceTable.Td>
                     <FinanceTable.Td align="center">
                       <StatusBadge status={req.status} />
                     </FinanceTable.Td>
                     <FinanceTable.Td align="center">{rowAction(req)}</FinanceTable.Td>
+                    <FinanceTable.Td>
+                      <Link
+                        to={`/request/${req.id}`}
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className="flex text-finance-muted hover:text-finance-primary"
+                      >
+                        <ChevronDownIcon className="h-4 w-4 -rotate-90" />
+                      </Link>
+                    </FinanceTable.Td>
                   </FinanceTable.Row>
                 ))}
               </FinanceTable.Body>
@@ -216,7 +239,7 @@ export default function MyRequestsList() {
           </div>
 
           <ul
-            className={`space-y-3 transition-opacity sm:hidden ${refetching ? 'opacity-40' : ''}`}
+            className={`space-y-3 transition-opacity lg:hidden ${refetching ? 'opacity-40' : ''}`}
           >
             {requests.map((req) => {
               const action = rowAction(req)

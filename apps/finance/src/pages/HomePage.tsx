@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Button } from 'trust-ui-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
@@ -12,7 +13,6 @@ import {
 import { useJoinRequests } from '../hooks/queries/useSignupRequest'
 import { useBudgetUsage } from '../hooks/useBudgetUsage'
 import Layout from '../components/Layout'
-import PageHeader from '../components/PageHeader'
 import TextLink from '../components/TextLink'
 import MyRequestsList from '../components/myRequests/MyRequestsList'
 import { HomeSkeleton } from '../components/skeletons'
@@ -144,31 +144,29 @@ function Totals({ requests }: { requests: PaymentRequest[] }) {
   const { t } = useTranslation()
   const totals = useMemo(() => myRequestTotals(requests), [requests])
   return (
-    <div className="mb-6">
+    <dl className="mb-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-finance-border py-4 lg:grid-cols-5">
       <div
         data-testid="total-requested"
-        className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-finance-border pt-4"
+        className="col-span-2 min-w-0 border-b border-finance-border-soft pb-4 lg:col-span-1 lg:border-0 lg:pb-0"
       >
-        <span className="w-full text-xs text-finance-muted">{t('home.totalRequested')}</span>
-        <span className="break-words text-3xl font-semibold tabular-nums text-finance-primary">
+        <dt className="text-xs text-finance-muted">{t('home.totalRequested')}</dt>
+        <dd className="mt-1 break-words text-3xl font-semibold tabular-nums text-finance-primary lg:text-lg">
           {formatAmount(totals.total.krw, 'KRW')}
-        </span>
+        </dd>
         {totals.total.usd > 0 && (
-          <span className="break-words text-xl font-semibold tabular-nums text-finance-primary">
+          <dd className="break-words text-xl font-semibold tabular-nums text-finance-primary lg:text-sm">
             {formatAmount(totals.total.usd, 'USD')}
-          </span>
+          </dd>
         )}
-        <span className="text-xs tabular-nums text-finance-muted">
+        <dd className="mt-0.5 text-xs tabular-nums text-finance-muted">
           {t('home.count', { count: totals.total.count })}
-        </span>
+        </dd>
       </div>
-      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-finance-border py-4 sm:grid-cols-4">
-        <Stage stage="inProgress" total={totals.inProgress} />
-        <Stage stage="approved" total={totals.approved} />
-        <Stage stage="settled" total={totals.settled} />
-        <Stage stage="rejected" total={totals.rejected} countOnly />
-      </dl>
-    </div>
+      <Stage stage="inProgress" total={totals.inProgress} />
+      <Stage stage="approved" total={totals.approved} />
+      <Stage stage="settled" total={totals.settled} />
+      <Stage stage="rejected" total={totals.rejected} countOnly />
+    </dl>
   )
 }
 
@@ -198,7 +196,10 @@ function Budget({ totalBudget }: { totalBudget: number }) {
               />
             </div>
             <p className="mt-2 text-xs tabular-nums text-finance-muted">
-              {t('home.budgetTotal', { amount: formatAmount(totalBudget, 'KRW') })}
+              {t('home.budgetAmounts', {
+                used: formatAmount(usage.usedAmount, 'KRW'),
+                total: formatAmount(totalBudget, 'KRW')
+              })}
             </p>
           </>
         ) : (
@@ -258,6 +259,7 @@ export default function HomePage() {
     approved.isLoading ||
     joins.isLoading
 
+  const navigate = useNavigate()
   const { hash } = useLocation()
   useEffect(() => {
     if (!loading && hash === `#${MY_REQUESTS_ANCHOR}`) {
@@ -278,31 +280,43 @@ export default function HomePage() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-4xl">
-        <PageHeader
-          title={name ? t('home.greeting', { name }) : t('home.greetingNoName')}
-          description={currentProject?.name}
-          action={canCreate ? { label: t('myRequests.newRequest'), to: '/request/new' } : undefined}
-        />
-        {missing.length > 0 && (
-          <div role="note" className="mb-8 border-y border-finance-border py-3">
-            <p className="text-sm text-finance-text">
-              {t('home.missingInfo', {
-                items: missing.map((item) => t(`onboarding.steps.${item}`)).join(' · ')
-              })}
-            </p>
-            <TextLink to="/profile" className="mt-1.5">
-              {t('home.missingInfoAction')}
-            </TextLink>
-          </div>
-        )}
-        {currentProject && (
-          <div className="space-y-10">
-            {showTasks && <Tasks counts={counts} />}
-            {can(role, 'project.viewDashboard') && (
-              <Budget totalBudget={currentProject.budgetConfig?.totalBudget || 0} />
+      {/* Below lg one column (aside first); from lg the list takes 2/3 and the aside sticks on the right. */}
+      <div className="mx-auto flex max-w-4xl flex-col gap-10 lg:grid lg:max-w-6xl lg:grid-cols-3 lg:items-start">
+        <aside className="flex min-w-0 flex-col gap-8 lg:sticky lg:top-20 lg:order-2 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
+          <div>
+            <h1 className="finance-page-title break-words">
+              {name ? t('home.greeting', { name }) : t('home.greetingNoName')}
+            </h1>
+            {currentProject && (
+              <p className="mt-1.5 text-sm text-finance-muted">{currentProject.name}</p>
             )}
-            {/* Last: the list scrolls on without end. */}
+            {canCreate && (
+              <div className="mt-4">
+                <Button fullWidth onClick={() => navigate('/request/new')}>
+                  {t('myRequests.newRequest')}
+                </Button>
+              </div>
+            )}
+          </div>
+          {missing.length > 0 && (
+            <div role="note" className="border-y border-finance-border py-3 lg:order-last">
+              <p className="text-sm text-finance-text">
+                {t('home.missingInfo', {
+                  items: missing.map((item) => t(`onboarding.steps.${item}`)).join(' · ')
+                })}
+              </p>
+              <TextLink to="/profile" className="mt-1.5">
+                {t('home.missingInfoAction')}
+              </TextLink>
+            </div>
+          )}
+          {currentProject && showTasks && <Tasks counts={counts} />}
+          {currentProject && can(role, 'project.viewDashboard') && (
+            <Budget totalBudget={currentProject.budgetConfig?.totalBudget || 0} />
+          )}
+        </aside>
+        {currentProject && (
+          <div className="min-w-0 lg:order-1 lg:col-span-2">
             <Section id={MY_REQUESTS_ANCHOR} title={t('home.mineTitle')}>
               {(mine.data?.length ?? 0) > 0 && <Totals requests={mine.data ?? []} />}
               <MyRequestsList />

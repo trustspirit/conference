@@ -1161,21 +1161,22 @@
     },
     "noTasks": "처리할 일이 없습니다.",
     "mineTitle": "내 신청",
-    "totalRequested": "신청 총액",
+    "totalRequested": "총 신청액",
     "count": "{{count}}건",
     "stages": {
       "inProgress": "진행 중",
-      "approved": "승인",
+      "approved": "승인됨",
       "settled": "정산 완료",
       "rejected": "반려"
     },
     "budgetTitle": "예산",
     "budgetUsed": "사용",
-    "budgetTotal": "총 예산 {{amount}}",
     "budgetNotSet": "아직 총 예산이 정해지지 않았습니다.",
     "toDashboard": "대시보드에서 자세히 보기",
     "missingInfo": "신청서에 들어갈 정보가 아직 없습니다: {{items}}",
     "missingInfoAction": "내 설정에서 등록하기",
-    "mineLocation": "홈의 내 신청"
+    "mineLocation": "홈의 내 신청",
+    "budgetAmounts": "{{used}} 사용 / 총 {{total}}",
+    "purpose": "지출 목적"
   }
 }
