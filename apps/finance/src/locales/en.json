@@ -315,9 +315,9 @@
     "resubmitted": "Resubmitted",
     "originalRejectionReason": "Previous rejection reason",
     "originalRequest": "Original Request",
-    "rejectedOnly": "Only rejected requests can be resubmitted.",
-    "directorRequired": "Over {{amount}} (USD converted at the approved budget rate) — {{session_director}}, {{logistic_admin}} or {{executive}} approval required",
-    "directorRequiredNoRate": "USD cannot be converted without an approved budget rate — {{session_director}}, {{logistic_admin}} or {{executive}} approval required",
+    "rejectedOnly": "Only rejected or cancelled requests can be resubmitted.",
+    "directorRequired": "Over {{amount}} (USD converted at the approved budget rate) — {{session_director}}, {{logistic_admin}}, {{executive}} or {{admin}} approval required",
+    "directorRequiredNoRate": "USD cannot be converted without an approved budget rate — {{session_director}}, {{logistic_admin}}, {{executive}} or {{admin}} approval required",
     "directorRequiredShort": "Over {{amount}} · {{director}} approves",
     "directorRequiredShortNoRate": "USD without a rate · {{director}} approves",
     "krwEquivalent": "About {{amount}} in KRW (1 USD = {{rate}})",
@@ -576,7 +576,7 @@
       "overflowDeficit": "Overflow",
       "usdRateLabel": "Approved budget exchange rate (USD → KRW)",
       "usdRateNotSet": "Not set (USD excluded from budget)",
-      "usdRateHint": "When this rate is set, USD items are converted to KRW and included in both category budgets and the conference-wide dashboard totals.",
+      "usdRateHint": "When this rate is set, USD items are converted to KRW and included in both category budgets and the conference-wide dashboard totals. It also converts USD for the high-amount approval check; without it every USD request needs high-amount approval.",
       "usdConvertedHint": "≈ ₩{{amount}} (approved rate applied)"
     },
     "budgetView": {
@@ -605,13 +605,13 @@
     "bankBookViewDrive": "View original",
     "bankBookReplaceHint": "Pick a new file to replace it right away.",
     "bankBookRequiredHint": "Please upload a bank book copy to submit requests.",
-    "signatureHint": "This signature will be used for approvals.",
+    "signatureHint": "Used on your requests and approvals.",
     "committeeHint": "This will be the default selection on request forms.",
     "saveFailed": "Failed to save.",
     "bankBookUploadFailed": "Upload failed.",
     "bankBookUploadSuccess": "Bank book copy uploaded.",
-    "bankBookFileHint": "PNG, JPG or PDF (max 750KB).",
-    "bankBookTooLarge": "{{name}} is too large ({{size}}). Upload a file under 750KB.",
+    "bankBookFileHint": "PNG, JPG or PDF (max 800KB).",
+    "bankBookTooLarge": "{{name}} is too large ({{size}}). Upload a file under 800KB.",
     "discardAndLeave": "Leave without saving",
     "keepEditing": "Keep editing",
     "language": "Language",
@@ -653,7 +653,7 @@
     "memberCount": "{{count}} members",
     "personalSettings": "Personal Settings",
     "projectSettings": "Conference Settings",
-    "deleteConfirm": "Delete \"{{name}}\"? The budget report is kept right away and the conference can be restored within 10 days. After 10 days all data — requests, receipts — is permanently deleted, along with the accounts and bank book copies of members (except admins) who belong to no other conference.",
+    "deleteConfirm": "Delete \"{{name}}\"? The budget report is kept right away and the conference can be restored within 10 days. After 10 days all data — requests, receipts — is permanently deleted, along with the accounts and bank book copies of members (except system admins) who belong to no other conference.",
     "recentlyDeleted": "Recently Deleted",
     "restore": "Restore",
     "closeProject": "Close conference",
@@ -677,17 +677,17 @@
     "defaultReceiptSizeHint": "The size receipts render at by default in PDF exports. Per-receipt overrides take precedence over this default.",
     "receiptSizeNormal": "Normal",
     "receiptSizeLarge": "Large (one per page)",
-    "deleted": "\"{{name}}\" was deleted. Its budget report is available under 'Past Event Reports', and you can restore it within 10 days.",
+    "deleted": "\"{{name}}\" was deleted. Its budget report is available under 'Past Conference Reports', and you can restore it within 10 days.",
     "deleteFailed": "Failed to delete the conference.",
     "deletedBannerTitle": "Conferences pending deletion",
-    "deletedBannerHint": "After 10 days, requests, receipts and other detail data are permanently deleted. The budget report (summary) is already preserved under 'Past Event Reports'.",
+    "deletedBannerHint": "After 10 days, requests, receipts and other detail data are permanently deleted. The budget report (summary) is already preserved under 'Past Conference Reports'.",
     "visibilityTitle": "Visibility",
     "visibilityPublic": "Public",
     "visibilityHidden": "Hidden",
     "visibilityHint": "When public, people who sign up can pick this conference and request to join. New conferences start hidden.",
     "visibilityChanged": "Visibility updated.",
     "lifecycleTitle": "Conference status",
-    "closeHint": "Closing stops new requests. Existing requests and settlements can still be processed.",
+    "closeHint": "Closing stops all requests, reviews, approvals and settlements, and no notifications are sent. You can reopen it at any time.",
     "reopenHint": "This conference is closed. Reopen it to accept new requests.",
     "deleteHint": "Deleting keeps only the budget report; all data is purged after 10 days.",
     "defaultSet": "{{name}} is now the default conference.",
@@ -707,7 +707,7 @@
     "warning": "{{percent}}% of the budget has been used. (Warning threshold: {{threshold}}%)",
     "exceeded": "Budget exceeded! Currently at {{percent}}% usage.",
     "warningThreshold": "Budget Warning Threshold (%)",
-    "warningThresholdHint": "A warning will be shown when budget usage exceeds this percentage."
+    "warningThresholdHint": "A warning will be shown when budget usage reaches this percentage."
   },
   "setupGuide": {
     "title": "Conference setup guide",
@@ -744,7 +744,7 @@
       "threshold": {
         "title": "High-amount approval threshold",
         "owner": "Agree with Management HQ",
-        "body": "The default is 600,000 KRW. Requests above this amount cannot be approved by a regular approver; the committee's {{session_director}} or {{logistic_admin}}, the {{executive}} or a system admin approves instead. The number of approval steps does not change. USD amounts are converted at the approved budget rate and added; if no rate is set, every request with USD counts as above the threshold. Agree on the threshold with Management HQ, then change it in Settings.",
+        "body": "The default is 600,000 KRW. Requests above this amount cannot be approved by a regular approver; the committee's {{session_director}} or {{logistic_admin}}, the {{executive}} or the {{admin}} approves instead. The number of approval steps does not change. USD amounts are converted at the approved budget rate and added; if no rate is set, every request with USD counts as above the threshold. Agree on the threshold with Management HQ, then change it in Settings.",
         "ask": "What is the high-amount approval threshold and how do I set it?"
       },
       "warning": {
@@ -774,13 +774,13 @@
       "members": {
         "title": "Members and roles",
         "owner": "{{admin}}",
-        "body": "Add the finance officers who review and the approvers, chairs ({{session_director}}, {{logistic_admin}}) and {{executive}} who approve, and assign their roles. Members sign up on their own; you pick their account under Add members and assign the role. Make sure no review or approval role is left unfilled.",
+        "body": "Add the finance officers who review and the approvers, chairs ({{session_director}}, {{logistic_admin}}) and {{executive}} who approve, and assign their roles. Members sign up on their own; you pick their account under Management → Conference members → Add members and assign the role. The {{admin}} role cannot be assigned there. Make sure no review or approval role is left unfilled.",
         "ask": "How do I add members and assign roles?"
       },
       "visibility": {
         "title": "Visibility",
         "owner": "{{admin}}",
-        "body": "New conferences start as hidden. To let people choose this conference and request to join when they sign up, switch it to public under Settings → Visibility. This conference's {{admin}} approves requests under Members → Join requests.",
+        "body": "New conferences start as hidden. To let people choose this conference and request to join when they sign up, switch it to public under Management → Conference settings → Visibility. This conference's {{admin}} approves requests under Management → Conference members → Join requests.",
         "ask": "Where do I change visibility, and how do I approve join requests?"
       }
     }
@@ -886,8 +886,8 @@
     "deleteFailed": "Failed to delete."
   },
   "archive": {
-    "title": "Past Event Reports",
-    "description": "Budget reports (summaries) of deleted events. They are created at deletion; requests, receipts and other detail data are permanently deleted 10 days later.",
+    "title": "Past Conference Reports",
+    "description": "Budget reports (summaries) of deleted conferences. They are created at deletion; requests, receipts and other detail data are permanently deleted 10 days later.",
     "empty": "No archived reports.",
     "archivedAt": "Archived: {{date}}",
     "codeTable": {
@@ -1063,25 +1063,25 @@
     "stages": {
       "create": {
         "name": "File",
-        "steps": "From {{newRequest}}, enter the payee and bank details, the date and your committee.\nFor each expense item (up to 10), pick a budget code and enter the amount. Attach at least one receipt; a request with only own-car transport needs none, as its route map is the proof.\nTick every item on the pre-submit checklist to submit. Text you type is saved automatically in the same tab; attachments and signatures are not.\nWhile a request is pending you can cancel it from {{myRequests}}; rejected, force-rejected or cancelled requests can be edited and resubmitted.",
+        "steps": "From {{newRequest}}, enter the payee and bank details, the date and your committee.\nFor each expense item (up to 10), pick a budget code and enter the amount. Attach at least one receipt; a request with only own-car transport needs none, as its route map is the proof.\nTick every item on the pre-submit checklist to submit. Text you type is saved automatically in the same tab; attachments and signatures are not.\nWhile a request is pending you can cancel it from {{myRequests}}; rejected or cancelled requests can be fixed and resubmitted with Edit & Resubmit.",
         "requester": "Every role can file requests.",
         "ask": "As {{role}}, how do I fill in and submit a request?"
       },
       "review": {
         "name": "Review",
-        "steps": "Open a pending request under {{adminRequests}}.\nCheck that the receipts match the line items, the amounts are correct, the budget codes are valid, and the name, bank and account number on the bank book match the request.\nMark it as reviewed, or reject it with a reason. You then move on to the next request awaiting review, and back to where you opened it when none are left.\nYou cannot review your own requests.",
+        "steps": "Open a pending request under {{adminRequests}}.\nCheck that the receipts match the line items, the amounts are correct, the budget codes are valid, and the name, bank and account number on the bank book match the request.\nMark it as reviewed, or reject it with a reason. You then move on to the next request awaiting review, and back to where you opened it when none are left. Requests you skip come back at the end. 'Your turn' in the {{adminRequests}} list marks the ones you can act on.\nYou cannot review your own requests.",
         "requester": "A submitted request starts as pending and becomes reviewed once checked. You can cancel it yourself only while it is pending.",
         "ask": "As {{role}}, which requests do I review and how?"
       },
       "approve": {
         "name": "Approve",
-        "steps": "Open a reviewed request under {{adminRequests}}.\nCheck that the items are appropriate, the budget is sufficient and the bank book name matches the payee.\nSign and approve, or reject with a reason. You can reuse the signature saved in your profile or sign on the spot.\nRequests over {{amount}} can be approved only by {{highApprovers}}. USD is converted at the approved budget rate; without a rate, USD requests can be approved only by {{highApprovers}}. You cannot approve your own requests.",
+        "steps": "Open a reviewed request under {{adminRequests}}.\nCheck that the items are appropriate, the budget is sufficient and the bank book name matches the payee.\nSign and approve, or reject with a reason. You can reuse the signature saved in your profile or sign on the spot. Requests you skip come back at the end. 'Your turn' in the {{adminRequests}} list marks the ones you can act on.\nRequests over {{amount}} can be approved only by {{highApprovers}}. USD is converted at the approved budget rate; without a rate, USD requests can be approved only by {{highApprovers}}. You cannot approve your own requests.",
         "requester": "A reviewed request becomes approved once approved. If it is rejected, read the reason on its detail page, fix it and resubmit.",
         "ask": "As {{role}}, which requests can I approve and how?"
       },
       "settle": {
         "name": "Settle",
-        "steps": "Under {{settlements}}, choose New Settlement and select approved requests. Requests with the same requester, account and committee are grouped automatically.\nCheck each one's receipts, approver signature and bank book. You can force-reject a problem request right there.\nConfirm to create the settlement report; the requests become settled. Reports can be printed to PDF.",
+        "steps": "Under {{settlements}}, choose New Settlement and select approved requests. Requests with the same requester, account, committee and session are grouped automatically; corporate-card and vendor requests are grouped separately. Corporate-card requests and USD items go into separate reports.\nCheck each one's receipts, approver signature and bank book, then choose Confirm Include or Reject. Use Previous to go back to the one before.\nConfirm to create the settlement report; the requests become settled. Reports can be printed to PDF.",
         "requester": "An approved request becomes settled once it is included in a settlement report. Settled is the final status.",
         "ask": "As {{role}}, what can I do with settlements?"
       }
@@ -1090,7 +1090,7 @@
       "vendorRequests": "You can choose Vendor Request as the request type. The committee is fixed to the {{prep}}, you attach the vendor's bank book, and your signature must already be saved in your profile.",
       "vendorRequestsPrepOnly": "If you choose the {{prep}}, you can also file vendor requests.",
       "directorRequests": "Requests filed by {{directors}} can be approved only by {{approvers}}.",
-      "forceReject": "You can force-reject requests that are approved but not yet settled. Settled requests cannot be force-rejected.",
+      "forceReject": "Requests that are approved but not yet settled can still be sent back with Reject in the ⋯ menu on the detail page (a force reject). Settled requests cannot be rejected.",
       "settlementReport": "This role does not settle, but can read the settlement report list and each report.",
       "directorOwnRequests": "Your own requests can be approved only by {{approvers}}.",
       "corporateCardRequests": "Choose Corporate Card as the request type to file card expenses without a bank book. It cannot be combined with a vendor request.",
@@ -1100,7 +1100,7 @@
     "tools": {
       "dashboard": {
         "name": "Dashboard",
-        "desc": "See spending against the conference budget, spending by budget code and committee, and trends over time. Spending is the total of reviewed, approved and settled requests.",
+        "desc": "See spending against the conference budget, spending by budget code and committee, and trends over time. On the budget gauge, used means approved and settled; pending and reviewed amounts show separately as pending. The budget warning and the budget card on Home add up reviewed, approved and settled amounts.",
         "ask": "What can I see on the dashboard?"
       },
       "opsBudget": {
@@ -1119,7 +1119,7 @@
       },
       "settings": {
         "name": "Conference settings",
-        "desc": "Change conference settings such as the document number, budgets, the high-amount approval threshold and the per-km car rate. The setup guide in settings lists what to decide first.",
+        "desc": "Change the conference name and description, document number, high-amount approval threshold, budget warning threshold, per-km car rate, default receipt size in PDF, corporate card report title and visibility, and close or reopen the conference. The total budget, per-code budgets and approved budget exchange rate are set under Budget settings on the dashboard. The setup guide in settings lists what to decide first.",
         "ask": "What can I change in conference settings?"
       },
       "settlementReport": {
@@ -1143,7 +1143,7 @@
       "requestReview": "Review requests",
       "requestFinalApprove": "Approve requests",
       "requestSettle": "Settle requests",
-      "requestForceReject": "Force-reject approved requests",
+      "requestForceReject": "Reject approved requests (force reject)",
       "projectViewDashboard": "View the dashboard",
       "opsBudgetAccess": "Manage the {{opsBudget}}",
       "receiptsAccess": "Manage receipts",
@@ -1206,7 +1206,7 @@
       "rejected": "Rejected"
     },
     "budgetTitle": "Budget",
-    "budgetUsed": "used",
+    "budgetUsed": "used (reviewed or later)",
     "budgetNotSet": "No total budget has been set yet.",
     "toDashboard": "See the dashboard",
     "missingInfo": "Still missing for your requests: {{items}}",
