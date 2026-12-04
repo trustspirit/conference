@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 /**
  * Keeps a screen's decision in reach: fixed to the bottom on phones (right padding
- * clears the chat button), sticky under the masthead from sm up. Render it above the
+ * clears the chat button), a plain sticky row under the masthead from sm up. Render it above the
  * content and put DecisionBarSpacer at the end so the last row is not hidden on phones.
  */
 export default function DecisionBar({
@@ -13,7 +13,7 @@ export default function DecisionBar({
   children: ReactNode
 }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-finance-border bg-finance-panel pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-4 pr-20 pt-3 sm:sticky sm:top-14 sm:bottom-auto sm:z-20 sm:mb-4 sm:rounded-lg sm:border sm:px-4 sm:py-2 sm:shadow-sm">
+    <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-finance-border bg-finance-panel pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-4 pr-20 pt-3 sm:sticky sm:top-14 sm:bottom-auto sm:z-20 sm:mb-4 sm:border-b sm:border-t-0 sm:bg-[var(--finance-bg)] sm:px-0 sm:py-3">
       <div className="min-w-0 text-sm text-finance-body">{leading}</div>
       <div className="flex shrink-0 items-center gap-2">{children}</div>
     </div>
