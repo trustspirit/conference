@@ -11,6 +11,9 @@ i18n
     resources: { ko: { translation: ko }, en: { translation: en } },
     fallbackLng: 'ko',
     interpolation: { escapeValue: false },
+    // Custom role names are loaded with addResourceBundle (see RoleLabelsSync);
+    // re-render on that so every role name on screen follows a rename live.
+    react: { bindI18nStore: 'added' },
     detection: {
       order: ['localStorage', 'navigator'],
       caches: ['localStorage']

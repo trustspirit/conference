@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../contexts/AuthContext'
 import { Navigate } from 'react-router-dom'
 import BrandShell from '../components/BrandShell'
+import { roleNameValues } from '../lib/roleNames'
 
 const LOGIN_TIMEOUT_MS = 30_000
 
@@ -78,7 +79,9 @@ export default function LoginPage() {
           {loading ? t('auth.loading') : signingIn ? t('auth.signingIn') : t('auth.googleLogin')}
         </span>
       </button>
-      <p className="mt-4 text-xs leading-relaxed text-finance-muted">{t('auth.loginNote')}</p>
+      <p className="mt-4 text-xs leading-relaxed text-finance-muted">
+        {t('auth.loginNote', roleNameValues(t))}
+      </p>
     </BrandShell>
   )
 }

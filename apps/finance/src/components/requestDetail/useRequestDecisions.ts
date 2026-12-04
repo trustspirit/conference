@@ -18,6 +18,7 @@ import { canFinalApproveRequest } from '../../lib/roles'
 import { formatAmount } from '../../lib/currency'
 import type { PaymentRequest, ProjectRole } from '../../types'
 import { exceedsDirectorThreshold } from './requestPermissions'
+import { roleNameValues } from '../../lib/roleNames'
 
 export type DecisionDialog =
   | 'review'
@@ -112,7 +113,10 @@ export function useRequestDecisions({
       if (exceedsDirectorThreshold(request, threshold))
         toast({
           variant: 'info',
-          message: t('approval.directorRequired', { amount: formatAmount(threshold, 'KRW') })
+          message: t('approval.directorRequired', {
+            amount: formatAmount(threshold, 'KRW'),
+            ...roleNameValues(t)
+          })
         })
       return
     }

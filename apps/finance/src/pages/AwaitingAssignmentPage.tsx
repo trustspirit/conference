@@ -5,16 +5,22 @@ import TextLink from '../components/TextLink'
 import ProjectRequestPicker from '../components/signup/ProjectRequestPicker'
 import { useAuth } from '../contexts/AuthContext'
 import { missingPaymentInfo } from '../lib/onboarding'
+import { roleNameValues } from '../lib/roleNames'
 
 export default function AwaitingAssignmentPage() {
   const { t } = useTranslation()
   const { appUser } = useAuth()
   const missing = appUser ? missingPaymentInfo(appUser) : []
   return (
-    <ProjectEntryShell title={t('awaiting.title')} description={t('awaiting.description')}>
+    <ProjectEntryShell
+      title={t('awaiting.title', roleNameValues(t))}
+      description={t('awaiting.description', roleNameValues(t))}
+    >
       <div className="flex items-start gap-3">
         <Badge dot color="warning" className="mt-1.5" />
-        <p className="text-sm leading-relaxed text-finance-text">{t('awaiting.status')}</p>
+        <p className="text-sm leading-relaxed text-finance-text">
+          {t('awaiting.status', roleNameValues(t))}
+        </p>
       </div>
       <ProjectRequestPicker />
       {missing.length > 0 && (

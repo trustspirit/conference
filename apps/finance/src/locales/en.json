@@ -25,7 +25,7 @@
     "loginFailed": "Login failed",
     "signingIn": "Signing in...",
     "loading": "Loading...",
-    "loginNote": "First-time users choose a conference to join and can start once its admin approves."
+    "loginNote": "First-time users choose a conference to join and can start once its {{admin}} approves."
   },
   "common": {
     "loading": "Loading...",
@@ -315,7 +315,7 @@
     "originalRejectionReason": "Previous rejection reason",
     "originalRequest": "Original Request",
     "rejectedOnly": "Only rejected requests can be resubmitted.",
-    "directorRequired": "Over {{amount}} or USD — Director/Executive approval required",
+    "directorRequired": "Over {{amount}} or USD — {{session_director}}, {{logistic_admin}} or {{executive}} approval required",
     "cancelRequest": "Cancel Request",
     "cancelConfirm": "Are you sure you want to cancel this request?",
     "cancelSuccess": "Request cancelled.",
@@ -615,7 +615,7 @@
     "create": "Create Conference",
     "select": "Select Conference",
     "directorThreshold": "High-Amount Approval Threshold",
-    "directorThresholdHint": "Requests above this amount require director, executive, or admin approval.",
+    "directorThresholdHint": "Requests above this amount can be approved only by the {{session_director}}, {{logistic_admin}}, {{executive}} or {{admin}}.",
     "general": "General",
     "members": "Members",
     "setDefault": "Set as Default",
@@ -688,7 +688,7 @@
     "items": {
       "basics": {
         "title": "Conference name and description",
-        "owner": "Conference admin",
+        "owner": "{{admin}}",
         "body": "The conference name and description shown on requests and settlements. Choose a name members will recognize.",
         "ask": "Where and how do I enter the conference name and description?"
       },
@@ -713,13 +713,13 @@
       "threshold": {
         "title": "High-amount approval threshold",
         "owner": "Agree with Management HQ",
-        "body": "The default is 600,000 KRW. Requests above this amount (or containing any USD amount) cannot be approved by a regular approver; the committee chair, the event chair or a system admin approves instead. The number of approval steps does not change. Agree on the threshold with Management HQ, then change it in Settings.",
+        "body": "The default is 600,000 KRW. Requests above this amount (or containing any USD amount) cannot be approved by a regular approver; the committee's {{session_director}} or {{logistic_admin}}, the {{executive}} or a system admin approves instead. The number of approval steps does not change. Agree on the threshold with Management HQ, then change it in Settings.",
         "ask": "What is the high-amount approval threshold and how do I set it?"
       },
       "warning": {
         "title": "Budget warning threshold",
-        "owner": "Conference admin",
-        "body": "A warning is shown when budget usage reaches this percentage. The default is 85%. The conference admin sets it to suit how the conference is run.",
+        "owner": "{{admin}}",
+        "body": "A warning is shown when budget usage reaches this percentage. The default is 85%; change it to suit how the conference is run.",
         "ask": "What is the budget warning threshold and where do I change it?"
       },
       "perKm": {
@@ -730,26 +730,26 @@
       },
       "cardTitle": {
         "title": "Corporate card report title",
-        "owner": "Conference admin (match the card issuer)",
+        "owner": "{{admin}} (match the card issuer)",
         "body": "The title shown at the top of the corporate card report. The default is \"신한카드 보고서\". Change it to match the card issuer you use, in the 'Corporate Card Report Title' field in Settings.",
         "ask": "Where do I change the corporate card report title?"
       },
       "opsBudget": {
         "title": "Operations committee budget categories",
-        "owner": "Operations finance officer / operations chair",
-        "body": "The operations committee budget is managed by creating categories in the Operations budget tab. The operations finance officer or operations chair should prepare the categories and amounts when the conference starts.",
+        "owner": "{{finance_ops}} / {{session_director}}",
+        "body": "The operations committee budget is managed by creating categories in the Operations budget tab. The {{finance_ops}} or {{session_director}} should prepare the categories and amounts when the conference starts.",
         "ask": "Who sets up the operations committee budget categories, and where?"
       },
       "members": {
         "title": "Members and roles",
-        "owner": "Conference admin",
-        "body": "Add the finance officers who review and the approvers, chairs and event chair who approve, and assign their roles. Members sign up on their own; an admin picks their account under Add members and assigns the role. Make sure no review or approval role is left unfilled.",
+        "owner": "{{admin}}",
+        "body": "Add the finance officers who review and the approvers, chairs ({{session_director}}, {{logistic_admin}}) and {{executive}} who approve, and assign their roles. Members sign up on their own; you pick their account under Add members and assign the role. Make sure no review or approval role is left unfilled.",
         "ask": "How do I add members and assign roles?"
       },
       "visibility": {
         "title": "Visibility",
-        "owner": "Conference admin",
-        "body": "New conferences start as hidden. To let people choose this conference and request to join when they sign up, switch it to public under Settings → Visibility. This conference's admins approve requests under Members → Join requests.",
+        "owner": "{{admin}}",
+        "body": "New conferences start as hidden. To let people choose this conference and request to join when they sign up, switch it to public under Settings → Visibility. This conference's {{admin}} approves requests under Members → Join requests.",
         "ask": "Where do I change visibility, and how do I approve join requests?"
       }
     }
@@ -881,9 +881,9 @@
     }
   },
   "awaiting": {
-    "title": "Waiting for approval",
-    "description": "Request to join a conference. Once its admin approves, this screen updates on its own.",
-    "status": "Your account is ready. You can start as soon as a conference admin approves your membership.",
+    "title": "Waiting for {{admin}} approval",
+    "description": "Request to join a conference. Once its {{admin}} approves, this screen updates on its own.",
+    "status": "Your account is ready. You can start as soon as the conference's {{admin}} approves your membership.",
     "missingInfo": "Not added yet: {{items}}",
     "missingInfoAction": "Add in Personal Settings",
     "pickTitle": "Choose a conference to join",
@@ -915,11 +915,11 @@
     "addFailed": "Failed to add the member.",
     "manageLink": "Members and roles are managed on the Conference members page.",
     "manageLinkAction": "Go to Conference members",
-    "adminsHiddenHint": "Admins are not listed.",
-    "systemAdminRoleHint": "System administrators are always admins in their conferences.",
-    "systemAdminAutoAdminHint": "System administrators get admin rights automatically.",
+    "adminsHiddenHint": "Members with the {{admin}} role are not listed.",
+    "systemAdminRoleHint": "System administrators always have the {{admin}} role in their conferences.",
+    "systemAdminAutoAdminHint": "System administrators get the {{admin}} role automatically.",
     "listTitle": "Members",
-    "noOtherMembers": "No members besides admins",
+    "noOtherMembers": "No members besides those with the {{admin}} role",
     "noOtherMembersHint": "Add accounts with “Add members” above.",
     "remove": "Remove",
     "removeConfirm": "Remove {{name}} from this conference? Their requests are kept.",
@@ -991,7 +991,7 @@
       "why": "It appears on your requests and approvals."
     },
     "project": {
-      "why": "Pick a conference and its admin gets your request to join."
+      "why": "Pick a conference and its {{admin}} gets your request to join."
     }
   },
   "signature": {

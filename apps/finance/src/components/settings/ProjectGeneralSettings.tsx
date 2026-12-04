@@ -6,6 +6,7 @@ import { useUpdateProject } from '../../hooks/queries/useProjects'
 import { DEFAULT_PER_KM_RATE } from '../ItemRow'
 import { DEFAULT_RECEIPT_DISPLAY_SIZE } from '../../lib/receiptDisplaySize'
 import UnsavedChangesGuard from './UnsavedChangesGuard'
+import { roleNameValues } from '../../lib/roleNames'
 
 const DEFAULT_DIRECTOR_THRESHOLD = 600000
 const DEFAULT_WARNING_PERCENT = 85
@@ -126,7 +127,7 @@ export default function ProjectGeneralSettings({ project }: { project: Project }
           onChange={(e) => set('threshold', digitsOnly(e.target.value))}
           error={!!errors.threshold}
           errorMessage={errors.threshold}
-          helperText={t('project.directorThresholdHint')}
+          helperText={t('project.directorThresholdHint', roleNameValues(t))}
         />
         <TextField
           label={t('budget.warningThreshold')}

@@ -9,12 +9,14 @@ import TextLink from '../components/TextLink'
 import { FormSkeleton } from '../components/skeletons'
 import { useProjectRole } from '../hooks/useProjectRole'
 import { SETUP_GUIDE_ITEMS, guideKey } from '../lib/projectSetupGuide'
+import { roleNameValues } from '../lib/roleNames'
 
 export default function ProjectSetupGuidePage() {
   const { t } = useTranslation()
   const { currentProject, loading: projectsLoading } = useProject()
   const { askAssistant } = useChatContext()
   const projectRole = useProjectRole()
+  const roles = roleNameValues(t)
 
   const header = (
     <PageHeader
@@ -61,10 +63,10 @@ export default function ProjectSetupGuidePage() {
                   {t(guideKey(item.id, 'title'))}
                 </h2>
                 <p className="mt-1 text-xs text-finance-muted">
-                  {t('setupGuide.owner')}: {t(guideKey(item.id, 'owner'))}
+                  {t('setupGuide.owner')}: {t(guideKey(item.id, 'owner'), roles)}
                 </p>
                 <p className="mt-2 break-words text-sm leading-relaxed text-finance-text">
-                  {t(guideKey(item.id, 'body'))}
+                  {t(guideKey(item.id, 'body'), roles)}
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                   <TextLink to={item.to}>{t('setupGuide.goToSetting')}</TextLink>

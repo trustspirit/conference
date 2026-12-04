@@ -2,27 +2,13 @@ import { useEffect, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { doc, onSnapshot, setDoc } from 'firebase/firestore'
 import { db } from '@conference/firebase'
-import type { ProjectRole, SystemRole } from '../../types'
+import { ROLE_KEYS, type RoleLabelMap, type RoleLabels } from '../../lib/roleNames'
 
-export type RoleKey = ProjectRole | Extract<SystemRole, 'super_admin'>
-
-export const ROLE_KEYS: readonly RoleKey[] = [
-  'user',
-  'finance_ops',
-  'finance_prep',
-  'approver_ops',
-  'approver_prep',
-  'session_director',
-  'logistic_admin',
-  'executive',
-  'admin',
-  'super_admin'
-]
+// Role keys and label types live in lib/roleNames, free of Firebase, so copy
+// helpers can use them without pulling in the SDK.
+export { ROLE_KEYS, type RoleKey, type RoleLabelMap, type RoleLabels } from '../../lib/roleNames'
 
 export const ROLE_LABEL_MAX_LENGTH = 20
-
-export type RoleLabelMap = Partial<Record<RoleKey, string>>
-export type RoleLabels = { ko?: RoleLabelMap; en?: RoleLabelMap }
 
 /**
  * Custom role display names, live. A missing doc or a denied read (e.g. before

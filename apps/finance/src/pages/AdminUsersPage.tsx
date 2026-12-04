@@ -28,6 +28,7 @@ import {
   userDisplayName
 } from '../components/settings/userHelpers'
 import { PROJECT_ROLE_RANK, useAssignableRoleOptions } from '../lib/roleOptions'
+import { roleNameValues } from '../lib/roleNames'
 
 function MemberName({ member, isMe }: { member: ProjectMember; isMe: boolean }) {
   const { t } = useTranslation()
@@ -91,7 +92,9 @@ export function MemberControls({
           fullWidth
         />
         {isSystemAdmin && (
-          <p className="mt-1 text-xs text-finance-muted">{t('members.systemAdminRoleHint')}</p>
+          <p className="mt-1 text-xs text-finance-muted">
+            {t('members.systemAdminRoleHint', roleNameValues(t))}
+          </p>
         )}
       </div>
       <Menu>
@@ -232,7 +235,7 @@ export default function AdminUsersPage() {
     if (listedMembers.length === 0) {
       return (
         <EmptyState
-          title={t('members.noOtherMembers')}
+          title={t('members.noOtherMembers', roleNameValues(t))}
           description={t('members.noOtherMembersHint')}
         />
       )
@@ -322,7 +325,9 @@ export default function AdminUsersPage() {
                 </span>
               )}
             </h3>
-            <p className="mt-0.5 text-xs text-finance-muted">{t('members.adminsHiddenHint')}</p>
+            <p className="mt-0.5 text-xs text-finance-muted">
+              {t('members.adminsHiddenHint', roleNameValues(t))}
+            </p>
           </div>
           {listedMembers.length > 0 && (
             <div className="sm:w-64">

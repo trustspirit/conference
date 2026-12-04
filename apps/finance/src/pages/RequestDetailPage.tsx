@@ -41,6 +41,7 @@ import RequesterActions from '../components/requestDetail/RequesterActions'
 import RequestNotices from '../components/requestDetail/RequestNotices'
 import BankBookSection from '../components/requestDetail/BankBookSection'
 import ApprovalTrail from '../components/requestDetail/ApprovalTrail'
+import { roleNameValues } from '../lib/roleNames'
 
 const CORPORATE_CARD_SKIPPED_CHECKS = ['bankBookNameMatches', 'bankBookCorrect']
 
@@ -187,7 +188,10 @@ export default function RequestDetailPage() {
               <Banner
                 className="mb-6"
                 status="warning"
-                title={t('approval.directorRequired', { amount: formatAmount(threshold, 'KRW') })}
+                title={t('approval.directorRequired', {
+                  amount: formatAmount(threshold, 'KRW'),
+                  ...roleNameValues(t)
+                })}
               />
             )}
 

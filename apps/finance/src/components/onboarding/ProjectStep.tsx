@@ -5,6 +5,7 @@ import ProjectRequestPicker from '../signup/ProjectRequestPicker'
 import StepActions from './StepActions'
 import StepIntro from './StepIntro'
 import type { StepProps } from './types'
+import { roleNameValues } from '../../lib/roleNames'
 
 /** Step 5 (pending accounts only): ask to join a project, then wait for approval. */
 export default function ProjectStep({ onBack }: StepProps) {
@@ -16,7 +17,7 @@ export default function ProjectStep({ onBack }: StepProps) {
 
   return (
     <div>
-      <StepIntro>{t('onboarding.project.why')}</StepIntro>
+      <StepIntro>{t('onboarding.project.why', roleNameValues(t))}</StepIntro>
       <ProjectRequestPicker onRequested={toWaiting} />
       {/* Sending is the picker's own primary action; 다음 only moves on from a request
           already sent. */}

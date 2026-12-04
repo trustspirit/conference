@@ -10,6 +10,7 @@ import type { AppUser, Project, ProjectRole } from '../../types'
 import { useAssignableRoleOptions } from '../../lib/roleOptions'
 import UserIdentity from './UserIdentity'
 import { isAwaitingAssignment, matchesUserSearch, userDisplayName } from './userHelpers'
+import { roleNameValues } from '../../lib/roleNames'
 
 /**
  * Adds existing accounts to the current project with a role chosen up front.
@@ -75,7 +76,7 @@ export default function AddMemberPanel({ project }: { project: Project }) {
   const rowProps = (u: AppUser, approving: boolean) => ({
     role: u.systemRole === 'admin' ? ('admin' as const) : (roles[u.uid] ?? 'user'),
     roleLocked: u.systemRole === 'admin',
-    roleLockedHint: t('members.systemAdminAutoAdminHint'),
+    roleLockedHint: t('members.systemAdminAutoAdminHint', roleNameValues(t)),
     // 'admin' is never assignable here; a locked row only shows it.
     roleOptions:
       u.systemRole === 'admin' ? [{ value: 'admin', label: t('role.admin') }] : roleOptions,

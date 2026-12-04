@@ -26,6 +26,7 @@ import { formatAmount, formatTotals } from '../lib/currency'
 import EmptyState from '../components/EmptyState'
 import { TableSkeleton } from '../components/skeletons'
 import StatusFilter from '../components/requestDetail/StatusFilter'
+import { roleNameValues } from '../lib/roleNames'
 
 type SortKey = 'date' | 'payee' | 'totalAmount' | 'status'
 type SortDir = 'asc' | 'desc'
@@ -319,7 +320,10 @@ export default function AdminRequestsPage() {
       parts.push(
         <Tooltip
           key="director"
-          text={t('approval.directorRequired', { amount: formatAmount(threshold, 'KRW') })}
+          text={t('approval.directorRequired', {
+            amount: formatAmount(threshold, 'KRW'),
+            ...roleNameValues(t)
+          })}
           maxWidth="160px"
           className="text-finance-warning"
         />

@@ -21,6 +21,7 @@ import AwaitingAssignmentRoute from './components/AwaitingAssignmentRoute'
 import NoProjectsPage from './pages/NoProjectsPage'
 import { effectiveSystemRole } from './hooks/useProjectRole'
 import { ChatProvider } from './contexts/ChatContext'
+import RoleLabelsSync from './contexts/RoleLabelsSync'
 import { ROUTE_ROLES } from './lib/roles'
 
 const LoginPage = lazy(() => import('./pages/LoginPage'))
@@ -246,6 +247,7 @@ export default function App() {
       <ThemeProvider defaultTheme="light">
         <ToastProvider position="bottom-right">
           <AuthProvider>
+            <RoleLabelsSync />
             <RouterProvider router={router} />
           </AuthProvider>
         </ToastProvider>
