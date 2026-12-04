@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   collection,
@@ -7,6 +8,7 @@ import {
   updateDoc,
   deleteField,
   getCountFromServer,
+  onSnapshot,
   query,
   where
 } from 'firebase/firestore'
@@ -25,10 +27,34 @@ export function useUsers() {
   })
 }
 
-/** Signups that belong to no project yet, counted server-side so the list is never downloaded. */
+/**
+ * Signups that belong to no project yet, kept live. A one-off count goes stale
+ * right after an approval: the member write lands first and the trigger that
+ * bumps `assignedProjectCount` follows a moment later, so a refetch on success
+ * still sees the old number. Listening picks up the trigger's write itself.
+ */
 export function usePendingSignupCount(enabled: boolean) {
+  const queryClient = useQueryClient()
+  const queryKey = queryKeys.users.pendingSignupCount()
+
+  useEffect(() => {
+    if (!enabled) return
+    const q = query(
+      collection(db, 'users'),
+      where('assignedProjectCount', '==', 0),
+      where('systemRole', '==', 'member')
+    )
+    return onSnapshot(
+      q,
+      (snap) => queryClient.setQueryData(queryKey, snap.size),
+      (err) => console.error('Pending signup subscription error:', err)
+    )
+    // queryKey is a fresh array each render; its contents are constant.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, queryClient])
+
   return useQuery({
-    queryKey: queryKeys.users.pendingSignupCount(),
+    queryKey,
     queryFn: async () => {
       const snap = await getCountFromServer(
         query(
@@ -40,7 +66,8 @@ export function usePendingSignupCount(enabled: boolean) {
       return snap.data().count
     },
     enabled,
-    staleTime: 60_000
+    // The listener above keeps the cache current.
+    staleTime: Infinity
   })
 }
 
