@@ -73,6 +73,11 @@ export function canFinalApproveRequest(
   return true
 }
 
+/** Roles whose own requests need executive/admin approval (see canApproveDirectorRequest). */
+export function isDirectorRole(role: ProjectRole | null | undefined): boolean {
+  return role === 'session_director' || role === 'logistic_admin'
+}
+
 /** Can final-approve a request filed by a director (session_director/logistic_admin) — only executive/admin */
 export function canApproveDirectorRequest(role: ProjectRole): boolean {
   return isAdmin(role) || role === 'executive'

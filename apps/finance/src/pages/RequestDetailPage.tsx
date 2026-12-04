@@ -10,7 +10,7 @@ import { effectiveSystemRole, useProjectRole } from '../hooks/useProjectRole'
 import { useBudgetUsage } from '../hooks/useBudgetUsage'
 import { useReceiptSizeToggle } from '../hooks/useReceiptSizeToggle'
 import { isProjectClosed } from '../lib/projectClosed'
-import { isStaff, DEFAULT_APPROVAL_THRESHOLD } from '../lib/roles'
+import { isStaff, isDirectorRole, DEFAULT_APPROVAL_THRESHOLD } from '../lib/roles'
 import { formatAmount, formatTotals } from '../lib/currency'
 import { REVIEW_CHECKLIST, APPROVAL_CHECKLIST } from '../constants/reviewChecklist'
 import Layout from '../components/Layout'
@@ -79,8 +79,7 @@ export default function RequestDetailPage() {
 
   const isSelf = request?.requestedBy.uid === user?.uid
   const requesterProjectRole = requester && currentProject?.memberRoles?.[requester.uid]
-  const isDirectorRequest =
-    requesterProjectRole === 'session_director' || requesterProjectRole === 'logistic_admin'
+  const isDirectorRequest = isDirectorRole(requesterProjectRole)
 
   const decisions = useRequestDecisions({
     request,

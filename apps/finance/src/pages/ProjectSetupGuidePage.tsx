@@ -90,6 +90,9 @@ export default function ProjectSetupGuidePage() {
             </li>
           ))}
         </ol>
+        <p className="mt-6">
+          <TextLink to="/guide">{t('usageGuide.setupGuideLink')}</TextLink>
+        </p>
       </div>
     </Layout>
   )

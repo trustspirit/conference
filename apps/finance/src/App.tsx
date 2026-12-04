@@ -41,6 +41,7 @@ const ReceiptsPage = lazy(() => import('./pages/ReceiptsPage'))
 const SuperAdminUsersPage = lazy(() => import('./pages/SuperAdminUsersPage'))
 const ArchivedReportsPage = lazy(() => import('./pages/ArchivedReportsPage'))
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'))
+const UsageGuidePage = lazy(() => import('./pages/UsageGuidePage'))
 
 function AssignmentGuard({ children }: { children: React.ReactNode }) {
   const { appUser } = useAuth()
@@ -215,6 +216,14 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute>
             <ArchivedReportsPage />
+          </ProtectedRoute>
+        )
+      },
+      {
+        path: '/guide',
+        element: (
+          <ProtectedRoute>
+            <UsageGuidePage />
           </ProtectedRoute>
         )
       },

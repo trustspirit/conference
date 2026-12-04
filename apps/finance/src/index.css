@@ -587,3 +587,23 @@ input[type='radio'] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Usage guide: the detail panel and opened tools ease in when their content swaps. */
+@keyframes usageGuideEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.usage-guide-enter {
+  animation: usageGuideEnter 0.18s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .usage-guide-enter {
+    animation: none;
+  }
+}

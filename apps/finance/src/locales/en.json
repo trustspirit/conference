@@ -995,5 +995,121 @@
   "signature": {
     "tapToSign": "Tap to sign",
     "signAgain": "Sign again"
+  },
+  "usageGuide": {
+    "title": "How to use",
+    "intro": "Pick a role to see what it does as a request moves from filing to settlement, and which screens it uses. Your own role is selected to start.",
+    "navLabel": "How to use",
+    "setupGuideLink": "How each role uses the app",
+    "roleLabel": "Role",
+    "ownRole": "Your role",
+    "flowLabel": "Request flow",
+    "flowLegend": "Filled stages are the ones the selected role handles.",
+    "actsHere": "This role handles this stage.",
+    "notActing": "This role does not handle this stage.",
+    "whoActs": "Roles that handle this stage",
+    "scopeLabel": "What this role can handle",
+    "scopeCommittee": "Committee",
+    "bandBelow": "Up to {{amount}}",
+    "bandAbove": "Over {{amount}} or USD",
+    "allowed": "Yes",
+    "notAllowed": "No",
+    "amount": "₩{{amount}}",
+    "goToScreen": "Go to screen",
+    "askAi": "Ask AI",
+    "toolsTitle": "Screens this role uses",
+    "tableShow": "Show the full permission table",
+    "tableHide": "Hide the full permission table",
+    "tableLabel": "Permissions by role",
+    "tableAction": "Action",
+    "listSeparator": ", ",
+    "stages": {
+      "create": {
+        "name": "File",
+        "steps": "From New, enter the payee and bank details, the date and your committee.\nFor each expense item (up to 10), pick a budget code, enter the amount and attach receipts.\nTick every item on the pre-submit checklist to submit. Text you type is saved automatically in the same tab; attachments and signatures are not.\nWhile a request is pending you can cancel it from My Requests; rejected, force-rejected or cancelled requests can be edited and resubmitted.",
+        "requester": "Every role can file requests.",
+        "ask": "As {{role}}, how do I fill in and submit a request?"
+      },
+      "review": {
+        "name": "Review",
+        "steps": "Open a pending request under Manage.\nCheck the receipts, amounts, budget codes and item descriptions.\nMark it as reviewed, or reject it with a reason. You then move on to the next open request.\nYou cannot review your own requests.",
+        "requester": "A submitted request starts as pending and becomes reviewed once checked. You can cancel it yourself only while it is pending.",
+        "ask": "As {{role}}, which requests do I review and how?"
+      },
+      "approve": {
+        "name": "Approve",
+        "steps": "Open a reviewed request under Manage.\nCheck that the items are appropriate, the budget is sufficient and the bank book name matches the payee.\nSign and approve, or reject with a reason. You can reuse the signature saved in your profile or sign on the spot.\nRequests over {{amount}} or with USD can be approved only by {{highApprovers}}. You cannot approve your own requests.",
+        "requester": "A reviewed request becomes approved once approved. If it is rejected, read the reason on its detail page, fix it and resubmit.",
+        "ask": "As {{role}}, which requests can I approve and how?"
+      },
+      "settle": {
+        "name": "Settle",
+        "steps": "Under Settle, choose New Settlement and select approved requests. Requests with the same requester, account and committee are grouped automatically.\nCheck each one's receipts, approver signature and bank book. You can force-reject a problem request right there.\nConfirm to create the settlement report; the requests become settled. Reports can be printed to PDF.",
+        "requester": "An approved request becomes settled once it is included in a settlement report. Settled is the final status.",
+        "ask": "As {{role}}, what can I do with settlements?"
+      }
+    },
+    "notes": {
+      "vendorRequests": "You can choose Vendor Request as the request type. The committee is fixed to the Logistical Committee, you attach the vendor's bank book, and your signature must already be saved in your profile.",
+      "vendorRequestsPrepOnly": "If you choose the Logistical Committee, you can also file vendor requests.",
+      "directorRequests": "Requests filed by {{directors}} can be approved only by {{approvers}}.",
+      "forceReject": "You can force-reject requests that are approved but not yet settled. Settled requests cannot be force-rejected.",
+      "settlementReport": "This role does not settle, but can read the settlement report list and each report."
+    },
+    "tools": {
+      "dashboard": {
+        "name": "Dashboard",
+        "desc": "See spending against the conference budget, spending by budget code and committee, and trends over time. Spending is the total of reviewed, approved and settled requests.",
+        "ask": "What can I see on the dashboard?"
+      },
+      "opsBudget": {
+        "name": "Session budget",
+        "desc": "The Session budget tab on the dashboard. Allocate budget to the committee's own categories and add items from approved or settled Session Committee requests to track spending.",
+        "ask": "How do I use the Session budget tab?"
+      },
+      "receipts": {
+        "name": "Receipts",
+        "desc": "See every receipt, filtered by committee. Select one to download that file, or several to download a ZIP.",
+        "ask": "How do I download several receipts at once?"
+      },
+      "members": {
+        "name": "Conference members",
+        "desc": "Add members with a role, change their role or remove them from this conference. People who asked to join this conference are listed separately under join requests.",
+        "ask": "How do I add conference members and change their roles?"
+      },
+      "settings": {
+        "name": "Conference settings",
+        "desc": "Change conference settings such as the document number, budgets, the high-amount approval threshold and the per-km car rate. The setup guide in settings lists what to decide first.",
+        "ask": "What can I change in conference settings?"
+      },
+      "settlementReport": {
+        "name": "Settlement reports",
+        "desc": "See the list of settlement reports and open each report.",
+        "ask": "Where and how do I read settlement reports?"
+      },
+      "profile": {
+        "name": "My settings",
+        "desc": "Manage your name, phone, bank details, bank book copy, signature and language. What you save here is filled into new requests.",
+        "ask": "How do I save my signature and bank book copy in My settings?"
+      },
+      "assistant": {
+        "name": "AI assistant",
+        "desc": "Open it with the chat button at the bottom right. Ask about using the app, expense policy and budgets.",
+        "ask": "What can I ask the AI assistant?"
+      }
+    },
+    "actions": {
+      "requestCreate": "File requests",
+      "requestReview": "Review requests",
+      "requestFinalApprove": "Approve requests",
+      "requestSettle": "Settle requests",
+      "requestForceReject": "Force-reject approved requests",
+      "projectViewDashboard": "View the dashboard",
+      "opsBudgetAccess": "Manage the Session budget",
+      "receiptsAccess": "Manage receipts",
+      "projectManageMembers": "Manage members",
+      "projectEditSettings": "Change conference settings",
+      "settlementRead": "Read settlement reports"
+    }
   }
 }

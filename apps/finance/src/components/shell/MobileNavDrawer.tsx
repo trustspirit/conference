@@ -56,7 +56,8 @@ export default function MobileNavDrawer({
   const staffItems = [...nav.admin, ...nav.management]
   const settingsItems: NavItem[] = [
     ...(nav.canAccessSettings ? [{ to: '/settings', label: t('project.projectSettings') }] : []),
-    { to: '/profile', label: t('project.personalSettings') }
+    { to: '/profile', label: t('project.personalSettings') },
+    { to: '/guide', label: t('usageGuide.navLabel') }
   ]
 
   const renderLinks = (items: NavItem[]) =>

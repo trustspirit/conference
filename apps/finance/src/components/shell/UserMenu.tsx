@@ -37,6 +37,7 @@ export default function UserMenu({
       </Menu.Trigger>
       <Menu.Content align="end">
         <Menu.Item onClick={() => navigate('/profile')}>{t('project.personalSettings')}</Menu.Item>
+        <Menu.Item onClick={() => navigate('/guide')}>{t('usageGuide.navLabel')}</Menu.Item>
         <Menu.Divider />
         <Menu.Item danger onClick={onLogout}>
           {t('nav.logout')}

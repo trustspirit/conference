@@ -1,0 +1,52 @@
+import type { TFunction } from 'i18next'
+import type { ProjectRole } from '../../types'
+import type { Action } from '../../lib/permissions'
+import { canApproveDirectorRequest, canOpenRoute, isDirectorRole } from '../../lib/roles'
+import { GUIDE_ROLES, stageActive, stageScope, type GuideStage } from '../../lib/usageGuide'
+
+/**
+ * Role names are renamable, so copy never spells one out: it interpolates the
+ * current role.* names, and any list of roles is derived from the permission code.
+ */
+export function roleList(t: TFunction, roles: readonly ProjectRole[]): string {
+  return roles.map((r) => t(`role.${r}`)).join(t('usageGuide.listSeparator'))
+}
+
+export function formatThreshold(t: TFunction, threshold: number): string {
+  return t('usageGuide.amount', { amount: threshold.toLocaleString('en-US') })
+}
+
+export function stageRoles(stage: GuideStage): ProjectRole[] {
+  return GUIDE_ROLES.filter((r) => stageActive(r, stage))
+}
+
+/** Roles that can approve above the threshold (or with USD) in at least one committee. */
+export function highAmountApprovers(threshold: number): ProjectRole[] {
+  return GUIDE_ROLES.filter((r) =>
+    stageScope(r, 'approve', threshold).some((c) => c.band === 'above' && c.allowed)
+  )
+}
+
+export function directorRoles(): ProjectRole[] {
+  return GUIDE_ROLES.filter(isDirectorRole)
+}
+
+export function directorRequestApprovers(): ProjectRole[] {
+  return GUIDE_ROLES.filter(canApproveDirectorRequest)
+}
+
+/** Screen where the role does this stage's work, if it can open it. */
+export function stageLink(role: ProjectRole, stage: GuideStage): string | undefined {
+  if (stage === 'create') return stageActive(role, stage) ? '/request/new' : undefined
+  if (stage === 'settle')
+    return canOpenRoute(role, 'settlements') ? '/admin/settlements' : undefined
+  return stageActive(role, stage) && canOpenRoute(role, 'adminRequests')
+    ? '/admin/requests'
+    : undefined
+}
+
+/** 'request.finalApprove' → 'requestFinalApprove' (locale keys cannot contain dots). */
+export function actionKey(action: Action): string {
+  const [head, tail] = action.split('.')
+  return head + tail.charAt(0).toUpperCase() + tail.slice(1)
+}
