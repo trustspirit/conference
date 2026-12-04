@@ -124,3 +124,25 @@ describe('useNavigation settings access', () => {
     expect(canAccess()).toBe(true)
   })
 })
+
+describe('useNavigation role names entry', () => {
+  const roleItem = () =>
+    renderHook(() => useNavigation()).result.current.management.find(
+      (i) => i.to === '/super-admin/roles'
+    )
+
+  it('shows 역할 이름 right after the super admin users entry, for super_admin only', () => {
+    state.systemRole = 'super_admin'
+    const { result } = renderHook(() => useNavigation())
+    const tos = result.current.management.map((i) => i.to)
+    expect(tos.indexOf('/super-admin/roles')).toBe(tos.indexOf('/super-admin/users') + 1)
+    expect(roleItem()?.label).toBe('nav.roleLabels')
+  })
+
+  it('hides it from conference admins and system admins', () => {
+    state.systemRole = 'admin'
+    expect(roleItem()).toBeUndefined()
+    state.systemRole = 'member'
+    expect(roleItem()).toBeUndefined()
+  })
+})

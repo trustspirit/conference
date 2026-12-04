@@ -48,6 +48,12 @@ const NAV_ITEMS: NavItemDef[] = [
     labelKey: 'nav.superAdminUsers',
     section: 'management',
     superAdminOnly: true
+  },
+  {
+    to: '/super-admin/roles',
+    labelKey: 'nav.roleLabels',
+    section: 'management',
+    superAdminOnly: true
   }
 ]
 

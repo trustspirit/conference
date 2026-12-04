@@ -16,7 +16,8 @@
     "management": "Management",
     "requests": "Requests",
     "menu": "Menu",
-    "superAdminUsers": "Signups & users"
+    "superAdminUsers": "Signups & users",
+    "roleLabels": "Role names"
   },
   "auth": {
     "loginTitle": "Payment / Reimbursement Request",
@@ -1113,5 +1114,34 @@
       "projectEditSettings": "Change conference settings",
       "settlementRead": "Read settlement reports"
     }
+  },
+  "roleLabels": {
+    "title": "Role names",
+    "description": "Change how roles are named throughout the app. Only the names change; permissions stay the same. Leave a field empty to use the default name.",
+    "nameKo": "Korean",
+    "nameEn": "English",
+    "defaultIs": "Default: {{name}}",
+    "resetOne": "Use default",
+    "resetAll": "Reset all to defaults",
+    "resetAllTitle": "Reset every role name to its default?",
+    "resetAllConfirm": "This clears the Korean and English names of all {{count}} roles and saves right away. Unsaved edits are discarded too. Permissions do not change.",
+    "resetAllDone": "All role names are back to their defaults.",
+    "saveFailed": "Could not save the role names. Please try again.",
+    "summaryLabel": "Permissions of {{role}}",
+    "stages": "Stages",
+    "review": "Review",
+    "approve": "Approve",
+    "tools": "Screens",
+    "scopeUpTo": "{{committee}} ({{band}})",
+    "scopeAllAmounts": "{{committees}}; any amount",
+    "committeeShort": {
+      "operations": "Session",
+      "preparation": "Logistical"
+    },
+    "noExtraTools": "No extra screens",
+    "commonTools": "Every role uses: {{tools}}",
+    "thresholdProject": "Approval scope uses the high-amount threshold of {{project}}, {{amount}}.",
+    "thresholdDefault": "Approval scope uses the default high-amount threshold, {{amount}}.",
+    "superAdminSummary": "{{admin}} in every conference"
   }
 }

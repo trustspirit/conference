@@ -40,6 +40,7 @@ const SettlementReportPage = lazy(() => import('./pages/SettlementReportPage'))
 const ResubmitPage = lazy(() => import('./pages/ResubmitPage'))
 const ReceiptsPage = lazy(() => import('./pages/ReceiptsPage'))
 const SuperAdminUsersPage = lazy(() => import('./pages/SuperAdminUsersPage'))
+const RoleLabelsPage = lazy(() => import('./pages/RoleLabelsPage'))
 const ArchivedReportsPage = lazy(() => import('./pages/ArchivedReportsPage'))
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'))
 const UsageGuidePage = lazy(() => import('./pages/UsageGuidePage'))
@@ -233,6 +234,14 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute>
             <SuperAdminUsersPage />
+          </ProtectedRoute>
+        )
+      },
+      {
+        path: '/super-admin/roles',
+        element: (
+          <ProtectedRoute>
+            <RoleLabelsPage />
           </ProtectedRoute>
         )
       },

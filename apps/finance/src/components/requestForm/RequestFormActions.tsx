@@ -11,11 +11,14 @@ import { Button } from 'trust-ui-react'
 export default function RequestFormActions({
   leading,
   submitLabel,
-  submitting
+  submitting,
+  disabled = false
 }: {
   leading?: ReactNode
   submitLabel: string
   submitting: boolean
+  /** e.g. nothing to save yet */
+  disabled?: boolean
 }) {
   return (
     <>
@@ -26,7 +29,7 @@ export default function RequestFormActions({
           shape="pill"
           type="submit"
           variant="primary"
-          disabled={submitting}
+          disabled={submitting || disabled}
           loading={submitting}
         >
           {submitLabel}

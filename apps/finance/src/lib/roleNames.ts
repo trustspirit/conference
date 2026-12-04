@@ -37,6 +37,11 @@ export function roleNameValues(t: TFunction): Record<RoleKey, string> {
 // merges into it, so the originals would pick up custom names.
 const BUNDLED = { ko: { ...ko.role }, en: { ...en.role } } as const
 
+/** The bundled (never renamed) name of a role, e.g. to show beside a custom name. */
+export function defaultRoleName(lang: 'ko' | 'en', key: RoleKey): string {
+  return BUNDLED[lang][key]
+}
+
 /**
  * Point i18next's role.* names at the bundled defaults overlaid with any
  * non-blank custom names. Always starts from the defaults, so a name that was
