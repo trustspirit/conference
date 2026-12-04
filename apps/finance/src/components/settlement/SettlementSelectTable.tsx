@@ -70,6 +70,10 @@ export default function SettlementSelectTable({
         </Button>
       </DecisionBar>
 
+      {requests.some((req) => req.isCorporateCard) && (
+        <p className="mb-3 text-xs text-finance-muted">{t('settlement.corporateCardHint')}</p>
+      )}
+
       {loading ? (
         <TableSkeleton rows={6} columns={6} />
       ) : requests.length === 0 ? (

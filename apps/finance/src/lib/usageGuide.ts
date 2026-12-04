@@ -73,6 +73,9 @@ export type GuideNote =
   | 'vendorRequests'
   | 'vendorRequestsPrepOnly'
   | 'forceReject'
+  | 'corporateCardRequests'
+  | 'corporateCardSplit'
+  | 'corporateCardSettlement'
   | 'settlementReport'
 
 export function roleNotes(role: ProjectRole, stage: GuideStage): GuideNote[] {
@@ -80,14 +83,18 @@ export function roleNotes(role: ProjectRole, stage: GuideStage): GuideNote[] {
   if (stage === 'create') {
     if (canCreateVendorRequest(role)) notes.push('vendorRequests')
     else if (canCreateVendorRequest(role, 'preparation')) notes.push('vendorRequestsPrepOnly')
+    if (canCreateVendorRequest(role, 'preparation')) notes.push('corporateCardRequests')
     // A director's own requests skip the regular approvers (requestPermissions.ts directorGateOk).
     if (isDirectorRole(role)) notes.push('directorOwnRequests')
   }
+  if ((stage === 'review' || stage === 'approve') && stageActive(role, stage))
+    notes.push('corporateCardSplit')
   // Every approver needs to know director-filed requests are limited to a few roles.
   if (stage === 'approve' && stageActive(role, 'approve')) notes.push('directorRequests')
   if (stage === 'settle') {
     // Force reject applies to approved, not-yet-settled requests (requestPermissions.ts: status === 'approved').
     if (can(role, 'request.forceReject')) notes.push('forceReject')
+    if (stageActive(role, 'settle')) notes.push('corporateCardSettlement')
     if (!stageActive(role, 'settle') && can(role, 'settlement.read')) {
       notes.push('settlementReport')
     }

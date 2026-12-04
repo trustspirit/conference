@@ -375,6 +375,7 @@
     "selectedSummary": "{{count}} selected | {{payeeCount}} payees | Total {{amount}}",
     "selectedShort": "{{count}} · {{payeeCount}} payees",
     "settlementDate": "Settlement Date",
+    "corporateCardHint": "The Management Headquarters recommends gathering corporate-card requests and settling them together. Check the details with its Finance Team.",
     "shiftSelectHint": "range select",
     "startReview": "Start Review ({{count}})",
     "reviewProgress": "Reviewing {{current}} / {{total}}",
@@ -755,7 +756,7 @@
       "cardTitle": {
         "title": "Corporate card report title",
         "owner": "{{admin}} (match the card issuer)",
-        "body": "The title shown at the top of the corporate card report. The default is \"신한카드 보고서\". Change it to match the card issuer you use, in the 'Corporate Card Report Title' field in Settings.",
+        "body": "The title shown at the top of the corporate card report. The default is \"신한카드 보고서\". Change it to match the card issuer you use, in the 'Corporate Card Report Title' field in Settings. The Management Headquarters recommends gathering corporate-card requests and settling them together; check the details with its Finance Team.",
         "ask": "Where do I change the corporate card report title?"
       },
       "opsBudget": {
@@ -1082,7 +1083,10 @@
       "directorRequests": "Requests filed by {{directors}} can be approved only by {{approvers}}.",
       "forceReject": "You can force-reject requests that are approved but not yet settled. Settled requests cannot be force-rejected.",
       "settlementReport": "This role does not settle, but can read the settlement report list and each report.",
-      "directorOwnRequests": "Your own requests can be approved only by {{approvers}}."
+      "directorOwnRequests": "Your own requests can be approved only by {{approvers}}.",
+      "corporateCardRequests": "Choose Corporate Card as the request type to file card expenses without a bank book. It cannot be combined with a vendor request.",
+      "corporateCardSplit": "If a regular request mixes in corporate-card items, use Split corporate card in the request's ⋯ menu to move those items and receipts into a new request. Both requests return to pending review.",
+      "corporateCardSettlement": "Corporate-card requests are settled in their own batch and report. The Management Headquarters recommends gathering corporate-card requests and settling them together. Check the details with its Finance Team."
     },
     "tools": {
       "dashboard": {

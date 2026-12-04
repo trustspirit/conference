@@ -80,6 +80,13 @@ describe('usageGuide', () => {
     expect(roleNotes('user', 'create')).not.toContain('vendorRequests')
     expect(roleNotes('executive', 'settle')).toEqual(['settlementReport'])
     expect(roleNotes('finance_ops', 'create')).toContain('vendorRequests')
+    expect(roleNotes('user', 'create')).toContain('corporateCardRequests')
+    expect(roleNotes('executive', 'create')).not.toContain('corporateCardRequests')
+    expect(roleNotes('finance_ops', 'review')).toContain('corporateCardSplit')
+    expect(roleNotes('approver_ops', 'approve')).toContain('corporateCardSplit')
+    expect(roleNotes('user', 'review')).not.toContain('corporateCardSplit')
+    expect(roleNotes('finance_prep', 'settle')).toContain('corporateCardSettlement')
+    expect(roleNotes('executive', 'settle')).not.toContain('corporateCardSettlement')
   })
 
   it('derives tools', () => {
