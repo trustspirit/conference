@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next'
 import { Badge, Button, Checkbox, SegmentedControl, Select, useToast } from 'trust-ui-react'
 import {
   approvalUsdRate,
+  isDirectorRole,
   canSeeCommitteeRequests,
   exceedsApprovalThreshold,
   DEFAULT_APPROVAL_THRESHOLD
@@ -343,7 +344,13 @@ export default function AdminRequestsPage() {
       parts.push(
         <Tooltip
           key="director"
-          text={directorRequiredShortText(t, req, threshold, usdRate)}
+          text={directorRequiredShortText(
+            t,
+            req,
+            threshold,
+            usdRate,
+            isDirectorRole(currentProject?.memberRoles?.[req.requestedBy.uid])
+          )}
           maxWidth="160px"
           className="text-finance-warning"
         />

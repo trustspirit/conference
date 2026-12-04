@@ -51,13 +51,20 @@ export function directorRequiredShortText(
   t: TFunction,
   request: Pick<PaymentRequest, 'totalAmount' | 'totalAmountUsd' | 'committee'>,
   threshold: number,
-  usdRate: number
+  usdRate: number,
+  requesterIsDirector = false
 ): string {
   const noRate = krwEquivalent(request.totalAmount, request.totalAmountUsd, usdRate) === null
   const roles = roleNameValues(t)
+  // A director's own request goes above them, to the executive.
+  const director = requesterIsDirector
+    ? roles.executive
+    : request.committee === 'operations'
+      ? roles.session_director
+      : roles.logistic_admin
   return t(noRate ? 'approval.directorRequiredShortNoRate' : 'approval.directorRequiredShort', {
     amount: formatAmount(threshold, 'KRW'),
-    director: request.committee === 'operations' ? roles.session_director : roles.logistic_admin
+    director
   })
 }
 
