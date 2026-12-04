@@ -10,6 +10,7 @@ import { OPS_BUDGET_INCLUDED_PAGE_SIZE, LoadMoreButton } from './listPaging'
 import FilterChips from './FilterChips'
 import CategorySwatch from './CategorySwatch'
 import { krw, usd } from './moneyFormat'
+import ConfirmActionDialog, { type ConfirmAction } from '../settings/ConfirmActionDialog'
 
 const PAGE_SIZE = OPS_BUDGET_INCLUDED_PAGE_SIZE
 const ALL_CATEGORIES = '__all__'
@@ -56,6 +57,7 @@ export default function OpsBudgetIncludedList({
   const [categoryFilter, setCategoryFilterValue] = useState<string>(ALL_CATEGORIES)
   const [search, setSearchValue] = useState('')
   const [visible, setVisible] = useState(PAGE_SIZE)
+  const [confirm, setConfirm] = useState<ConfirmAction | null>(null)
 
   const setCategoryFilter = (id: string) => {
     setCategoryFilterValue(id)
@@ -101,15 +103,25 @@ export default function OpsBudgetIncludedList({
     0
   )
 
-  const handleRemove = async (incId: string) => {
-    if (!window.confirm(t('dashboard.opsBudget.confirmRemove'))) return
-    try {
-      await remove.mutateAsync({ projectId, inclusionId: incId })
-      toast({ variant: 'success', message: t('dashboard.opsBudget.removed') })
-    } catch (err) {
-      toast({ variant: 'danger', message: `${t('common.saveError')}: ${(err as Error).message}` })
-    }
-  }
+  const askRemove = (incId: string) =>
+    setConfirm({
+      title: t('dashboard.opsBudget.confirmRemoveTitle'),
+      message: t('dashboard.opsBudget.confirmRemove'),
+      confirmLabel: t('dashboard.opsBudget.exclude'),
+      tone: 'danger',
+      run: async () => {
+        try {
+          await remove.mutateAsync({ projectId, inclusionId: incId })
+          toast({ variant: 'success', message: t('dashboard.opsBudget.removed') })
+        } catch (err) {
+          toast({
+            variant: 'danger',
+            message: `${t('common.saveError')}: ${(err as Error).message}`
+          })
+          throw err
+        }
+      }
+    })
 
   const removingId = remove.isPending ? remove.variables?.inclusionId : undefined
 
@@ -197,7 +209,7 @@ export default function OpsBudgetIncludedList({
                       size="sm"
                       className="shrink-0 text-finance-danger"
                       loading={removingId === inc.id}
-                      onClick={() => handleRemove(inc.id)}
+                      onClick={() => askRemove(inc.id)}
                     >
                       {t('dashboard.opsBudget.exclude')}
                     </Button>
@@ -227,6 +239,7 @@ export default function OpsBudgetIncludedList({
           )}
         </span>
       </div>
+      <ConfirmActionDialog action={confirm} onClose={() => setConfirm(null)} />
     </section>
   )
 }

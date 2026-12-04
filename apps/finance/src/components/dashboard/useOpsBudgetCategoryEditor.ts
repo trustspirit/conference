@@ -7,6 +7,7 @@ import {
 } from '../../hooks/queries/useOpsBudget'
 import { UNIQUE_BUDGET_CODES } from '../../constants/budgetCodes'
 import type { OpsBudgetCategory, OpsBudgetInclusion, Project } from '../../types'
+import type { ConfirmAction } from '../settings/ConfirmActionDialog'
 import {
   paletteColor,
   computeCategoryTotals,
@@ -83,6 +84,7 @@ export function useOpsBudgetCategoryEditor({ project, inclusions, currentUser }:
   const [newCategory, setNewCategory] = useState<CategoryDraft>(EMPTY_NEW_CATEGORY)
 
   const [redistributeState, setRedistributeState] = useState<RedistributeState | null>(null)
+  const [confirmRemove, setConfirmRemove] = useState<ConfirmAction | null>(null)
 
   const persist = (next: OpsBudgetCategory[], nextTotal?: number) =>
     new Promise<void>((resolve, reject) =>
@@ -251,26 +253,35 @@ export function useOpsBudgetCategoryEditor({ project, inclusions, currentUser }:
     }
   }
 
-  const removeCategory = async (category: OpsBudgetCategory) => {
+  const removeCategory = (category: OpsBudgetCategory) => {
     const refs = inclusions.filter((i) => i.categoryId === category.id).length
-    const confirmMsg =
-      refs > 0
-        ? t('dashboard.opsBudget.deleteWithInclusions', { count: refs })
-        : t('dashboard.opsBudget.confirmDelete', { name: category.name })
-    if (!window.confirm(confirmMsg)) return
-    const next = categories
-      .filter((c) => c.id !== category.id)
-      .map((c, i) => ({ ...c, sortIndex: i }))
-    try {
-      await deleteCategory.mutateAsync({
-        projectId: project.id,
-        categoryId: category.id,
-        nextCategories: next,
-        updatedBy: currentUser
-      })
-    } catch (err) {
-      toast({ variant: 'danger', message: `${t('common.saveError')}: ${(err as Error).message}` })
-    }
+    setConfirmRemove({
+      title: t('dashboard.opsBudget.deleteCategoryTitle'),
+      message:
+        refs > 0
+          ? t('dashboard.opsBudget.deleteWithInclusions', { count: refs })
+          : t('dashboard.opsBudget.confirmDelete', { name: category.name }),
+      confirmLabel: t('common.delete'),
+      tone: 'danger',
+      run: async () => {
+        try {
+          await deleteCategory.mutateAsync({
+            projectId: project.id,
+            categoryId: category.id,
+            nextCategories: categories
+              .filter((c) => c.id !== category.id)
+              .map((c, i) => ({ ...c, sortIndex: i })),
+            updatedBy: currentUser
+          })
+        } catch (err) {
+          toast({
+            variant: 'danger',
+            message: `${t('common.saveError')}: ${(err as Error).message}`
+          })
+          throw err
+        }
+      }
+    })
   }
 
   const applyRedistribution = async (deductions: Record<string, number>) => {
@@ -335,6 +346,10 @@ export function useOpsBudgetCategoryEditor({ project, inclusions, currentUser }:
       save: saveNewCategory
     },
     remove: removeCategory,
+    confirmRemove: {
+      action: confirmRemove,
+      close: () => setConfirmRemove(null)
+    },
     redistribute: {
       state: redistributeState,
       apply: applyRedistribution,

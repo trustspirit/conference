@@ -7,6 +7,7 @@ import OpsBudgetCategoryCards from './OpsBudgetCategoryCards'
 import OpsBudgetCategoryDesktopTable from './OpsBudgetCategoryDesktopTable'
 import OpsBudgetCodeReconcile from './OpsBudgetCodeReconcile'
 import { useOpsBudgetCategoryEditor } from './useOpsBudgetCategoryEditor'
+import ConfirmActionDialog from '../settings/ConfirmActionDialog'
 
 interface Props {
   project: Project
@@ -58,6 +59,10 @@ export default function OpsBudgetCategoryTable({ project, inclusions, currentUse
 
         <OpsBudgetCodeReconcile categories={editor.categories} />
       </section>
+      <ConfirmActionDialog
+        action={editor.confirmRemove.action}
+        onClose={editor.confirmRemove.close}
+      />
     </>
   )
 }
