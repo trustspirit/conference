@@ -90,9 +90,9 @@ const doneUser = {
   onboardingCompletedAt: '2026-01-01'
 }
 
-function renderPage() {
+function renderPage(entry = '/welcome') {
   return render(
-    <MemoryRouter initialEntries={['/welcome']}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/welcome" element={<OnboardingPage />} />
         <Route path="/" element={<div>home</div>} />
@@ -284,6 +284,13 @@ describe('OnboardingPage', () => {
     click('basics-next')
     expect(screen.getByText('2 / 5')).toBeInTheDocument()
     expect(markerWrites()).toHaveLength(0)
+  })
+
+  it('reads the step from the URL so back and forward move through the guide', () => {
+    renderPage('/welcome?step=bankbook')
+    expect(screen.getByText('3 / 5')).toBeInTheDocument()
+    click('bankbook-back')
+    expect(screen.getByText('2 / 5')).toBeInTheDocument()
   })
 
   it('has a logout link in the header', () => {

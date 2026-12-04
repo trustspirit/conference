@@ -1,5 +1,5 @@
 import { ComponentType, useEffect, useRef, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { doc, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db } from '@conference/firebase'
@@ -48,7 +48,12 @@ function OnboardingFlow({ appUser }: { appUser: AppUser }) {
   const [start] = useState<OnboardingStep | null>(() => onboardingStart(appUser))
   const [steps] = useState(() => onboardingSteps(appUser))
   const [pending] = useState(() => isPending(appUser))
-  const [step, setStep] = useState<OnboardingStep | null>(start)
+  // The step lives in ?step= so browser back/forward moves through the guide.
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('step') as OnboardingStep | null
+  const step =
+    requested && start && steps.indexOf(requested) >= steps.indexOf(start) ? requested : start
+  const setStep = (next: OnboardingStep) => setParams({ step: next })
   const markedRef = useRef(!!appUser.onboardingCompletedAt)
 
   // The guide is shown once: reaching the optional steps marks it done, so closing
