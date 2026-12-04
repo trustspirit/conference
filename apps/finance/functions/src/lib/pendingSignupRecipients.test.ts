@@ -43,4 +43,23 @@ describe('resolvePendingSignupRecipients', () => {
   it('prefers the project-admin branch when a super admin is also a project admin', () => {
     expect(resolvePendingSignupRecipients('p1', { sa1: 'admin' }, ['sa1'])).toEqual(['sa1'])
   })
+  it('includes system admins who are members of the project, whatever their stored role', () => {
+    const result = resolvePendingSignupRecipients(
+      'p1',
+      { a: 'admin', s: 'user', p: 'finance_prep' },
+      ['sa1'],
+      ['s', 'outsider']
+    )
+    expect(result.sort()).toEqual(['a', 's'])
+  })
+
+  it('treats a system-admin member as an admin, so super admins are not the fallback', () => {
+    expect(resolvePendingSignupRecipients('p1', { s: 'user' }, ['sa1'], ['s'])).toEqual(['s'])
+  })
+
+  it('does not notify system admins outside the project', () => {
+    expect(resolvePendingSignupRecipients('p1', { p: 'user' }, ['sa1'], ['outsider'])).toEqual([
+      'sa1'
+    ])
+  })
 })

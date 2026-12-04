@@ -65,10 +65,14 @@ describe('resolveChatRole', () => {
     expect(resolveChatRole('super_admin', {}, 'u1')).toBe('super_admin')
   })
 
-  it('keeps a system admin as admin unless they hold a staff role in the project', () => {
-    expect(resolveChatRole('admin', null, 'u1')).toBe('admin')
+  it('treats a system admin as admin in a project they belong to, whatever is stored', () => {
     expect(resolveChatRole('admin', { u1: 'user' }, 'u1')).toBe('admin')
-    expect(resolveChatRole('admin', { u1: 'executive' }, 'u1')).toBe('executive')
+    expect(resolveChatRole('admin', { u1: 'executive' }, 'u1')).toBe('admin')
+  })
+
+  it('keeps a system admin outside any project on the admin prompt', () => {
+    expect(resolveChatRole('admin', null, 'u1')).toBe('admin')
+    expect(resolveChatRole('admin', { u2: 'user' }, 'u1')).toBe('admin')
   })
 })
 

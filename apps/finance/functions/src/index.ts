@@ -13,6 +13,7 @@ import { randomUUID } from 'node:crypto'
 import { splitCorporateCard, canSplitRequest, SplitValidationError } from './lib/splitCorporateCard'
 import { canReadStoragePath, isValidUploadTarget } from './lib/storageAccess'
 import { resolvePendingSignupRecipients } from './lib/pendingSignupRecipients'
+import { resolveProjectRole } from './lib/projectRole'
 import { joinRequestLinkPath, joinRequestSwitchHint } from './lib/joinRequestEmail'
 import { newJoinRequest } from './lib/joinRequest'
 import { computeProjectStats, archiveProjectSummary } from './lib/projectSummary'
@@ -335,8 +336,9 @@ async function isProjectClosed(projectId: string | undefined | null): Promise<bo
 }
 
 /**
- * 호출자의 이 프로젝트 내 유효 역할. super_admin 은 모든 프로젝트에서 admin 으로
- * 승격된다 — 클라이언트의 useProjectRole 과 같은 규칙이다.
+ * 호출자의 이 프로젝트 내 유효 역할. super_admin 은 모든 프로젝트에서, 시스템 관리자는
+ * 멤버인 프로젝트에서 admin 으로 승격된다 — 클라이언트의 useProjectRole 및
+ * firestore.rules 의 callerProjectRole 과 같은 규칙이다.
  */
 async function callerProjectRole(
   projectId: string | undefined | null,
@@ -344,11 +346,11 @@ async function callerProjectRole(
 ): Promise<string | null> {
   const db = admin.firestore()
   const userDoc = await db.doc(`users/${uid}`).get()
-  if (userDoc.data()?.systemRole === 'super_admin') return 'admin'
+  const systemRole = userDoc.data()?.systemRole
+  if (systemRole === 'super_admin') return 'admin'
   if (!projectId) return null
   const projDoc = await db.doc(`projects/${projectId}`).get()
-  const roles = (projDoc.data()?.memberRoles ?? {}) as Record<string, string>
-  return roles[uid] ?? null
+  return resolveProjectRole(systemRole, projDoc.data()?.memberRoles, uid)
 }
 
 function getSystemRole(d: FirebaseFirestore.DocumentData | undefined): string | null {
@@ -1149,15 +1151,17 @@ export const onJoinRequestChanged = onDocumentUpdated(
       return
     }
 
-    const superAdminSnap = await db
-      .collection('users')
-      .where('systemRole', '==', 'super_admin')
-      .get()
+    const [superAdminSnap, systemAdminSnap] = await Promise.all([
+      db.collection('users').where('systemRole', '==', 'super_admin').get(),
+      db.collection('users').where('systemRole', '==', 'admin').get()
+    ])
     const superAdminUids = new Set(superAdminSnap.docs.map((d) => d.id))
+    // 시스템 관리자는 멤버인 대회에서 관리자이므로 가입 승인 알림도 받는다.
     const recipientUids = resolvePendingSignupRecipients(
       projectId,
       (project.memberRoles ?? {}) as Record<string, string>,
-      superAdminSnap.docs.map((d) => d.id)
+      superAdminSnap.docs.map((d) => d.id),
+      systemAdminSnap.docs.map((d) => d.id)
     )
 
     // 요청자 본인은 수신자에서 제외한다.

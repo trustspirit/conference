@@ -1,4 +1,5 @@
 import { ChatMessage } from './types'
+import { resolveProjectRole } from '../lib/projectRole'
 
 export const MAX_MESSAGES = 20
 export const MAX_CHARS_PER_MESSAGE = 2000
@@ -37,8 +38,10 @@ export function validateMessages(messages: unknown): string | null {
 
 /**
  * The role the prompt is tailored to. Access in this app is granted per project
- * (`memberRoles`), so the project role decides; `systemRole` only matters for
- * super_admin (admin everywhere) and for a system admin with no staff role here.
+ * (`memberRoles`), so the project role decides — resolved by the same rule as the
+ * security rules (resolveProjectRole): super_admin everywhere and a system admin
+ * in their own projects act as admin. A system admin outside the project keeps
+ * the admin prompt (they create projects and manage accounts there).
  */
 export function resolveChatRole(
   systemRole: unknown,
@@ -46,10 +49,8 @@ export function resolveChatRole(
   uid: string
 ): string {
   if (systemRole === 'super_admin') return 'super_admin'
-  const projectRole = memberRoles?.[uid]
-  if (typeof projectRole === 'string' && projectRole !== 'user') return projectRole
   if (systemRole === 'admin') return 'admin'
-  return 'user'
+  return resolveProjectRole(systemRole, memberRoles, uid) ?? 'user'
 }
 
 export interface ChatUsage {

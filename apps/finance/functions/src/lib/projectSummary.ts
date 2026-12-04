@@ -1,4 +1,5 @@
 import * as admin from 'firebase-admin'
+import { projectAdminUids } from './projectRole'
 
 // 금액/추이 집계에서 빼는 상태. 반려·취소된 신청서는 지출이 아니고, 반려 후 재제출하면
 // 원본과 재제출본이 함께 남기 때문에 포함하면 같은 지출이 두 번 잡힌다.
@@ -212,9 +213,20 @@ export async function archiveProjectSummary(
   projectId: string,
   project: admin.firestore.DocumentData
 ) {
-  const [stats, { items, itemsTruncated }] = await Promise.all([
+  const [stats, { items, itemsTruncated }, systemAdminUids] = await Promise.all([
     computeProjectStats(db, projectId, project),
-    buildSummaryItems(db, projectId)
+    buildSummaryItems(db, projectId),
+    // 조회가 실패해도 리포트는 남긴다 — 저장된 admin 만으로 범위를 정한다.
+    db
+      .collection('users')
+      .where('systemRole', '==', 'admin')
+      .select()
+      .get()
+      .then((snap) => snap.docs.map((d) => d.id))
+      .catch((err) => {
+        console.error(`Listing system admins failed for ${projectId}`, err)
+        return [] as string[]
+      })
   ])
   const summary = {
     projectId,
@@ -225,9 +237,8 @@ export async function archiveProjectSummary(
     projectDeletedAt: project.deletedAt ?? null,
     budgetConfig: project.budgetConfig ?? null,
     opsBudget: project.opsBudget ?? null,
-    memberAdminUids: Object.entries(project.memberRoles ?? {})
-      .filter(([, role]) => role === 'admin')
-      .map(([uid]) => uid),
+    // 시스템 관리자인 멤버도 이 대회의 관리자다 (resolveProjectRole 과 같은 규칙).
+    memberAdminUids: projectAdminUids(project.memberRoles, systemAdminUids),
     stats,
     archivedAt: admin.firestore.FieldValue.serverTimestamp()
   }
