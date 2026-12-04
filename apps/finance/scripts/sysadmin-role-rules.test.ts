@@ -86,6 +86,25 @@ describe('system admin acts as conference admin where assigned', () => {
     )
   })
 
+  it('only a system admin may soft-delete or restore a project', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users/confAdmin'), {
+        systemRole: 'member',
+        assignedProjectCount: 1
+      })
+      await updateDoc(doc(ctx.firestore(), 'projects/p1'), { 'memberRoles.confAdmin': 'admin' })
+    })
+    await assertFails(
+      updateDoc(doc(fs('confAdmin'), 'projects/p1'), { isActive: false, deletedAt: new Date() })
+    )
+    await assertSucceeds(
+      updateDoc(doc(fs('sysMember'), 'projects/p1'), { isActive: false, deletedAt: new Date() })
+    )
+    await assertFails(
+      updateDoc(doc(fs('confAdmin'), 'projects/p1'), { isActive: true, deletedAt: deleteField() })
+    )
+  })
+
   it('a system admin who is NOT a member CANNOT update project settings', async () => {
     await assertFails(updateDoc(doc(fs('sysOutsider'), 'projects/p1'), { name: 'Renamed' }))
     await assertFails(

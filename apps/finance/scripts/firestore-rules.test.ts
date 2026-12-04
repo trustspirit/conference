@@ -666,6 +666,32 @@ describe('requests — amount guards', () => {
     await assertSucceeds(updateDoc(doc(db, 'requests/r1'), approval('dir')))
   })
 
+  it('create is denied in a soft-deleted project', async () => {
+    await seed(env, async (db) => {
+      await setDoc(doc(db, 'users/u1'), { systemRole: 'member', assignedProjectCount: 1 })
+      await setDoc(doc(db, 'projects/p1'), {
+        memberRoles: { u1: 'user' },
+        directorApprovalThreshold: 100000,
+        isActive: false,
+        deletedAt: new Date()
+      })
+    })
+    const db = env.authenticatedContext('u1').firestore()
+    await assertFails(
+      setDoc(doc(db, 'requests/r1'), {
+        projectId: 'p1',
+        status: 'pending',
+        committee: 'operations',
+        requestedBy: { uid: 'u1' },
+        approvedBy: null,
+        approvalSignature: null,
+        reviewedBy: null,
+        items: [{ description: 'x', budgetCode: 5100, amount: 1000 }],
+        totalAmount: 1000
+      })
+    )
+  })
+
   it('create requires totals that match the items', async () => {
     await seed(env, async (db) => {
       await setDoc(doc(db, 'users/u1'), { systemRole: 'member', assignedProjectCount: 1 })

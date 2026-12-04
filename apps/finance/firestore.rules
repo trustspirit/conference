@@ -203,6 +203,7 @@ service cloud.firestore {
         );
       allow create: if request.auth != null
         && projectOpen(request.resource.data.projectId)
+        && projectDoc(request.resource.data.projectId).get('deletedAt', null) == null
         && request.resource.data.requestedBy.uid == request.auth.uid
         && callerProjectRole(request.resource.data.projectId) != null
         && request.resource.data.status == 'pending'
@@ -469,9 +470,14 @@ service cloud.firestore {
             (
               callerProjectRole(projectId) == 'admin'
               || isSuperAdmin()
-              || (canManageOpsBudget(projectId) && diffOnlyTouches(['opsBudget']) && keepsOpsBudgetRate())
+              || (canManageOpsBudget(projectId) && projectOpen(projectId) && diffOnlyTouches(['opsBudget']) && keepsOpsBudgetRate())
             )
             && addsOnlyAllowedMember(projectId)
+            // Soft delete and restore stay with system admins.
+            && (
+              !('deletedAt' in request.resource.data.diff(resource.data).affectedKeys())
+              || systemRole() in ['admin', 'super_admin']
+            )
           )
           // System admins create projects without being members, so they may
           // flip visibility (and nothing else) on any project.

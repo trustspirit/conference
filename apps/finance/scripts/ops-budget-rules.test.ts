@@ -150,6 +150,24 @@ describe('opsBudget field update on projects/{pid}', () => {
     )
   })
 
+  it('finance_ops cannot update opsBudget in a closed project', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'users/uF'), { systemRole: 'member' })
+      await setDoc(doc(db, 'projects/p1'), {
+        ...projectShell({ uF: 'finance_ops' }),
+        closedAt: new Date()
+      })
+    })
+    const ctx = env.authenticatedContext('uF')
+    await assertFails(
+      setDoc(
+        doc(ctx.firestore(), 'projects/p1'),
+        { opsBudget: { categories: [] } },
+        { merge: true }
+      )
+    )
+  })
+
   it('finance_ops cannot update opsBudget together with another field', async () => {
     await seed(async (db) => {
       await setDoc(doc(db, 'users/uF'), { systemRole: 'member' })
