@@ -61,7 +61,7 @@ export default function CurrencySplitDialog({
       <Dialog.Content>
         <p className="mb-3 text-sm text-finance-muted">{t('currencySplit.description')}</p>
 
-        <ul className="mb-4 max-h-[45vh] space-y-2 overflow-y-auto overscroll-contain pr-0.5">
+        <ul className="mb-4 space-y-2 sm:max-h-[45vh] sm:overflow-y-auto sm:overscroll-contain pr-0.5">
           {receipts.map((r) => {
             const selected = usdPaths.has(r.storagePath)
             return (

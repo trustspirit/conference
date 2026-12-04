@@ -147,7 +147,7 @@ export default function ConfirmModal({
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:max-h-60 sm:grid-cols-2 sm:overflow-y-auto">
               {files.map((f, i) => (
                 <div
                   key={i}

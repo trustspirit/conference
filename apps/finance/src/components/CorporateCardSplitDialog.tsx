@@ -80,7 +80,7 @@ export default function CorporateCardSplitDialog({
         <h4 className="mb-2 text-xs font-semibold text-finance-muted">
           {t('corporateCardSplit.itemsLabel')}
         </h4>
-        <ul className="mb-4 max-h-[30vh] space-y-2 overflow-y-auto overscroll-contain pr-0.5">
+        <ul className="mb-4 space-y-2 sm:max-h-[30vh] sm:overflow-y-auto sm:overscroll-contain pr-0.5">
           {items.map((item, i) => {
             const selected = itemIndexes.has(i)
             return (
@@ -113,7 +113,7 @@ export default function CorporateCardSplitDialog({
             <h4 className="mb-2 text-xs font-semibold text-finance-muted">
               {t('corporateCardSplit.receiptsLabel')}
             </h4>
-            <ul className="mb-4 max-h-[30vh] space-y-2 overflow-y-auto overscroll-contain pr-0.5">
+            <ul className="mb-4 space-y-2 sm:max-h-[30vh] sm:overflow-y-auto sm:overscroll-contain pr-0.5">
               {receipts.map((r) => {
                 const selected = receiptPaths.has(r.storagePath)
                 return (
