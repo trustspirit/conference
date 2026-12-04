@@ -5,10 +5,13 @@ import type { Blocker } from 'react-router-dom'
 /** `discards`: the page keeps no draft, so leaving loses what was typed. */
 export default function LeaveFormDialog({
   blocker,
-  discards = false
+  discards = false,
+  onLeave
 }: {
   blocker: Blocker
   discards?: boolean
+  /** Runs before leaving, e.g. to flush a debounced draft save. */
+  onLeave?: () => void
 }) {
   const { t } = useTranslation()
   if (blocker.state !== 'blocked') return null
@@ -28,7 +31,13 @@ export default function LeaveFormDialog({
         <Button variant="outline" onClick={stay}>
           {t(discards ? 'settings.keepEditing' : 'form.continueEditing')}
         </Button>
-        <Button variant={discards ? 'danger' : 'primary'} onClick={() => blocker.proceed?.()}>
+        <Button
+          variant={discards ? 'danger' : 'primary'}
+          onClick={() => {
+            onLeave?.()
+            blocker.proceed?.()
+          }}
+        >
           {t(discards ? 'settings.discardAndLeave' : 'form.leavePage')}
         </Button>
       </Dialog.Actions>

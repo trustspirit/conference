@@ -44,8 +44,9 @@ export function useApprovalQueue({ requestId, status, projectId, decider, backPa
   const location = useLocation()
   const navState = location.state as QueueNavState | null
   const [slideState, setSlideState] = useState<SlideState>('idle')
-  // A decision made before the queue was known waits for it rather than ending the run.
-  const [settling, setSettling] = useState<{ message?: string } | null>(null)
+  // A decision made before the queue was known waits for it rather than ending the run;
+  // the stage is kept because the decided request's status moves on meanwhile.
+  const [settling, setSettling] = useState<{ run: Run; message?: string } | null>(null)
   const isFirstMount = useRef(true)
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -53,6 +54,7 @@ export function useApprovalQueue({ requestId, status, projectId, decider, backPa
   const {
     data: openRequests,
     isSuccess,
+    isError,
     isFetching
   } = useRequestsByStatus(projectId, OPEN_STATUSES, {
     enabled: !!decider
@@ -81,20 +83,24 @@ export function useApprovalQueue({ requestId, status, projectId, decider, backPa
   }, [navState, slideState, stage, openRequests, decider, run, navigate, location.pathname])
 
   const goTo = useCallback(
-    (targetId: string) => {
+    (targetId: string, nextRun: Run | undefined = run) => {
       setSlideState('out')
       leaveTimer.current = setTimeout(() => {
         window.scrollTo({ top: 0 })
-        navigate(`/request/${targetId}`, { state: { from: backPath, run } })
+        navigate(`/request/${targetId}`, { state: { from: backPath, run: nextRun } })
       }, SLIDE_MS)
     },
     [navigate, backPath, run]
   )
 
-  const finish = useCallback(() => {
-    toast({ variant: 'success', message: t(`approval.stageDone.${stage}`) })
-    navigate(backPath, { state: { stageDone: stage } })
-  }, [toast, t, stage, navigate, backPath])
+  // Replace, so Back from the list does not reopen the request just decided.
+  const finish = useCallback(
+    (doneStage: DecisionStage) => {
+      toast({ variant: 'success', message: t(`approval.stageDone.${doneStage}`) })
+      navigate(backPath, { replace: true, state: { stageDone: doneStage } })
+    },
+    [toast, t, navigate, backPath]
+  )
 
   // Callers pass the nextId they saw before the mutation: its success refetches the queue.
   const advance = useCallback(
@@ -102,27 +108,37 @@ export function useApprovalQueue({ requestId, status, projectId, decider, backPa
       if (targetId) {
         if (message) toast({ variant: 'success', message })
         goTo(targetId)
-      } else if (!stage) {
-        if (message) toast({ variant: 'success', message })
-        navigate(backPath)
-      } else if (!decider) {
-        finish()
-      } else {
+      } else if (run) {
         setSlideState('out')
-        setSettling({ message })
+        setSettling({ run, message })
       }
     },
-    [toast, goTo, stage, navigate, backPath, decider, finish]
+    [toast, goTo, run]
   )
 
   useEffect(() => {
-    if (!settling || !isSuccess || isFetching) return
+    if (!settling) return
+    if (isError) return finish(settling.run.stage)
+    if (!isSuccess || isFetching || !decider) return
     setSettling(null)
-    const next = run ? nextInRun(run.ids, waiting, requestId) : null
-    if (!next) return finish()
+    const { stage: runStage, ids } = settling.run
+    const fresh = stageQueue(runStage, openRequests, decider).map((r) => r.id)
+    const next = nextInRun(ids, fresh, requestId)
+    if (!next) return finish(runStage)
     if (settling.message) toast({ variant: 'success', message: settling.message })
-    goTo(next)
-  }, [settling, isSuccess, isFetching, run, waiting, requestId, finish, toast, goTo])
+    goTo(next, { stage: runStage, ids: ids.length ? ids : fresh })
+  }, [
+    settling,
+    isError,
+    isSuccess,
+    isFetching,
+    decider,
+    openRequests,
+    requestId,
+    finish,
+    toast,
+    goTo
+  ])
 
   useEffect(
     () => () => {
@@ -147,7 +163,9 @@ export function useApprovalQueue({ requestId, status, projectId, decider, backPa
     }
   }, [requestId])
 
-  return { stage, nextId, remainingCount, slideState, goTo, advance }
+  // Back on a request someone already moved past this stage: it is no longer part of the run.
+  const inRunStage = !!status && stageOf(status) === stage
+  return { stage: inRunStage ? stage : null, nextId, remainingCount, slideState, goTo, advance }
 }
 
 export const slideClass: Record<SlideState, string> = {

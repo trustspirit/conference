@@ -64,6 +64,6 @@ describe('RequestFormPage', () => {
     fireEvent.click(screen.getByRole('button', { name: ko.form.leavePage }))
 
     expect(screen.getByText('home page')).toBeInTheDocument()
-    expect(sessionStorage.getItem('request-form-draft')).toBe(draft)
+    expect(JSON.parse(sessionStorage.getItem('request-form-draft')!).comments).toBe('taxi')
   })
 })

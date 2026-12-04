@@ -317,6 +317,8 @@
     "rejectedOnly": "Only rejected requests can be resubmitted.",
     "directorRequired": "Over {{amount}} (USD converted at the approved budget rate) — {{session_director}}, {{logistic_admin}} or {{executive}} approval required",
     "directorRequiredNoRate": "USD cannot be converted without an approved budget rate — {{session_director}}, {{logistic_admin}} or {{executive}} approval required",
+    "directorRequiredShort": "Over {{amount}} · {{director}} approves",
+    "directorRequiredShortNoRate": "USD without a rate · {{director}} approves",
     "krwEquivalent": "About {{amount}} in KRW (1 USD = {{rate}})",
     "cancelRequest": "Cancel Request",
     "cancelConfirm": "Are you sure you want to cancel this request?",
@@ -1060,7 +1062,7 @@
       },
       "review": {
         "name": "Review",
-        "steps": "Open a pending request under {{adminRequests}}.\nCheck that the receipts match the line items, the amounts are correct, the budget codes are valid, and the name, bank and account number on the bank book match the request.\nMark it as reviewed, or reject it with a reason. You then move on to the next request awaiting review, and back to the list when none are left.\nYou cannot review your own requests.",
+        "steps": "Open a pending request under {{adminRequests}}.\nCheck that the receipts match the line items, the amounts are correct, the budget codes are valid, and the name, bank and account number on the bank book match the request.\nMark it as reviewed, or reject it with a reason. You then move on to the next request awaiting review, and back to where you opened it when none are left.\nYou cannot review your own requests.",
         "requester": "A submitted request starts as pending and becomes reviewed once checked. You can cancel it yourself only while it is pending.",
         "ask": "As {{role}}, which requests do I review and how?"
       },

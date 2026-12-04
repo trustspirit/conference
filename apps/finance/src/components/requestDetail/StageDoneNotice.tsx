@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Banner } from 'trust-ui-react'
@@ -16,14 +17,29 @@ const OPEN_STATUSES = ['pending', 'reviewed'] as const
 
 /** Shown where a finished review/approve run lands, pointing at the other stage if it has work. */
 export default function StageDoneNotice({ className }: { className?: string }) {
-  const done = (useLocation().state as QueueNavState | null)?.stageDone
-  return done ? <OtherStageBanner done={done} className={className} /> : null
+  const navigate = useNavigate()
+  const { pathname, search, hash, state } = useLocation()
+  const fromRun = (state as QueueNavState | null)?.stageDone
+  const [done, setDone] = useState(fromRun)
+  // Shown once: drop it from history so a refresh or Back does not bring it again.
+  useEffect(() => {
+    if (fromRun) navigate(pathname + search + hash, { replace: true })
+  }, [fromRun, navigate, pathname, search, hash])
+  return done ? (
+    <OtherStageBanner done={done} className={className} onDismiss={() => setDone(undefined)} />
+  ) : null
 }
 
-function OtherStageBanner({ done, className }: { done: DecisionStage; className?: string }) {
+function OtherStageBanner({
+  done,
+  className,
+  onDismiss
+}: {
+  done: DecisionStage
+  className?: string
+  onDismiss: () => void
+}) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
-  const { pathname, search } = useLocation()
   const { currentProject } = useProject()
   const decider = useDecider()
   const { data } = useRequestsByStatus(currentProject?.id, OPEN_STATUSES, { enabled: !!decider })
@@ -41,7 +57,7 @@ function OtherStageBanner({ done, className }: { done: DecisionStage; className?
           {t(`approval.viewStage.${other}`, { count })}
         </Link>
       }
-      onDismiss={() => navigate(pathname + search, { replace: true })}
+      onDismiss={onDismiss}
       dismissLabel={t('common.close')}
     />
   )

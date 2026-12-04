@@ -46,6 +46,21 @@ export function directorRequiredText(
   })
 }
 
+/** List form: the committee's director only, without the conversion note. */
+export function directorRequiredShortText(
+  t: TFunction,
+  request: Pick<PaymentRequest, 'totalAmount' | 'totalAmountUsd' | 'committee'>,
+  threshold: number,
+  usdRate: number
+): string {
+  const noRate = krwEquivalent(request.totalAmount, request.totalAmountUsd, usdRate) === null
+  const roles = roleNameValues(t)
+  return t(noRate ? 'approval.directorRequiredShortNoRate' : 'approval.directorRequiredShort', {
+    amount: formatAmount(threshold, 'KRW'),
+    director: request.committee === 'operations' ? roles.session_director : roles.logistic_admin
+  })
+}
+
 export function getRequestPermissions({
   request,
   role,

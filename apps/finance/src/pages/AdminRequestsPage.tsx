@@ -17,7 +17,7 @@ import {
   exceedsApprovalThreshold,
   DEFAULT_APPROVAL_THRESHOLD
 } from '../lib/roles'
-import { directorRequiredText } from '../components/requestDetail/requestPermissions'
+import { directorRequiredShortText } from '../components/requestDetail/requestPermissions'
 import { useInfiniteRequests, fetchAllRequests } from '../hooks/queries/useRequests'
 import {
   exportRequestsCsv,
@@ -86,7 +86,8 @@ export default function AdminRequestsPage() {
     [searchParams, setSearchParams]
   )
   // Coming back from a request (or a finished run) restores the same filters.
-  const listPath = `/admin/requests${searchParams.size ? `?${searchParams}` : ''}`
+  const query = searchParams.toString()
+  const listPath = `/admin/requests${query ? `?${query}` : ''}`
   const setFilter = (v: RequestStatus | 'all') => updateParam('status', v, 'all')
   const setCommitteeFilter = (v: Committee | 'all') => updateParam('committee', v, 'all')
   // Orthogonal to status/committee, so it gets its own URL parameter.
@@ -342,7 +343,7 @@ export default function AdminRequestsPage() {
       parts.push(
         <Tooltip
           key="director"
-          text={directorRequiredText(t, req, threshold, usdRate)}
+          text={directorRequiredShortText(t, req, threshold, usdRate)}
           maxWidth="160px"
           className="text-finance-warning"
         />

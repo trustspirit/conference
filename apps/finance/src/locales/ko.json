@@ -317,6 +317,8 @@
     "rejectedOnly": "반려된 신청서만 재신청할 수 있습니다.",
     "directorRequired": "{{amount}} 초과(USD는 승인 예산 환율로 환산) — {{session_director}}·{{logistic_admin}}/{{executive}} 승인 필요",
     "directorRequiredNoRate": "승인 예산 환율이 없어 원화로 환산할 수 없는 USD 신청 — {{session_director}}·{{logistic_admin}}/{{executive}} 승인 필요",
+    "directorRequiredShort": "{{amount}} 초과 · {{director}} 승인",
+    "directorRequiredShortNoRate": "환율 없는 USD · {{director}} 승인",
     "krwEquivalent": "원화 환산 약 {{amount}} (1 USD = {{rate}})",
     "cancelRequest": "신청 취소",
     "cancelConfirm": "이 신청서를 취소하시겠습니까?",
@@ -1060,7 +1062,7 @@
       },
       "review": {
         "name": "검토",
-        "steps": "{{adminRequests}}에서 대기중 신청서를 엽니다.\n영수증이 항목 내용과 일치하는지, 영수증 금액과 신청 금액이 일치하는지, 예산 코드가 적절한지, 통장 사본의 이름·은행·계좌번호가 신청 내용과 일치하는지 확인합니다.\n'검토완료 처리'를 누르거나 사유를 적어 반려합니다. 처리하면 검토할 다음 신청서로 넘어가고, 모두 처리하면 목록으로 돌아갑니다.\n본인이 올린 신청서는 검토할 수 없습니다.",
+        "steps": "{{adminRequests}}에서 대기중 신청서를 엽니다.\n영수증이 항목 내용과 일치하는지, 영수증 금액과 신청 금액이 일치하는지, 예산 코드가 적절한지, 통장 사본의 이름·은행·계좌번호가 신청 내용과 일치하는지 확인합니다.\n'검토완료 처리'를 누르거나 사유를 적어 반려합니다. 처리하면 검토할 다음 신청서로 넘어가고, 모두 처리하면 처음 연 곳으로 돌아갑니다.\n본인이 올린 신청서는 검토할 수 없습니다.",
         "requester": "제출한 신청서는 대기중으로 시작하고, 검토가 끝나면 검토완료로 바뀝니다. 대기중일 때만 본인이 취소할 수 있습니다.",
         "ask": "{{role}} 역할은 어떤 신청서를 어떻게 검토하나요?"
       },

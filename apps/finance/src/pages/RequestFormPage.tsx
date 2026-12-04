@@ -168,15 +168,16 @@ export default function RequestFormPage() {
     return hasItems || comments.trim().length > 0
   }, [items, comments])
 
-  useEffect(() => {
-    if (submitted) return
-    const timer = setTimeout(() => {
-      if (hasContent()) {
-        saveDraft({ ...values, items, comments, isVendorRequest, isCorporateCard })
-      }
-    }, 500)
-    return () => clearTimeout(timer)
+  const saveDraftNow = useCallback(() => {
+    if (!submitted && hasContent()) {
+      saveDraft({ ...values, items, comments, isVendorRequest, isCorporateCard })
+    }
   }, [values, items, comments, isVendorRequest, isCorporateCard, hasContent, submitted])
+
+  useEffect(() => {
+    const timer = setTimeout(saveDraftNow, 500)
+    return () => clearTimeout(timer)
+  }, [saveDraftNow])
 
   const blocker = useBlocker(({ nextLocation }) => {
     if (submitted) return false
@@ -589,7 +590,7 @@ export default function RequestFormPage() {
 
       <CurrencySplitDialog {...splitDialogProps} />
 
-      <LeaveFormDialog blocker={blocker} />
+      <LeaveFormDialog blocker={blocker} onLeave={saveDraftNow} />
     </Layout>
   )
 }
