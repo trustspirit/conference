@@ -1,13 +1,12 @@
 import { useTranslation } from 'react-i18next'
 
 /**
- * Shown while we still don't know who the visitor is (Firebase restoring the
- * session, or the user doc on its way). Not a skeleton: the next screen could be
- * the login page, the first-run guide or the app, so this only says what is
- * happening. index.html carries a static copy of the same markup so nothing
- * jumps when React takes over.
+ * Shown only while the next screen is unknown (Firebase restoring the session on
+ * /login, or the user doc on its way so the first-run guide may still be due).
+ * Where the page is known, use its skeleton instead. index.html carries a static
+ * copy of the same markup so nothing jumps when React takes over.
  */
-export default function SessionCheck() {
+export default function SessionCheck({ message }: { message?: string }) {
   const { t } = useTranslation()
   return (
     <div className="finance-app-bg min-h-dvh" role="status" aria-live="polite">
@@ -24,7 +23,7 @@ export default function SessionCheck() {
           <line className="session-check__line" x1="11" y1="22" x2="29" y2="22" />
           <line className="session-check__line" x1="11" y1="30" x2="22" y2="30" />
         </svg>
-        <p className="session-check__text">{t('auth.checkingSession')}</p>
+        <p className="session-check__text">{message ?? t('auth.checkingSession')}</p>
       </div>
     </div>
   )
