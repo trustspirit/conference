@@ -23,7 +23,7 @@ function app() {
             </AwaitingAssignmentRoute>
           }
         />
-        <Route path="/my-requests" element={<div>my-requests</div>} />
+        <Route path="/" element={<div>home</div>} />
       </Routes>
     </MemoryRouter>
   )
@@ -44,14 +44,14 @@ describe('AwaitingAssignmentRoute', () => {
     expect(screen.getByText('waiting')).toBeInTheDocument()
     state.appUser = { ...pendingUser, assignedProjectCount: 1 }
     rerender(app())
-    expect(screen.getByText('my-requests')).toBeInTheDocument()
+    expect(screen.getByText('home')).toBeInTheDocument()
     expect(screen.queryByText('waiting')).toBeNull()
   })
 
   it('sends an admin without projects on (the assignment guard takes it from there)', () => {
     state.appUser = { ...pendingUser, systemRole: 'admin' }
     render(app())
-    expect(screen.getByText('my-requests')).toBeInTheDocument()
+    expect(screen.getByText('home')).toBeInTheDocument()
   })
 
   it('waits for the user doc before deciding', () => {

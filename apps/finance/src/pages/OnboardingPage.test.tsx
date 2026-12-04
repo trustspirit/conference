@@ -97,7 +97,6 @@ function renderPage() {
         <Route path="/welcome" element={<OnboardingPage />} />
         <Route path="/" element={<div>home</div>} />
         <Route path="/login" element={<div>login</div>} />
-        <Route path="/my-requests" element={<div>my-requests</div>} />
         <Route path="/awaiting-assignment" element={<div>awaiting</div>} />
       </Routes>
     </MemoryRouter>
@@ -137,10 +136,10 @@ describe('OnboardingPage', () => {
     expect(screen.getByText('1 / 4')).toBeInTheDocument()
   })
 
-  it('sends a user with nothing left to set up to their requests', () => {
+  it('sends a user with nothing left to set up home', () => {
     state.appUser = doneUser
     renderPage()
-    expect(screen.getByText('my-requests')).toBeInTheDocument()
+    expect(screen.getByText('home')).toBeInTheDocument()
   })
 
   it('sends a signed-out visitor to login', () => {
@@ -185,14 +184,14 @@ describe('OnboardingPage', () => {
     expect(state.updateDoc).not.toHaveBeenCalled()
   })
 
-  it('sends an assigned user who finishes the signature step to their requests', () => {
+  it('sends an assigned user who finishes the signature step home', () => {
     state.appUser = { ...pendingUser, assignedProjectCount: 1 }
     renderPage()
     click('basics-next')
     click('bank-next')
     click('bankbook-skip')
     click('signature-next')
-    expect(screen.getByText('my-requests')).toBeInTheDocument()
+    expect(screen.getByText('home')).toBeInTheDocument()
   })
 
   it('takes a pending user from the signature step to the project step', () => {
@@ -224,7 +223,7 @@ describe('OnboardingPage', () => {
         <Routes>
           <Route path="/welcome" element={<OnboardingPage />} />
           <Route path="/awaiting-assignment" element={<div>awaiting</div>} />
-          <Route path="/my-requests" element={<div>my-requests</div>} />
+          <Route path="/" element={<div>home</div>} />
         </Routes>
       </MemoryRouter>
     )
@@ -235,7 +234,7 @@ describe('OnboardingPage', () => {
     expect(screen.getByText('5 / 5')).toBeInTheDocument()
   })
 
-  it('sends a user assigned mid-guide to their requests when the guide was not pending', () => {
+  it('sends a user assigned mid-guide home when the guide was not pending', () => {
     state.appUser = { ...pendingUser, assignedProjectCount: 1 }
     const { rerender } = renderPage()
     click('basics-next')
@@ -245,7 +244,7 @@ describe('OnboardingPage', () => {
         <Routes>
           <Route path="/welcome" element={<OnboardingPage />} />
           <Route path="/awaiting-assignment" element={<div>awaiting</div>} />
-          <Route path="/my-requests" element={<div>my-requests</div>} />
+          <Route path="/" element={<div>home</div>} />
         </Routes>
       </MemoryRouter>
     )
@@ -253,7 +252,7 @@ describe('OnboardingPage', () => {
     click('bank-skip')
     click('bankbook-skip')
     click('signature-skip')
-    expect(screen.getByText('my-requests')).toBeInTheDocument()
+    expect(screen.getByText('home')).toBeInTheDocument()
   })
 
   it('opens an existing user at the first missing step and marks the guide shown', () => {
@@ -276,7 +275,7 @@ describe('OnboardingPage', () => {
     renderPage()
     click('basics-next')
     expect(markerWrites()).toHaveLength(1)
-    expect(screen.getByText('my-requests')).toBeInTheDocument()
+    expect(screen.getByText('home')).toBeInTheDocument()
   })
 
   it('does not rewrite a marker the user already has', () => {

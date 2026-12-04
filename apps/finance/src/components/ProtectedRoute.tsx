@@ -28,7 +28,7 @@ export default function ProtectedRoute({ children, requiredRoles }: Props) {
   if (requiredRoles) {
     // Wait for the project list before judging the role: on a hard refresh of an
     // admin URL the role is null until projects arrive, and redirecting then
-    // would bounce staff to /my-requests. assignedProjectCount can be absent
+    // would bounce staff to the main page. assignedProjectCount can be absent
     // (super_admin, legacy users), so the query's own loading flag is the
     // signal that always works. The AssignmentGuard handles truly-unassigned users.
     if (!appUser || projectsLoading) return <PageSkeleton />
@@ -45,7 +45,7 @@ export default function ProtectedRoute({ children, requiredRoles }: Props) {
     }
 
     if (projectRole == null || !requiredRoles.includes(projectRole)) {
-      return <Navigate to="/my-requests" replace />
+      return <Navigate to="/" replace />
     }
   }
 

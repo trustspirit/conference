@@ -131,9 +131,55 @@ export function DetailSkeleton() {
   )
 }
 
+export function HomeSkeleton() {
+  return (
+    <div className="mx-auto max-w-4xl" data-testid="home-skeleton">
+      <Busy>
+        <PageHeaderSkeleton />
+        <div className="space-y-10">
+          <div>
+            <Skeleton width={120} height={20} />
+            <div className="mt-3 divide-y divide-finance-border border-y border-finance-border">
+              {Array.from({ length: 2 }, (_, i) => (
+                <div key={i} className="flex items-center justify-between gap-4 py-4">
+                  <div>
+                    <Skeleton width={80} height={16} />
+                    <Skeleton className="mt-1.5" width={160} height={12} />
+                  </div>
+                  <Skeleton width={32} height={30} shape="rect" />
+                </div>
+              ))}
+            </div>
+          </div>
+          <div>
+            <Skeleton width={80} height={20} />
+            <div className="mt-3 border-t border-finance-border pt-4">
+              <Skeleton width={180} height={34} shape="rect" />
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-finance-border py-4 sm:grid-cols-4">
+              {Array.from({ length: 4 }, (_, i) => (
+                <div key={i}>
+                  <Skeleton width={56} height={12} />
+                  <Skeleton className="mt-1.5" width="80%" height={22} />
+                  <Skeleton className="mt-1" width={32} height={12} />
+                </div>
+              ))}
+            </div>
+            <div className="mt-6">
+              <Skeleton width={240} height={32} shape="rect" className="mb-6" />
+              <TableSkeleton rows={4} columns={6} />
+            </div>
+          </div>
+        </div>
+      </Busy>
+    </div>
+  )
+}
+
 const ENTRY_PATHS = ['/login', '/awaiting-assignment', '/no-projects', '/welcome']
 
 function RouteBodySkeleton({ pathname }: { pathname: string }) {
+  if (pathname === '/') return <HomeSkeleton />
   if (pathname === '/settings') return <FormSkeleton fields={7} />
   if (pathname === '/settings/guide' || pathname === '/guide')
     return (

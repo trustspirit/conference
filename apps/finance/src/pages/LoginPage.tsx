@@ -61,7 +61,7 @@ export default function LoginPage() {
     }
   }
 
-  if (user) return <Navigate to="/my-requests" replace />
+  if (user) return <Navigate to="/" replace />
   // Until Firebase restores the session we can't tell a returning user from a
   // new one, so say we're checking instead of flashing the login screen.
   if (loading) return <SessionCheck />

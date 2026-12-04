@@ -153,7 +153,7 @@ function ResubmitForm({ original }: { original: PaymentRequest }) {
   const { submitting, submit, splitDialogProps } = useRequestSubmission(() => {
     cleanupStaleRouteMaps()
     toast({ variant: 'success', message: t('approval.resubmitSuccess') })
-    navigate('/my-requests')
+    navigate('/')
   })
 
   const needsBankBook =

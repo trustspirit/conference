@@ -2,24 +2,22 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Banner, Button, Dialog, Skeleton, useToast } from 'trust-ui-react'
-import { useProject } from '../contexts/ProjectContext'
-import { useAuth } from '../contexts/AuthContext'
-import { formatFirestoreTime } from '../lib/utils'
-import { formatTotals } from '../lib/currency'
+import { useProject } from '../../contexts/ProjectContext'
+import { useAuth } from '../../contexts/AuthContext'
+import { formatFirestoreTime } from '../../lib/utils'
+import { formatTotals } from '../../lib/currency'
 import {
   useInfiniteMyRequests,
   useCancelRequest,
   useOwnResubmission
-} from '../hooks/queries/useRequests'
-import type { PaymentRequest, RequestStatus } from '../types'
-import Layout from '../components/Layout'
-import StatusBadge from '../components/StatusBadge'
-import EmptyState from '../components/EmptyState'
-import PageHeader from '../components/PageHeader'
-import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
-import FinanceTable from '../components/table/FinanceTable'
-import { TableSkeleton } from '../components/skeletons'
-import StatusFilter from '../components/requestDetail/StatusFilter'
+} from '../../hooks/queries/useRequests'
+import type { PaymentRequest, RequestStatus } from '../../types'
+import StatusBadge from '../StatusBadge'
+import EmptyState from '../EmptyState'
+import InfiniteScrollSentinel from '../InfiniteScrollSentinel'
+import FinanceTable from '../table/FinanceTable'
+import { TableSkeleton } from '../skeletons'
+import StatusFilter from '../requestDetail/StatusFilter'
 
 type MyFilter = 'all' | 'pending' | 'reviewed' | 'approved' | 'rejected' | 'settled'
 
@@ -90,7 +88,7 @@ function CreatedAt({ value }: { value: unknown }) {
   return <span className="ml-1.5 text-xs font-normal text-finance-muted">{time}</span>
 }
 
-export default function MyRequestsPage() {
+export default function MyRequestsList() {
   const { t } = useTranslation()
   const { toast } = useToast()
   const { user } = useAuth()
@@ -154,12 +152,7 @@ export default function MyRequestsPage() {
   )
 
   return (
-    <Layout>
-      <PageHeader
-        title={t('myRequests.title')}
-        action={{ label: t('myRequests.newRequest'), to: '/request/new' }}
-      />
-
+    <>
       <StatusFilter
         className="mb-6"
         label={t('status.label')}
@@ -281,6 +274,6 @@ export default function MyRequestsPage() {
           </Button>
         </Dialog.Actions>
       </Dialog>
-    </Layout>
+    </>
   )
 }

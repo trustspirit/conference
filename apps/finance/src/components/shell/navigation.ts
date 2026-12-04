@@ -16,7 +16,7 @@ export interface NavItem {
   system?: boolean
 }
 
-type NavSection = 'requests' | 'admin' | 'management'
+type NavSection = 'admin' | 'management'
 
 interface NavItemDef {
   to: string
@@ -33,8 +33,6 @@ interface NavItemDef {
 }
 
 const NAV_ITEMS: NavItemDef[] = [
-  { to: '/request/new', labelKey: 'nav.newRequest', section: 'requests' },
-  { to: '/my-requests', labelKey: 'nav.myRequests', section: 'requests' },
   {
     to: '/admin/requests',
     labelKey: 'nav.adminRequests',
@@ -71,7 +69,6 @@ const NAV_ITEMS: NavItemDef[] = [
 ]
 
 export interface Navigation {
-  requests: NavItem[]
   admin: NavItem[]
   management: NavItem[]
   userName: string | undefined
@@ -121,7 +118,6 @@ export function useNavigation(): Navigation {
       }))
 
   return {
-    requests: section('requests'),
     admin: section('admin'),
     management: section('management'),
     userName: appUser?.displayName || appUser?.name || appUser?.email,

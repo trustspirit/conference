@@ -18,10 +18,9 @@ vi.mock('./chat/FloatingChatButton', () => ({ default: () => null }))
 vi.mock('./shell/UserMenu', () => ({ default: () => null }))
 vi.mock('./shell/MobileNavDrawer', () => ({ default: () => null }))
 
-function renderLayout(management: Navigation['management']) {
+function renderLayout(management: Navigation['management'], admin: Navigation['admin'] = []) {
   state.nav = {
-    requests: [],
-    admin: [],
+    admin,
     management,
     userName: 'Ann',
     displayRole: 'admin',
@@ -41,6 +40,20 @@ describe('Layout masthead', () => {
     expect(document.querySelector('a[href="/settings"]')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /nav\.management/ }))
     expect(screen.getByRole('menuitem', { name: 'conference-settings' })).toBeInTheDocument()
+  })
+
+  it('gives a plain member only the brand, linking home, and no staff nav', () => {
+    renderLayout([])
+    expect(screen.getByRole('link', { name: 'app.title' })).toHaveAttribute('href', '/')
+    expect(document.querySelector('a[href="/my-requests"], a[href="/request/new"]')).toBeNull()
+    expect(screen.queryByTestId('staff-nav')).toBeNull()
+  })
+
+  it('shows the staff pages without a leading divider', () => {
+    renderLayout([], [{ to: '/admin/requests', label: 'manage' }])
+    const staff = screen.getByTestId('staff-nav')
+    expect(staff.firstElementChild).toHaveAttribute('href', '/admin/requests')
+    expect(staff.querySelector('span[aria-hidden="true"].w-px')).toBeNull()
   })
 
   it('sets the super admin pages apart with a divider', () => {

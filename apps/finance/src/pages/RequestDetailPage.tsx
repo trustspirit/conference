@@ -53,7 +53,7 @@ export default function RequestDetailPage() {
   const role = useProjectRole() ?? 'user'
   const isSuperAdmin = effectiveSystemRole(appUser) === 'super_admin'
   const location = useLocation()
-  const backPath = (location.state as { from?: string })?.from || '/my-requests'
+  const backPath = (location.state as { from?: string })?.from || '/'
   const threshold = currentProject?.directorApprovalThreshold ?? DEFAULT_APPROVAL_THRESHOLD
   const budgetUsage = useBudgetUsage()
 

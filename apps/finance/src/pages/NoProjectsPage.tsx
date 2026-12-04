@@ -24,7 +24,7 @@ export default function NoProjectsPage() {
   // The project list already contains the new project while the server trigger
   // is still updating assignedProjectCount, which is what lets this screen go.
   if (projects.length > 0 && (appUser?.assignedProjectCount ?? 0) > 0) {
-    return <Navigate to="/my-requests" replace />
+    return <Navigate to="/" replace />
   }
   if (projects.length > 0) {
     return (

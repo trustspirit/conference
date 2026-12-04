@@ -70,12 +70,11 @@ function OnboardingFlow({ appUser }: { appUser: AppUser }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step])
 
-  if (!step) return <Navigate to="/my-requests" replace />
+  if (!step) return <Navigate to="/" replace />
   const Step = STEP_COMPONENTS[step]
   const index = steps.indexOf(step)
 
-  const finish = () =>
-    navigate(pending ? '/awaiting-assignment' : '/my-requests', { replace: true })
+  const finish = () => navigate(pending ? '/awaiting-assignment' : '/', { replace: true })
   const goTo = (next: OnboardingStep | undefined) => {
     if (next) setStep(next)
     else finish()

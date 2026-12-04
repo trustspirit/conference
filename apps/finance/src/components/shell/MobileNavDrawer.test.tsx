@@ -10,7 +10,6 @@ vi.mock('react-i18next', () => ({
 vi.mock('../ProjectSelector', () => ({ default: () => null }))
 
 const nav: Navigation = {
-  requests: [{ to: '/request/new', label: 'new' }],
   admin: [{ to: '/admin/requests', label: 'requests' }],
   management: [
     { to: '/admin/users', label: 'members' },
@@ -37,7 +36,7 @@ describe('MobileNavDrawer', () => {
     renderDrawer()
     const links = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
     expect(links).toEqual([
-      '/request/new',
+      '/',
       '/admin/requests',
       '/admin/users',
       '/settings',

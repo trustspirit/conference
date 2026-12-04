@@ -88,7 +88,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-3">
             <Link
-              to="/my-requests"
+              to="/"
               className="truncate text-[1.0625rem] font-bold tracking-[-0.01em] text-white"
             >
               {t('app.title')}
@@ -98,18 +98,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="hidden items-center gap-1 lg:flex">
-            <NavLinks items={nav.requests} isActive={nav.isActive} />
-            {nav.admin.length > 0 && (
-              <>
-                <span aria-hidden="true" className="mx-1 h-4 w-px bg-white/25" />
-                <NavLinks items={nav.admin} isActive={nav.isActive} />
-              </>
-            )}
-            {nav.management.length > 0 && (
-              <NavMenu label={t('nav.management')} items={nav.management} isActive={nav.isActive} />
-            )}
-          </div>
+          {(nav.admin.length > 0 || nav.management.length > 0) && (
+            <div data-testid="staff-nav" className="hidden items-center gap-1 lg:flex">
+              <NavLinks items={nav.admin} isActive={nav.isActive} />
+              {nav.management.length > 0 && (
+                <NavMenu
+                  label={t('nav.management')}
+                  items={nav.management}
+                  isActive={nav.isActive}
+                />
+              )}
+            </div>
+          )}
 
           <div className="hidden items-center gap-1 lg:flex">
             <UserMenu userName={nav.userName} role={nav.displayRole} onLogout={logout} />

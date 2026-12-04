@@ -18,10 +18,10 @@ import { createPortal } from 'react-dom'
 const MENU_ITEM_CLASS =
   'flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-finance-primary-subtle focus-visible:bg-finance-primary-subtle focus-visible:outline-none'
 
-/** Detail routes belong to one project; after a switch they fall back to their list. */
+/** Detail routes belong to one project; after a switch they fall back to their list (a request's is the main page). */
 function listRouteAfterSwitch(pathname: string): string | null {
   if (/^\/admin\/settlement\/[^/]+$/.test(pathname)) return '/admin/settlements'
-  if (/^\/request\/[^/]+$/.test(pathname)) return '/my-requests'
+  if (/^\/request\/[^/]+$/.test(pathname)) return '/'
   return null
 }
 

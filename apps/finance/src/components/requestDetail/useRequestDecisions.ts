@@ -221,7 +221,7 @@ export function useRequestDecisions({
     close()
     cancelMutation.mutate(
       { requestId: request.id, projectId },
-      { onSuccess: () => navigate('/my-requests'), onError: handleActionError }
+      { onSuccess: () => navigate('/'), onError: handleActionError }
     )
   }
 

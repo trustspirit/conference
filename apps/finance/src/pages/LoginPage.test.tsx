@@ -20,7 +20,7 @@ function renderLogin() {
     <MemoryRouter initialEntries={['/login']}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/my-requests" element={<div>my requests</div>} />
+        <Route path="/" element={<div>home</div>} />
       </Routes>
     </MemoryRouter>
   )
@@ -44,9 +44,9 @@ describe('LoginPage', () => {
     expect(screen.getByText('auth.googleLogin')).toBeInTheDocument()
   })
 
-  it('sends a signed-in visitor to their requests', () => {
+  it('sends a signed-in visitor to the main page', () => {
     auth.user = { uid: 'u1' }
     renderLogin()
-    expect(screen.getByText('my requests')).toBeInTheDocument()
+    expect(screen.getByText('home')).toBeInTheDocument()
   })
 })

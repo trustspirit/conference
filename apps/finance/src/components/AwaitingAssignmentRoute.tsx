@@ -13,6 +13,6 @@ import { isPending } from '../lib/onboarding'
  */
 export default function AwaitingAssignmentRoute({ children }: { children: ReactNode }) {
   const { appUser } = useAuth()
-  if (appUser && !isPending(appUser)) return <Navigate to="/my-requests" replace />
+  if (appUser && !isPending(appUser)) return <Navigate to="/" replace />
   return <>{children}</>
 }

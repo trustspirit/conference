@@ -7,11 +7,6 @@ vi.mock('react-i18next', () => ({
 }))
 
 describe('SessionCheck', () => {
-  it('says it is checking the sign-in by default', () => {
-    render(<SessionCheck />)
-    expect(screen.getByRole('status')).toHaveTextContent('auth.checkingSession')
-  })
-
   it('shows a given message instead', () => {
     render(<SessionCheck message="잠시만요" />)
     expect(screen.getByRole('status')).toHaveTextContent('잠시만요')

@@ -88,7 +88,7 @@ export default function ArchivedReportsPage() {
   const { data: summaries = [], isLoading } = useProjectSummaries(appUser, { enabled: isAdmin })
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
-  if (appUser && !isAdmin) return <Navigate to="/my-requests" replace />
+  if (appUser && !isAdmin) return <Navigate to="/" replace />
 
   const sorted = [...summaries].sort(
     (a, b) => (toDate(b.archivedAt)?.getTime() ?? 0) - (toDate(a.archivedAt)?.getTime() ?? 0)

@@ -4,8 +4,6 @@
     "subtitle": "Payment / Reimbursement Request"
   },
   "nav": {
-    "newRequest": "New",
-    "myRequests": "My Requests",
     "adminRequests": "Manage",
     "settlements": "Settle",
     "receipts": "Receipts",
@@ -17,7 +15,8 @@
     "requests": "Requests",
     "menu": "Menu",
     "superAdminUsers": "Signups & users",
-    "roleLabels": "Role names"
+    "roleLabels": "Role names",
+    "home": "Home"
   },
   "auth": {
     "loginTitle": "Payment / Reimbursement Request",
@@ -596,7 +595,6 @@
     "bankBookUploadingButton": "Uploading…"
   },
   "myRequests": {
-    "title": "My Requests",
     "newRequest": "New Request",
     "noRequests": "No requests yet",
     "noRequestsHint": "Create your first request",
@@ -1144,5 +1142,40 @@
     "thresholdProject": "Approval scope uses the high-amount threshold of {{project}}, {{amount}}.",
     "thresholdDefault": "Approval scope uses the default high-amount threshold, {{amount}}.",
     "superAdminSummary": "{{admin}} in every conference"
+  },
+  "home": {
+    "greeting": "Hello, {{name}}",
+    "greetingNoName": "Hello",
+    "tasksTitle": "Waiting on you",
+    "tasks": {
+      "review": "To review",
+      "approve": "To approve",
+      "settle": "To settle",
+      "join": "Join requests"
+    },
+    "taskHints": {
+      "review": "Requests to review in Manage",
+      "approve": "Requests you can approve",
+      "settle": "Approved requests not yet settled",
+      "join": "People asking to join this conference"
+    },
+    "noTasks": "Nothing is waiting on you.",
+    "mineTitle": "My requests",
+    "totalRequested": "Total requested",
+    "count": "{{count}}",
+    "stages": {
+      "inProgress": "In progress",
+      "approved": "Approved",
+      "settled": "Settled",
+      "rejected": "Rejected"
+    },
+    "budgetTitle": "Budget",
+    "budgetUsed": "used",
+    "budgetTotal": "Total budget {{amount}}",
+    "budgetNotSet": "No total budget has been set yet.",
+    "toDashboard": "See the dashboard",
+    "missingInfo": "Still missing for your requests: {{items}}",
+    "missingInfoAction": "Add it in Personal Settings",
+    "mineLocation": "My requests on Home"
   }
 }

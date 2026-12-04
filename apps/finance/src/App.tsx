@@ -25,8 +25,8 @@ import RoleLabelsSync from './contexts/RoleLabelsSync'
 import { ROUTE_ROLES } from './lib/roles'
 
 const LoginPage = lazy(() => import('./pages/LoginPage'))
+const HomePage = lazy(() => import('./pages/HomePage'))
 const RequestFormPage = lazy(() => import('./pages/RequestFormPage'))
-const MyRequestsPage = lazy(() => import('./pages/MyRequestsPage'))
 const RequestDetailPage = lazy(() => import('./pages/RequestDetailPage'))
 const AdminRequestsPage = lazy(() => import('./pages/AdminRequestsPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
@@ -102,6 +102,14 @@ const router = createBrowserRouter([
       },
       { path: '/no-projects', element: <NoProjectsPage /> },
       {
+        path: '/',
+        element: (
+          <ProtectedRoute>
+            <HomePage />
+          </ProtectedRoute>
+        )
+      },
+      {
         path: '/request/new',
         element: (
           <ProtectedRoute>
@@ -117,14 +125,8 @@ const router = createBrowserRouter([
           </ProtectedRoute>
         )
       },
-      {
-        path: '/my-requests',
-        element: (
-          <ProtectedRoute>
-            <MyRequestsPage />
-          </ProtectedRoute>
-        )
-      },
+      // The list moved to the main page; old bookmarks and email links land on it.
+      { path: '/my-requests', element: <Navigate to="/#my-requests" replace /> },
       {
         path: '/request/resubmit/:id',
         element: (
@@ -245,7 +247,8 @@ const router = createBrowserRouter([
           </ProtectedRoute>
         )
       },
-      { path: '*', element: <Navigate to="/login" replace /> }
+      // Unknown paths land on the main page, which sends signed-out visitors to /login.
+      { path: '*', element: <Navigate to="/" replace /> }
     ]
   }
 ])

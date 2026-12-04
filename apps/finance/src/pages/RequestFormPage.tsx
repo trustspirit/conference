@@ -143,7 +143,7 @@ export default function RequestFormPage() {
     setSubmitted(true)
     clearDraft()
     toast({ variant: 'success', message: t('form.submitSuccess') })
-    navigate('/my-requests')
+    navigate('/')
   })
 
   const showRequestTypeDropdown = projectRole

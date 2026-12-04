@@ -98,7 +98,13 @@ export default function MobileNavDrawer({
       <div className="mb-4">
         <ProjectSelector />
       </div>
-      <DrawerSection title={t('nav.requests')}>{renderLinks(nav.requests)}</DrawerSection>
+      <div className="mb-4">
+        <DrawerLink
+          item={{ to: '/', label: t('nav.home') }}
+          active={nav.isActive('/')}
+          onNavigate={onClose}
+        />
+      </div>
       {staffItems.length > 0 && (
         <DrawerSection title={t('nav.management')}>{renderLinks(staffItems)}</DrawerSection>
       )}
