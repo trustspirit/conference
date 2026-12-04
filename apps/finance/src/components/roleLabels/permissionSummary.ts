@@ -29,12 +29,8 @@ export function commonToolIds(): GuideToolId[] {
   return first.filter((id) => rest.every((ids) => ids.includes(id)))
 }
 
-function committeeScope(
-  role: ProjectRole,
-  stage: 'review' | 'approve',
-  threshold: number
-): CommitteeScope[] {
-  const cells = stageScope(role, stage, threshold)
+function committeeScope(role: ProjectRole, stage: 'review' | 'approve'): CommitteeScope[] {
+  const cells = stageScope(role, stage)
   const committees = [...new Set(cells.map((c) => c.committee))]
   return committees.flatMap((committee) => {
     const allowed = (band: 'below' | 'above') =>
@@ -45,12 +41,12 @@ function committeeScope(
 }
 
 /** What a role can do, derived from the same permission code as the usage guide. */
-export function roleSummary(role: ProjectRole, threshold: number): RoleSummary {
+export function roleSummary(role: ProjectRole): RoleSummary {
   const common = commonToolIds()
   return {
     stages: GUIDE_STAGES.map((stage) => ({ stage, active: stageActive(role, stage) })),
-    review: stageActive(role, 'review') ? committeeScope(role, 'review', threshold) : [],
-    approve: stageActive(role, 'approve') ? committeeScope(role, 'approve', threshold) : [],
+    review: stageActive(role, 'review') ? committeeScope(role, 'review') : [],
+    approve: stageActive(role, 'approve') ? committeeScope(role, 'approve') : [],
     tools: roleTools(role)
       .map((t) => t.id)
       .filter((id) => !common.includes(id))

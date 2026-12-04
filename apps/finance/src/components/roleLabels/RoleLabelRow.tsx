@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Button, TextField } from 'trust-ui-react'
 import { defaultRoleName, roleNameValues, type RoleKey } from '../../lib/roleNames'
-import { formatThreshold, toolName } from '../usageGuide/guideCopy'
+import { toolName } from '../usageGuide/guideCopy'
 import { roleSummary, type CommitteeScope } from './permissionSummary'
 
 export type Lang = 'ko' | 'en'
@@ -17,7 +17,6 @@ interface Props {
   lang: Lang
   names: Record<Lang, string>
   maxLength: number
-  threshold: number
   /** While a save runs: nothing can change under it. */
   disabled?: boolean
   onChange: (lang: Lang, value: string) => void
@@ -29,7 +28,6 @@ export default function RoleLabelRow({
   lang,
   names,
   maxLength,
-  threshold,
   disabled = false,
   onChange,
   onReset
@@ -102,43 +100,26 @@ export default function RoleLabelRow({
             {t('roleLabels.superAdminSummary', roleNameValues(t))}
           </p>
         ) : (
-          <PermissionSummary t={t} role={roleKey} heading={heading} threshold={threshold} />
+          <PermissionSummary t={t} role={roleKey} heading={heading} />
         )}
       </div>
     </li>
   )
 }
 
-function scopeText(
-  t: TFunction,
-  scope: CommitteeScope[],
-  stage: 'review' | 'approve',
-  threshold: number
-): string {
-  const short = (c: CommitteeScope) => t(`roleLabels.committeeShort.${c.committee}`)
-  const sep = t('usageGuide.listSeparator')
-  if (stage === 'review') return scope.map(short).join(sep)
-  if (scope.every((c) => !c.limited)) {
-    return t('roleLabels.scopeAllAmounts', { committees: scope.map(short).join(sep) })
-  }
-  const band = t('usageGuide.bandBelow', { amount: formatThreshold(t, threshold) })
-  return scope
-    .map((c) => (c.limited ? t('roleLabels.scopeUpTo', { committee: short(c), band }) : short(c)))
-    .join(sep)
-}
+const committeeShort = (t: TFunction, c: CommitteeScope) =>
+  t(`roleLabels.committeeShort.${c.committee}`)
 
 function PermissionSummary({
   t,
   role,
-  heading,
-  threshold
+  heading
 }: {
   t: TFunction
   role: Exclude<RoleKey, 'super_admin'>
   heading: string
-  threshold: number
 }) {
-  const summary = roleSummary(role, threshold)
+  const summary = roleSummary(role)
   const term = 'pt-0.5 text-xs text-finance-muted'
   const desc = 'min-w-0 break-words text-sm text-finance-body'
 
@@ -173,13 +154,23 @@ function PermissionSummary({
       {summary.review.length > 0 && (
         <>
           <dt className={term}>{t('roleLabels.review')}</dt>
-          <dd className={desc}>{scopeText(t, summary.review, 'review', threshold)}</dd>
+          <dd className={desc}>
+            {summary.review.map((c) => committeeShort(t, c)).join(t('usageGuide.listSeparator'))}
+          </dd>
         </>
       )}
       {summary.approve.length > 0 && (
         <>
           <dt className={term}>{t('roleLabels.approve')}</dt>
-          <dd className={desc}>{scopeText(t, summary.approve, 'approve', threshold)}</dd>
+          <dd className={desc}>
+            {summary.approve.map((c) => (
+              <span key={c.committee} className="block">
+                {t(c.limited ? 'roleLabels.scopeUpTo' : 'roleLabels.scopeAnyAmount', {
+                  committee: committeeShort(t, c)
+                })}
+              </span>
+            ))}
+          </dd>
         </>
       )}
       <dt className={term}>{t('roleLabels.tools')}</dt>

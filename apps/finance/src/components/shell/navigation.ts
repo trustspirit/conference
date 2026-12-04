@@ -12,7 +12,7 @@ export interface NavItem {
   label: string
   /** Count of things waiting on the viewer at that page. */
   badge?: number
-  /** System-wide pages (super_admin), set apart from the conference's own. */
+  /** System-wide pages, set apart from the conference's own. */
   system?: boolean
 }
 
@@ -25,6 +25,7 @@ interface NavItemDef {
   route?: GuardedRoute
   /** Guarded on the system role rather than the project role; the page itself redirects others. */
   superAdminOnly?: boolean
+  systemAdminOnly?: boolean
   /**
    * Same gate as SettingsPage: the effective conference role, which already makes
    * super admins and system-admin members 'admin'.
@@ -54,6 +55,12 @@ const NAV_ITEMS: NavItemDef[] = [
     conferenceAdminOnly: true
   },
   { to: '/admin/receipts', labelKey: 'nav.receipts', section: 'management', route: 'receipts' },
+  {
+    to: '/admin/archived-reports',
+    labelKey: 'archive.title',
+    section: 'management',
+    systemAdminOnly: true
+  },
   {
     to: '/super-admin/users',
     labelKey: 'nav.superAdminUsers',
@@ -104,6 +111,7 @@ export function useNavigation(): Navigation {
 
   const visible = NAV_ITEMS.filter((item) => {
     if (item.superAdminOnly) return sys === 'super_admin'
+    if (item.systemAdminOnly) return sys === 'admin' || sys === 'super_admin'
     if (item.conferenceAdminOnly) return projectRole === 'admin'
     return !item.route || canOpenRoute(projectRole, item.route)
   })
@@ -114,7 +122,7 @@ export function useNavigation(): Navigation {
         to: item.to,
         label: t(item.labelKey),
         badge: item.to === signupApprovalPath && pendingSignups > 0 ? pendingSignups : undefined,
-        system: item.superAdminOnly
+        system: item.superAdminOnly || item.systemAdminOnly
       }))
 
   return {

@@ -664,6 +664,7 @@
     "deleteTitle": "대회를 삭제할까요?",
     "nameRequired": "대회 이름을 입력하세요.",
     "percentRange": "0에서 100 사이로 입력하세요.",
+    "allConferences": "전체 대회",
     "switchTitle": "대회 전환",
     "valueRequired": "값을 입력하세요.",
     "namePlaceholder": "예: 2027 서울 청년 대회",
@@ -1130,16 +1131,15 @@
     "review": "검토",
     "approve": "승인",
     "tools": "화면",
-    "scopeUpTo": "{{committee}} {{band}}",
-    "scopeAllAmounts": "{{committees}}, 금액 제한 없음",
+    "scopeUpTo": "{{committee}} · 대회 기준 금액 이하",
+    "scopeAnyAmount": "{{committee}} · 금액 제한 없음",
     "committeeShort": {
       "operations": "운영위",
       "preparation": "준비위"
     },
     "noExtraTools": "추가 화면 없음",
     "commonTools": "모든 역할이 쓰는 화면: {{tools}}",
-    "thresholdProject": "승인 범위는 {{project}}의 고액 승인 기준 {{amount}}으로 계산했습니다.",
-    "thresholdDefault": "승인 범위는 기본 고액 승인 기준 {{amount}}으로 계산했습니다.",
+    "thresholdNote": "승인 범위는 대회별 고액 승인 기준을 따릅니다.",
     "superAdminSummary": "모든 대회에서 {{admin}} 권한"
   },
   "home": {

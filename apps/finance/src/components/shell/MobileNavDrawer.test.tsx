@@ -15,6 +15,7 @@ const nav: Navigation = {
     { to: '/admin/users', label: 'members' },
     { to: '/settings', label: 'conference-settings' },
     { to: '/admin/receipts', label: 'receipts' },
+    { to: '/admin/archived-reports', label: 'archive', system: true },
     { to: '/super-admin/users', label: 'signups', system: true },
     { to: '/super-admin/roles', label: 'role-names', system: true }
   ],
@@ -41,6 +42,7 @@ describe('MobileNavDrawer', () => {
       '/admin/users',
       '/settings',
       '/admin/receipts',
+      '/admin/archived-reports',
       '/super-admin/users',
       '/super-admin/roles',
       '/profile',
@@ -48,7 +50,7 @@ describe('MobileNavDrawer', () => {
     ])
     const divider = document.querySelector('hr')
     expect(divider).not.toBeNull()
-    expect(divider?.nextElementSibling?.getAttribute('href')).toBe('/super-admin/users')
+    expect(divider?.nextElementSibling?.getAttribute('href')).toBe('/admin/archived-reports')
   })
 
   it('has no divider when there are no super admin pages', () => {

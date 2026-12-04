@@ -18,6 +18,9 @@ import { createPortal } from 'react-dom'
 const MENU_ITEM_CLASS =
   'flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-finance-primary-subtle focus-visible:bg-finance-primary-subtle focus-visible:outline-none'
 
+/** Pages that span every conference: the header names no current one there. */
+const GLOBAL_PATHS = ['/admin/archived-reports', '/super-admin/users', '/super-admin/roles']
+
 /** Detail routes belong to one project; after a switch they fall back to their list (a request's is the main page). */
 function listRouteAfterSwitch(pathname: string): string | null {
   if (/^\/admin\/settlement\/[^/]+$/.test(pathname)) return '/admin/settlements'
@@ -88,6 +91,19 @@ export default function ProjectSelector({ onMasthead = false }: { onMasthead?: b
     } catch {
       toast({ variant: 'danger', message: t('project.restoreFailed') })
     }
+  }
+
+  if (GLOBAL_PATHS.includes(location.pathname)) {
+    return (
+      <span
+        className={`flex h-8 items-center gap-1.5 px-1 text-sm font-semibold ${
+          onMasthead ? 'text-white' : 'text-finance-primary'
+        }`}
+      >
+        <FolderIcon className="h-4 w-4 shrink-0" />
+        {t('project.allConferences')}
+      </span>
+    )
   }
 
   if (projects.length <= 1 && !isAdmin) return null
@@ -174,17 +190,6 @@ export default function ProjectSelector({ onMasthead = false }: { onMasthead?: b
                 >
                   <span className="flex w-4 shrink-0 justify-center">+</span>
                   {t('project.create')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false)
-                    navigate('/admin/archived-reports')
-                  }}
-                  className={`${MENU_ITEM_CLASS} text-finance-body`}
-                >
-                  <span className="w-4 shrink-0" />
-                  {t('archive.title')}
                 </button>
               </div>
             )}

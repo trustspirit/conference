@@ -9,10 +9,6 @@ import RoleLabelsPage from './RoleLabelsPage'
 const state = vi.hoisted(() => ({
   system: 'super_admin' as string,
   labels: {} as Record<string, Record<string, string>> | undefined,
-  project: { id: 'p1', name: '2026 대회', directorApprovalThreshold: 600000 } as Record<
-    string,
-    unknown
-  > | null,
   save: vi.fn(),
   toast: vi.fn()
 }))
@@ -37,9 +33,7 @@ vi.mock('../components/Layout', () => ({
 vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({ appUser: { uid: 'u1', systemRole: state.system } })
 }))
-vi.mock('../contexts/ProjectContext', () => ({
-  useProject: () => ({ currentProject: state.project })
-}))
+vi.mock('../contexts/ProjectContext', () => ({ useProject: () => ({}) }))
 vi.mock('../hooks/queries/useRoleLabels', () => ({
   ROLE_LABEL_MAX_LENGTH: 20,
   useRoleLabels: () => ({ data: state.labels, isLoading: state.labels === undefined }),
@@ -56,7 +50,6 @@ vi.mock('trust-ui-react', async (importOriginal) => ({
 beforeEach(() => {
   state.system = 'super_admin'
   state.labels = {}
-  state.project = { id: 'p1', name: '2026 대회', directorApprovalThreshold: 600000 }
   state.save = vi.fn().mockResolvedValue(undefined)
   state.toast = vi.fn()
 })
@@ -249,10 +242,11 @@ describe('RoleLabelsPage', () => {
         expect(chip?.getAttribute('data-active')).toBe(String(stageActive(role, stage)))
       }
     }
-    expect(within(row('approver_ops')).getByText('운영위 600,000원 이하')).toBeInTheDocument()
     expect(
-      within(row('executive')).getByText('운영위 · 준비위, 금액 제한 없음')
+      within(row('approver_ops')).getByText('운영위 · 대회 기준 금액 이하')
     ).toBeInTheDocument()
+    expect(within(row('executive')).getByText('운영위 · 금액 제한 없음')).toBeInTheDocument()
+    expect(within(row('executive')).getByText('준비위 · 금액 제한 없음')).toBeInTheDocument()
     expect(within(row('finance_ops')).getByText('운영위')).toBeInTheDocument()
     expect(within(row('finance_prep')).getByText(/영수증 관리/)).toBeInTheDocument()
     expect(within(row('user')).getByText('추가 화면 없음')).toBeInTheDocument()
@@ -260,13 +254,9 @@ describe('RoleLabelsPage', () => {
     expect(row('super_admin').querySelector('[data-stage]')).toBeNull()
   })
 
-  it('uses the current conference threshold, else the default', () => {
-    state.project = { id: 'p1', name: '2026 대회', directorApprovalThreshold: 1000000 }
-    const { unmount } = renderPage()
-    expect(within(row('approver_prep')).getByText('준비위 1,000,000원 이하')).toBeInTheDocument()
-    unmount()
-    state.project = null
+  it('names no amount, since the page spans every conference', () => {
     renderPage()
-    expect(within(row('approver_prep')).getByText('준비위 600,000원 이하')).toBeInTheDocument()
+    expect(screen.getByText(/승인 범위는 대회별 고액 승인 기준을 따릅니다\./)).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/\d원/)
   })
 })

@@ -664,6 +664,7 @@
     "deleteTitle": "Delete this conference?",
     "nameRequired": "Enter a conference name.",
     "percentRange": "Enter a value between 0 and 100.",
+    "allConferences": "All conferences",
     "switchTitle": "Switch conference",
     "valueRequired": "Enter a value.",
     "namePlaceholder": "e.g. 2027 Seoul Youth Conference",
@@ -1130,16 +1131,15 @@
     "review": "Review",
     "approve": "Approve",
     "tools": "Screens",
-    "scopeUpTo": "{{committee}} ({{band}})",
-    "scopeAllAmounts": "{{committees}}; any amount",
+    "scopeUpTo": "{{committee}} · at or below the conference threshold amount",
+    "scopeAnyAmount": "{{committee}} · any amount",
     "committeeShort": {
       "operations": "Session",
       "preparation": "Logistical"
     },
     "noExtraTools": "No extra screens",
     "commonTools": "Every role uses: {{tools}}",
-    "thresholdProject": "Approval scope uses the high-amount threshold of {{project}}, {{amount}}.",
-    "thresholdDefault": "Approval scope uses the default high-amount threshold, {{amount}}.",
+    "thresholdNote": "Approval limits follow each conference's high-amount threshold.",
     "superAdminSummary": "{{admin}} in every conference"
   },
   "home": {

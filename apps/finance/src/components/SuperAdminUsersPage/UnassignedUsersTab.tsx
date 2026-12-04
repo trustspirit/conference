@@ -4,6 +4,7 @@ import { Button, Select, TextField, useToast } from 'trust-ui-react'
 import { useUsers } from '../../hooks/queries/useUsers'
 import { useAddProjectMember } from '../../hooks/queries/useProjects'
 import { useProject } from '../../contexts/ProjectContext'
+import { useGlobalSettings } from '../../hooks/queries/useSettings'
 import { isProjectClosed } from '../../lib/projectClosed'
 import { useAssignableRoleOptions } from '../../lib/roleOptions'
 import type { AppUser, ProjectRole } from '../../types'
@@ -21,7 +22,8 @@ export default function UnassignedUsersTab() {
   const { t } = useTranslation()
   const { toast } = useToast()
   const { data: users = [], isLoading } = useUsers()
-  const { projects, currentProject } = useProject()
+  const { projects } = useProject()
+  const { data: settings } = useGlobalSettings()
   const addMember = useAddProjectMember()
   const roleOptions = useAssignableRoleOptions()
   const [search, setSearch] = useState('')
@@ -51,7 +53,10 @@ export default function UnassignedUsersTab() {
   const requestedProject = (u: AppUser) =>
     u.requestedProjectId ? projectById.get(u.requestedProjectId) : undefined
 
-  const fallbackProjectId = currentProject?.id ?? projects[0]?.id ?? ''
+  // The page spans every conference, so the header's current one is not a default.
+  const active = projects.filter((p) => p.isActive && !isProjectClosed(p))
+  const fallbackProjectId =
+    active.find((p) => p.id === settings?.defaultProjectId)?.id ?? active[0]?.id ?? ''
   const assignmentFor = (u: AppUser): Assignment =>
     assignments[u.uid] ?? {
       projectId: requestedProject(u)?.id ?? fallbackProjectId,

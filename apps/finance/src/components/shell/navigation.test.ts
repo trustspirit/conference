@@ -120,7 +120,7 @@ describe('useNavigation conference settings in 관리', () => {
     expect(hasSettings()).toBe(false)
   })
 
-  it('orders 관리 as members, settings, receipts, then the super admin pages', () => {
+  it('orders 관리 as members, settings, receipts, then the system pages', () => {
     state.systemRole = 'super_admin'
     state.projectRole = 'admin'
     const { result } = renderHook(() => useNavigation())
@@ -128,6 +128,7 @@ describe('useNavigation conference settings in 관리', () => {
       '/admin/users',
       '/settings',
       '/admin/receipts',
+      '/admin/archived-reports',
       '/super-admin/users',
       '/super-admin/roles'
     ])
@@ -135,6 +136,7 @@ describe('useNavigation conference settings in 관리', () => {
       false,
       false,
       false,
+      true,
       true,
       true
     ])
@@ -165,5 +167,19 @@ describe('useNavigation role names entry', () => {
     expect(roleItem()).toBeUndefined()
     state.systemRole = 'member'
     expect(roleItem()).toBeUndefined()
+  })
+})
+
+describe('useNavigation archived reports entry', () => {
+  const archiveItem = () =>
+    renderHook(() => useNavigation()).result.current.management.find(
+      (i) => i.to === '/admin/archived-reports'
+    )
+
+  it('shows 지난 대회 리포트 to system admins as a system page, not to members', () => {
+    state.systemRole = 'admin'
+    expect(archiveItem()).toMatchObject({ label: 'archive.title', system: true })
+    state.systemRole = 'member'
+    expect(archiveItem()).toBeUndefined()
   })
 })

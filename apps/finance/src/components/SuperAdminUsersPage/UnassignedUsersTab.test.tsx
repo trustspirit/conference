@@ -5,7 +5,9 @@ import UnassignedUsersTab from './UnassignedUsersTab'
 const state = vi.hoisted(() => ({
   users: [] as Array<Record<string, unknown>>,
   mutate: vi.fn(),
-  toast: vi.fn()
+  toast: vi.fn(),
+  defaultProjectId: 'def' as string,
+  defClosed: false
 }))
 
 vi.mock('react-i18next', () => ({
@@ -20,11 +22,22 @@ vi.mock('../../hooks/queries/useUsers', () => ({
 vi.mock('../../contexts/ProjectContext', () => ({
   useProject: () => ({
     projects: [
-      { id: 'cur', name: '현재 대회', memberRoles: {} },
-      { id: 'p2', name: '두번째', memberRoles: {} }
+      { id: 'old', name: '지난 대회', isActive: true, closedAt: 1, memberRoles: {} },
+      { id: 'cur', name: '현재 대회', isActive: true, memberRoles: {} },
+      { id: 'p2', name: '두번째', isActive: true, memberRoles: {} },
+      {
+        id: 'def',
+        name: '기본 대회',
+        isActive: true,
+        closedAt: state.defClosed ? 1 : null,
+        memberRoles: {}
+      }
     ],
-    currentProject: { id: 'cur', name: '현재 대회', memberRoles: {} }
+    currentProject: { id: 'p2', name: '두번째', memberRoles: {} }
   })
+}))
+vi.mock('../../hooks/queries/useSettings', () => ({
+  useGlobalSettings: () => ({ data: { defaultProjectId: state.defaultProjectId } })
 }))
 vi.mock('../../hooks/queries/useProjects', () => ({
   useAddProjectMember: () => ({ mutate: state.mutate, isPending: false, variables: undefined })
@@ -65,6 +78,8 @@ beforeEach(() => {
   state.users = [pending('a', 'a@x.com', 'p2'), pending('b', 'b@x.com')]
   state.mutate = vi.fn()
   state.toast = vi.fn()
+  state.defaultProjectId = 'def'
+  state.defClosed = false
 })
 
 const row = (uid: string) => screen.getByTestId(`unassigned-${uid}`)
@@ -77,11 +92,19 @@ describe('UnassignedUsersTab', () => {
     expect((within(r).getByLabelText('project.select') as HTMLSelectElement).value).toBe('p2')
   })
 
-  it('says no request and falls back to the current project', () => {
+  const selectedFor = (uid: string) =>
+    (within(row(uid)).getByLabelText('project.select') as HTMLSelectElement).value
+
+  it('says no request and falls back to the default conference, not the header one', () => {
     render(<UnassignedUsersTab />)
-    const r = row('b')
-    expect(within(r).getByText('superAdmin.requestedNone')).toBeInTheDocument()
-    expect((within(r).getByLabelText('project.select') as HTMLSelectElement).value).toBe('cur')
+    expect(within(row('b')).getByText('superAdmin.requestedNone')).toBeInTheDocument()
+    expect(selectedFor('b')).toBe('def')
+  })
+
+  it('falls back to the first active conference when the default is closed', () => {
+    state.defClosed = true
+    render(<UnassignedUsersTab />)
+    expect(selectedFor('b')).toBe('cur')
   })
 
   it('assigns to the requested project by default', () => {

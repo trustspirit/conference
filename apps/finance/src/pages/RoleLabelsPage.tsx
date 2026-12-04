@@ -3,7 +3,6 @@ import { Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useToast } from 'trust-ui-react'
 import { useAuth } from '../contexts/AuthContext'
-import { useProject } from '../contexts/ProjectContext'
 import { effectiveSystemRole } from '../hooks/useProjectRole'
 import {
   ROLE_LABEL_MAX_LENGTH,
@@ -11,7 +10,6 @@ import {
   useSaveRoleLabels
 } from '../hooks/queries/useRoleLabels'
 import { ROLE_KEYS, type RoleKey, type RoleLabels } from '../lib/roleNames'
-import { DEFAULT_APPROVAL_THRESHOLD } from '../lib/roles'
 import Layout from '../components/Layout'
 import PageHeader from '../components/PageHeader'
 import { FormSkeleton } from '../components/skeletons'
@@ -19,7 +17,7 @@ import UnsavedChangesGuard from '../components/settings/UnsavedChangesGuard'
 import ConfirmActionDialog, { type ConfirmAction } from '../components/settings/ConfirmActionDialog'
 import RequestFormActions from '../components/requestForm/RequestFormActions'
 import RoleLabelRow, { type Lang } from '../components/roleLabels/RoleLabelRow'
-import { formatThreshold, toolName } from '../components/usageGuide/guideCopy'
+import { toolName } from '../components/usageGuide/guideCopy'
 import { commonToolIds } from '../components/roleLabels/permissionSummary'
 
 type Draft = Record<Lang, Record<RoleKey, string>>
@@ -59,7 +57,6 @@ const LANGS: readonly Lang[] = ['ko', 'en']
 export default function RoleLabelsPage() {
   const { t, i18n } = useTranslation()
   const { appUser } = useAuth()
-  const { currentProject } = useProject()
   const { toast } = useToast()
   const { data, isLoading } = useRoleLabels()
   const save = useSaveRoleLabels()
@@ -78,8 +75,6 @@ export default function RoleLabelsPage() {
   if (effectiveSystemRole(appUser) !== 'super_admin') return <Navigate to="/" replace />
 
   const lang: Lang = i18n.language?.startsWith('en') ? 'en' : 'ko'
-  const threshold = currentProject?.directorApprovalThreshold ?? DEFAULT_APPROVAL_THRESHOLD
-  const amount = formatThreshold(t, threshold)
 
   const setName = (key: RoleKey, l: Lang, value: string) =>
     setEdits((prev) => ({
@@ -147,9 +142,7 @@ export default function RoleLabelsPage() {
       ) : (
         <form onSubmit={handleSave} noValidate>
           <p className="mb-2 text-xs leading-relaxed text-finance-muted">
-            {currentProject
-              ? t('roleLabels.thresholdProject', { project: currentProject.name, amount })
-              : t('roleLabels.thresholdDefault', { amount })}{' '}
+            {t('roleLabels.thresholdNote')}{' '}
             {t('roleLabels.commonTools', {
               tools: commonToolIds()
                 .map((id) => toolName(t, id))
@@ -164,7 +157,6 @@ export default function RoleLabelsPage() {
                 lang={lang}
                 names={{ ko: current.ko[key], en: current.en[key] }}
                 maxLength={ROLE_LABEL_MAX_LENGTH}
-                threshold={threshold}
                 disabled={saving}
                 onChange={(l, value) => setName(key, l, value)}
                 onReset={() => resetRole(key)}
