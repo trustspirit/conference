@@ -78,9 +78,10 @@ export default function SettlementReviewStep({
                 <span className="font-medium">
                   {reviewIndex + 1}/{total}
                 </span>
-                <span className="hidden sm:inline">
-                  {' · '}
-                  {req.payee} · {formatTotals(req.totalAmount, req.totalAmountUsd || 0)}
+                <span className="hidden sm:inline"> · {req.payee}</span>
+                {' · '}
+                <span className="whitespace-nowrap">
+                  {formatTotals(req.totalAmount, req.totalAmountUsd || 0)}
                 </span>
               </p>
             }

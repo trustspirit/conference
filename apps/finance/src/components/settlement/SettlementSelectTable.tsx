@@ -47,9 +47,17 @@ export default function SettlementSelectTable({
 
       <DecisionBar
         leading={
-          <p aria-live="polite" className="tabular-nums">
-            {selectedSummary ? t('settlement.selectedSummary', selectedSummary) : null}
-          </p>
+          selectedSummary && (
+            <div aria-live="polite" className="tabular-nums">
+              <p className="hidden sm:block">{t('settlement.selectedSummary', selectedSummary)}</p>
+              <div className="leading-tight sm:hidden">
+                <p className="text-xs text-finance-muted">
+                  {t('settlement.selectedShort', selectedSummary)}
+                </p>
+                <p className="whitespace-nowrap font-semibold">{selectedSummary.amount}</p>
+              </div>
+            </div>
+          )
         }
       >
         <Button

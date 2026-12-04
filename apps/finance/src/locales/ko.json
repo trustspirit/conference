@@ -358,6 +358,7 @@
     "tooManyOperations": "선택한 신청서가 너무 많습니다. 건수를 줄여 다시 시도해 주세요.",
     "report": "리포트",
     "selectedSummary": "{{count}}건 선택 | 신청자 {{payeeCount}}명 | 총액 {{amount}}",
+    "selectedShort": "{{count}}건 · {{payeeCount}}명",
     "settlementDate": "정산일",
     "shiftSelectHint": "범위 선택",
     "startReview": "정산 검토 시작 ({{count}}건)",

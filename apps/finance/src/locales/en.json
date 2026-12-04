@@ -358,6 +358,7 @@
     "tooManyOperations": "Too many operations. Please select fewer requests.",
     "report": "Report",
     "selectedSummary": "{{count}} selected | {{payeeCount}} payees | Total {{amount}}",
+    "selectedShort": "{{count}} · {{payeeCount}} payees",
     "settlementDate": "Settlement Date",
     "shiftSelectHint": "range select",
     "startReview": "Start Review ({{count}})",
