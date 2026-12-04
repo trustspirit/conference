@@ -69,7 +69,7 @@ export default function ChatPanel({ onClose, chat, fullScreen }: Props) {
       <div
         role="log"
         aria-live="polite"
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4"
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4"
       >
         <ChatMessage message={{ id: 'welcome', role: 'assistant', content: t('chat.welcome') }} />
 
