@@ -26,17 +26,18 @@ describe('ACTION_PERMISSIONS', () => {
   })
 })
 
-describe('opsBudget.access action', () => {
+describe('dashboard tabs', () => {
   it.each([
-    ['finance_ops', true],
-    ['approver_ops', true],
-    ['session_director', true],
-    ['admin', true],
-    ['finance_prep', false],
-    ['user', false],
-    ['executive', false],
-    ['logistic_admin', false]
-  ] as const)('%s → %s', (role, expected) => {
-    expect(can(role, 'opsBudget.access')).toBe(expected)
+    ['admin', true, true],
+    ['finance_ops', false, true],
+    ['approver_ops', false, true],
+    ['session_director', true, true],
+    ['finance_prep', true, false],
+    ['executive', true, false],
+    ['logistic_admin', true, false],
+    ['user', false, false]
+  ] as const)('%s → overview %s, ops budget %s', (role, overview, opsBudget) => {
+    expect(can(role, 'project.viewDashboard')).toBe(overview)
+    expect(can(role, 'opsBudget.access')).toBe(opsBudget)
   })
 })

@@ -94,7 +94,8 @@ service cloud.firestore {
       return data.get('totalAmountUsd', null) == null || data.totalAmountUsd <= 0;
     }
 
-    // Mirrors exceedsApprovalThreshold in src/lib/roles.ts; 0 means no limit.
+    // Mirrors exceedsApprovalThreshold in src/lib/roles.ts; 0 means no limit. USD uses only the
+    // admin-set top-level rate (never the request's or opsBudget's), so it can't be talked down.
     function withinApprovalThreshold(data, project) {
       let rate = project.get('usdToKrwRate', 0);
       let set = project.get('directorApprovalThreshold', null);
@@ -364,6 +365,7 @@ service cloud.firestore {
             ]
           )
           // --- Super admin: unlink resubmissions of a deleted request ---
+          // Only clears the link; rules can't see the deleted original, and nulling it is harmless.
           || (
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['originalRequestId'])
             && request.resource.data.originalRequestId == null

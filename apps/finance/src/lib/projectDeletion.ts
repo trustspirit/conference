@@ -1,3 +1,4 @@
+// Keep equal to PROJECT_PURGE_GRACE_DAYS in functions/src/index.ts.
 const PROJECT_DELETION_GRACE_DAYS = 10
 
 export function getRemainingDeletionDays(deletedAt: unknown): number {
