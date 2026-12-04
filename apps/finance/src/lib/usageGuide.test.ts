@@ -57,6 +57,15 @@ describe('usageGuide', () => {
     ])
   })
 
+  it('keeps the above band director-only when the threshold is 0 (USD)', () => {
+    expect(cells('approver_ops', 'approve', 0)).toEqual([
+      'operations:below:y',
+      'operations:above:n',
+      'preparation:below:n',
+      'preparation:above:n'
+    ])
+  })
+
   it('derives notes', () => {
     expect(roleNotes('finance_prep', 'settle')).not.toContain('settlementReport')
     expect(roleNotes('executive', 'settle')).toContain('settlementReport')

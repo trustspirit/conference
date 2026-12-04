@@ -29,6 +29,8 @@ describe('guideCopy', () => {
       'executive',
       'admin'
     ])
+    // USD keeps the above band director-only even with the KRW threshold off
+    expect(highAmountApprovers(0)).toEqual(highAmountApprovers(600000))
     expect(directorRoles()).toEqual(['session_director', 'logistic_admin'])
     expect(directorRequestApprovers()).toEqual(['executive', 'admin'])
   })

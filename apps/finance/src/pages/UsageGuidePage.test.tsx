@@ -193,11 +193,24 @@ describe('UsageGuidePage', () => {
     expect(askAssistant.mock.calls[0][0]).toContain('총회장')
   })
 
+  it('names the committee in the vendor note from the committee label', () => {
+    state.overrides = { 'committee.preparation': '물류 위원회' }
+    renderPage()
+    expect(screen.getByText(/물류 위원회로 고정/, { selector: 'li' })).toBeInTheDocument()
+  })
+
   it('keeps the full table collapsed until asked, then highlights the selected column', () => {
     renderPage()
     expect(screen.queryByTestId('permission-table')).not.toBeInTheDocument()
     expect(screen.queryByTestId('permission-list')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: ko.usageGuide.tableShow }))
+    const toggle = screen.getByRole('button', { name: ko.usageGuide.tableShow })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(toggle).toHaveAccessibleName(ko.usageGuide.tableHide)
+    expect(document.getElementById(toggle.getAttribute('aria-controls')!)).toContainElement(
+      screen.getByTestId('permission-table')
+    )
     const table = screen.getByTestId('permission-table')
     const rows = within(table).getAllByRole('row').slice(1)
     expect(rows).toHaveLength(TABLE_ACTIONS.length)

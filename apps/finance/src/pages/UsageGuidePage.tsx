@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Select } from 'trust-ui-react'
 import { useAuth } from '../contexts/AuthContext'
@@ -6,7 +6,7 @@ import { useProject } from '../contexts/ProjectContext'
 import { useChatContext } from '../contexts/ChatContext'
 import Layout from '../components/Layout'
 import PageHeader from '../components/PageHeader'
-import TextLink from '../components/TextLink'
+import { ChevronDownIcon } from '../components/Icons'
 import { FormSkeleton } from '../components/skeletons'
 import StageDetail from '../components/usageGuide/StageDetail'
 import ToolList from '../components/usageGuide/ToolList'
@@ -75,6 +75,7 @@ function UsageGuide({
   const [role, setRole] = useState<ProjectRole>(startRole)
   const [stage, setStage] = useState<GuideStage>('create')
   const [tableOpen, setTableOpen] = useState(false)
+  const tableId = useId()
   const linksEnabled = ownRole !== null && role === ownRole
 
   return (
@@ -185,14 +186,23 @@ function UsageGuide({
       </section>
 
       <section>
-        <TextLink onClick={() => setTableOpen((v) => !v)}>
+        <button
+          type="button"
+          aria-expanded={tableOpen}
+          aria-controls={tableId}
+          onClick={() => setTableOpen((v) => !v)}
+          className="finance-text-link text-sm"
+        >
           {tableOpen ? t('usageGuide.tableHide') : t('usageGuide.tableShow')}
-        </TextLink>
-        {tableOpen && (
-          <div className="mt-3">
-            <PermissionTable selected={role} />
-          </div>
-        )}
+          <ChevronDownIcon
+            className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${
+              tableOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+        <div id={tableId} className={tableOpen ? 'mt-3' : undefined}>
+          {tableOpen && <PermissionTable selected={role} />}
+        </div>
       </section>
     </div>
   )

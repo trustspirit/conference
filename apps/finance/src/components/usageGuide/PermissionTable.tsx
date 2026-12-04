@@ -60,7 +60,7 @@ export default function PermissionTable({ selected }: { selected: ProjectRole })
       >
         <thead>
           <tr className="border-b border-finance-border text-xs text-finance-muted">
-            <th scope="col" className="w-36 py-2 pr-3 text-left font-medium">
+            <th scope="col" className="w-32 py-2 pr-3 text-left font-medium">
               {t('usageGuide.tableAction')}
             </th>
             {GUIDE_ROLES.map((role) => (
@@ -68,7 +68,7 @@ export default function PermissionTable({ selected }: { selected: ProjectRole })
                 key={role}
                 scope="col"
                 data-selected={String(role === selected)}
-                className={`break-keep px-1 py-2 text-center align-bottom font-medium transition-colors duration-200 motion-reduce:transition-none ${highlight(role)} ${
+                className={`break-keep hyphens-auto px-1 py-2 text-center align-bottom tracking-tight [overflow-wrap:anywhere] font-medium transition-colors duration-200 motion-reduce:transition-none ${highlight(role)} ${
                   role === selected ? 'text-finance-primary' : ''
                 }`}
               >

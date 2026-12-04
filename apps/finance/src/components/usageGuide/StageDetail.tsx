@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
-import { Button } from 'trust-ui-react'
 import type { ProjectRole } from '../../types'
 import TextLink from '../TextLink'
+import AskAiButton from './AskAiButton'
 import { roleNotes, stageActive, stageScope, type GuideStage } from '../../lib/usageGuide'
 import {
   directorRequestApprovers,
@@ -118,6 +118,7 @@ export default function StageDetail({ role, stage, threshold, linksEnabled, onAs
             <li key={note} className="text-sm leading-relaxed text-finance-body">
               {t(`usageGuide.notes.${note}`, {
                 directors: roleList(t, directorRoles()),
+                prep: t('committee.preparation'),
                 approvers: roleList(t, directorRequestApprovers())
               })}
             </li>
@@ -127,16 +128,9 @@ export default function StageDetail({ role, stage, threshold, linksEnabled, onAs
 
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         {link && <TextLink to={link}>{t('usageGuide.goToScreen')}</TextLink>}
-        {/* trust-ui CSS is unlayered, so layout classes must live on this wrapper */}
-        <div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onAsk(t(`usageGuide.stages.${stage}.ask`, { role: t(`role.${role}`) }))}
-          >
-            {t('usageGuide.askAi')}
-          </Button>
-        </div>
+        <AskAiButton
+          onClick={() => onAsk(t(`usageGuide.stages.${stage}.ask`, { role: t(`role.${role}`) }))}
+        />
       </div>
     </div>
   )

@@ -59,7 +59,11 @@ export function stageScope(
       allowed:
         stage === 'review'
           ? canReviewCommittee(role, committee)
-          : canFinalApproveRequest(role, committee, band === 'below' ? 0 : threshold + 1, threshold)
+          : band === 'below'
+            ? canFinalApproveRequest(role, committee, 0, threshold)
+            : // The 'above' band is "over the threshold or USD": a USD amount keeps it
+              // director-only even when the KRW threshold is 0 (disabled).
+              canFinalApproveRequest(role, committee, threshold + 1, threshold, 1)
     }))
   )
 }

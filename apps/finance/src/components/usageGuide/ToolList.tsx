@@ -1,8 +1,8 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button } from 'trust-ui-react'
 import type { ProjectRole } from '../../types'
 import TextLink from '../TextLink'
+import AskAiButton from './AskAiButton'
 import { ChevronDownIcon } from '../Icons'
 import { roleTools, type GuideToolId } from '../../lib/usageGuide'
 
@@ -51,15 +51,7 @@ export default function ToolList({ role, linksEnabled, onAsk }: Props) {
                   {linksEnabled && tool.to && (
                     <TextLink to={tool.to}>{t('usageGuide.goToScreen')}</TextLink>
                   )}
-                  <div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onAsk(t(`usageGuide.tools.${tool.id}.ask`))}
-                    >
-                      {t('usageGuide.askAi')}
-                    </Button>
-                  </div>
+                  <AskAiButton onClick={() => onAsk(t(`usageGuide.tools.${tool.id}.ask`))} />
                 </div>
               </div>
             )}

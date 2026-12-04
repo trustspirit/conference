@@ -1026,7 +1026,7 @@
     "stages": {
       "create": {
         "name": "File",
-        "steps": "From New, enter the payee and bank details, the date and your committee.\nFor each expense item (up to 10), pick a budget code, enter the amount and attach receipts.\nTick every item on the pre-submit checklist to submit. Text you type is saved automatically in the same tab; attachments and signatures are not.\nWhile a request is pending you can cancel it from My Requests; rejected, force-rejected or cancelled requests can be edited and resubmitted.",
+        "steps": "From New, enter the payee and bank details, the date and your committee.\nFor each expense item (up to 10), pick a budget code and enter the amount. Attach at least one receipt.\nTick every item on the pre-submit checklist to submit. Text you type is saved automatically in the same tab; attachments and signatures are not.\nWhile a request is pending you can cancel it from My Requests; rejected, force-rejected or cancelled requests can be edited and resubmitted.",
         "requester": "Every role can file requests.",
         "ask": "As {{role}}, how do I fill in and submit a request?"
       },
@@ -1050,8 +1050,8 @@
       }
     },
     "notes": {
-      "vendorRequests": "You can choose Vendor Request as the request type. The committee is fixed to the Logistical Committee, you attach the vendor's bank book, and your signature must already be saved in your profile.",
-      "vendorRequestsPrepOnly": "If you choose the Logistical Committee, you can also file vendor requests.",
+      "vendorRequests": "You can choose Vendor Request as the request type. The committee is fixed to the {{prep}}, you attach the vendor's bank book, and your signature must already be saved in your profile.",
+      "vendorRequestsPrepOnly": "If you choose the {{prep}}, you can also file vendor requests.",
       "directorRequests": "Requests filed by {{directors}} can be approved only by {{approvers}}.",
       "forceReject": "You can force-reject requests that are approved but not yet settled. Settled requests cannot be force-rejected.",
       "settlementReport": "This role does not settle, but can read the settlement report list and each report."
