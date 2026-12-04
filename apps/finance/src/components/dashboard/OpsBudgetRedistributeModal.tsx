@@ -88,9 +88,13 @@ export default function OpsBudgetRedistributeModal({
     setDeductions((prev) => ({ ...prev, [id]: clamped }))
   }
 
+  const close = () => {
+    if (!applying) onCancel()
+  }
+
   return (
-    <Dialog open onClose={onCancel} size="md" closeOnBackdrop={false}>
-      <Dialog.Title onClose={onCancel}>{t('dashboard.opsBudget.redistributeTitle')}</Dialog.Title>
+    <Dialog open onClose={close} size="md" closeOnBackdrop={false}>
+      <Dialog.Title onClose={close}>{t('dashboard.opsBudget.redistributeTitle')}</Dialog.Title>
       <Dialog.Content>
         <p className="mb-3 text-sm text-finance-body">{sourceLabel}</p>
 
@@ -185,7 +189,7 @@ export default function OpsBudgetRedistributeModal({
         </div>
       </Dialog.Content>
       <Dialog.Actions>
-        <Button type="button" variant="ghost" onClick={onCancel}>
+        <Button type="button" variant="ghost" onClick={close} disabled={applying}>
           {t('common.cancel')}
         </Button>
         <Button

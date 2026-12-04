@@ -37,9 +37,13 @@ export default function CsvExportDialog({
     })
   }
 
+  const close = () => {
+    if (!isExporting) onClose()
+  }
+
   return (
-    <Dialog open={open} onClose={onClose} size="sm">
-      <Dialog.Title onClose={onClose}>{t('common.exportColumns')}</Dialog.Title>
+    <Dialog open={open} onClose={close} size="sm">
+      <Dialog.Title onClose={close}>{t('common.exportColumns')}</Dialog.Title>
       <Dialog.Content>
         {exportMode !== undefined && onExportModeChange && (
           <div className="mb-4">
@@ -84,7 +88,7 @@ export default function CsvExportDialog({
         )}
       </Dialog.Content>
       <Dialog.Actions>
-        <Button variant="outline" onClick={onClose}>
+        <Button variant="outline" onClick={close} disabled={isExporting}>
           {t('common.cancel')}
         </Button>
         <Button variant="primary" onClick={() => onExport(selectedOptionals)} loading={isExporting}>

@@ -43,17 +43,19 @@ export default function OpsBudgetCreateCategoryModal({
     }
   }
 
+  const close = () => {
+    if (!isSubmitting) onCancel()
+  }
+
   return (
-    <Dialog open onClose={onCancel} size="sm" closeOnBackdrop={false}>
+    <Dialog open onClose={close} size="sm" closeOnBackdrop={false}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
           void handleConfirm()
         }}
       >
-        <Dialog.Title onClose={onCancel}>
-          {t('dashboard.opsBudget.createCategoryTitle')}
-        </Dialog.Title>
+        <Dialog.Title onClose={close}>{t('dashboard.opsBudget.createCategoryTitle')}</Dialog.Title>
         <Dialog.Content>
           <p className="mb-4 text-sm text-finance-body">
             {t('dashboard.opsBudget.createCategoryHelp', { code: budgetCode, count: itemCount })}
@@ -96,7 +98,7 @@ export default function OpsBudgetCreateCategoryModal({
           </div>
         </Dialog.Content>
         <Dialog.Actions>
-          <Button type="button" variant="ghost" onClick={onCancel}>
+          <Button type="button" variant="ghost" onClick={close} disabled={isSubmitting}>
             {t('common.cancel')}
           </Button>
           <Button type="submit" variant="primary" disabled={!canSubmit} loading={isSubmitting}>

@@ -51,9 +51,13 @@ export default function CurrencySplitDialog({
   const missing = missingReceiptCurrencies(items, receipts, usdPaths)
   const canConfirm = missing.length === 0 && !submitting
 
+  const close = () => {
+    if (!submitting) onCancel()
+  }
+
   return (
-    <Dialog open={open} onClose={onCancel} size="md">
-      <Dialog.Title onClose={onCancel}>{t('currencySplit.title')}</Dialog.Title>
+    <Dialog open={open} onClose={close} size="md">
+      <Dialog.Title onClose={close}>{t('currencySplit.title')}</Dialog.Title>
       <Dialog.Content>
         <p className="mb-3 text-sm text-finance-muted">{t('currencySplit.description')}</p>
 
