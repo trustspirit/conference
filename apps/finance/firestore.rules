@@ -452,18 +452,15 @@ service cloud.firestore {
         );
     }
 
+    // The signup picker's view of requestable projects (name only), written by
+    // the onProjectPublicWrite trigger. Pending accounts read this, never projects.
+    match /publicProjects/{projectId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
     match /projects/{projectId} {
-      // Pending accounts see only public, active projects (the signup picker
-      // queries isActive == true && visibility == 'public'), so hidden project
-      // names do not leak. Active callers keep full read access.
-      allow read: if request.auth != null
-        && (
-          isActiveCaller()
-          || (
-            resource.data.get('visibility', 'hidden') == 'public'
-            && resource.data.get('isActive', false) == true
-          )
-        );
+      allow read: if request.auth != null && isActiveCaller();
       allow update: if request.auth != null
         && (
           (

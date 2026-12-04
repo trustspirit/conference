@@ -43,7 +43,7 @@ vi.mock('trust-ui-react', async (importOriginal) => ({
   useToast: () => ({ toast: state.toast })
 }))
 
-const p = (id: string, name: string) => ({ id, name, isActive: true, visibility: 'public' })
+const p = (id: string, name: string) => ({ id, name })
 
 beforeEach(() => {
   state.projects = [p('b', '나중 대회'), p('def', '기본 대회'), p('a', '가나 대회')]

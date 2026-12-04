@@ -1570,6 +1570,7 @@ export const getDashboardStats = onCall(async (request) => {
 })
 
 export { onProjectMembersWrite } from './onProjectMembersWrite'
+export { onProjectPublicWrite } from './onProjectPublicWrite'
 
 // --- AI Chatbot ---
 import { handleChat } from './ai/chatHandler'

@@ -18,8 +18,8 @@ import { effectiveSystemRole } from '../useProjectRole'
 
 async function fetchProjects(appUser: AppUser): Promise<Project[]> {
   const sys = effectiveSystemRole(appUser)
-  // Pending signups may only list public projects (see usePublicProjects); rules
-  // deny any other project query, so do not issue one.
+  // Pending signups read publicProjects (see usePublicProjects); rules deny them
+  // every project read, so do not issue one.
   if (sys === 'member' && (appUser.assignedProjectCount ?? 0) === 0) return []
   const q = query(collection(db, 'projects'), where('isActive', '==', true))
   const snap = await getDocs(q)

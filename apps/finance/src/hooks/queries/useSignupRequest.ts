@@ -10,23 +10,16 @@ import {
 } from 'firebase/firestore'
 import { db } from '@conference/firebase'
 import { queryKeys } from './queryKeys'
-import { isRequestable } from '../../lib/signupProjects'
 import { isAwaitingAssignment } from '../../components/settings/userHelpers'
-import type { AppUser, Project } from '../../types'
+import type { AppUser, PublicProject } from '../../types'
 
-/** Public, active projects a pending signup can see (rules require both constraints). */
+/** Projects a pending signup can request (the trigger-maintained projection). */
 export function usePublicProjects(enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.projects.public(),
     queryFn: async () => {
-      const snap = await getDocs(
-        query(
-          collection(db, 'projects'),
-          where('isActive', '==', true),
-          where('visibility', '==', 'public')
-        )
-      )
-      return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Project).filter(isRequestable)
+      const snap = await getDocs(collection(db, 'publicProjects'))
+      return snap.docs.map((d) => ({ id: d.id, name: d.data().name }) as PublicProject)
     },
     enabled
   })

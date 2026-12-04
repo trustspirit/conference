@@ -233,8 +233,25 @@ describe('users create: no join request at creation', () => {
 })
 
 describe('projects read: visibility', () => {
-  it('pending user may list active public projects', async () => {
-    await assertSucceeds(
+  it('pending user may list and get publicProjects', async () => {
+    await seed(env, async (d) => {
+      await setDoc(doc(d, 'publicProjects/pub'), { name: 'Public' })
+    })
+    await assertSucceeds(getDocs(collection(db('pending'), 'publicProjects')))
+    await assertSucceeds(getDoc(doc(db('pending'), 'publicProjects/pub')))
+  })
+
+  it('no client may write publicProjects', async () => {
+    await assertFails(setDoc(doc(db('pending'), 'publicProjects/pub'), { name: 'X' }))
+    await assertFails(setDoc(doc(db('superAdmin'), 'publicProjects/pub'), { name: 'X' }))
+  })
+
+  it('pending user may not get a public project', async () => {
+    await assertFails(getDoc(doc(db('pending'), 'projects/pub')))
+  })
+
+  it('pending user may not list public projects', async () => {
+    await assertFails(
       getDocs(
         query(
           collection(db('pending'), 'projects'),
@@ -245,20 +262,8 @@ describe('projects read: visibility', () => {
     )
   })
 
-  it('pending user may get a public project', async () => {
-    await assertSucceeds(getDoc(doc(db('pending'), 'projects/pub')))
-  })
-
-  it('pending user may not get a hidden project', async () => {
-    await assertFails(getDoc(doc(db('pending'), 'projects/hidden')))
-  })
-
-  it('pending user may not get a legacy project without visibility', async () => {
-    await assertFails(getDoc(doc(db('pending'), 'projects/legacy')))
-  })
-
-  it('pending user may not get a deleted public project', async () => {
-    await assertFails(getDoc(doc(db('pending'), 'projects/deleted')))
+  it('member can still get its public project', async () => {
+    await assertSucceeds(getDoc(doc(db('plainUser'), 'projects/pub')))
   })
 
   it('pending user may not list projects filtered only by isActive', async () => {

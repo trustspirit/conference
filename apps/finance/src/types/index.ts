@@ -91,6 +91,12 @@ export interface Project {
 
 export type ProjectVisibility = 'public' | 'hidden'
 
+/** publicProjects/{id}: exists only while the project can be requested at signup. */
+export interface PublicProject {
+  id: string
+  name: string
+}
+
 export interface GlobalSettings {
   defaultProjectId: string
 }
