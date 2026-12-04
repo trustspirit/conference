@@ -14,3 +14,14 @@ if (typeof HTMLDialogElement !== 'undefined') {
     }
   }
 }
+
+// jsdom has no matchMedia; queries never match, so components render their phone layout.
+if (typeof window !== 'undefined' && !window.matchMedia) {
+  window.matchMedia = (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    }) as unknown as MediaQueryList
+}

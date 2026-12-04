@@ -98,4 +98,13 @@ describe('PersonalSettings signature', () => {
     expect(screen.getByText('pad:data:image/png;base64,old')).toBeInTheDocument()
     expect(state.padMounts).toBe(2)
   })
+
+  it('moves 저장 into the bottom bar on phones once there are unsaved changes', () => {
+    render(<PersonalSettings appUser={appUser} />)
+    const bar = () => screen.getByRole('button', { name: 'common.save' }).closest('.fixed')
+    expect(bar()).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'sign-again' }))
+    expect(bar()).toHaveTextContent('settings.unsavedBadge')
+  })
 })

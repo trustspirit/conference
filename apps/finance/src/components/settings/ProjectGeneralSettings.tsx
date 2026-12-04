@@ -6,6 +6,7 @@ import { useUpdateProject } from '../../hooks/queries/useProjects'
 import { DEFAULT_PER_KM_RATE } from '../ItemRow'
 import { DEFAULT_RECEIPT_DISPLAY_SIZE } from '../../lib/receiptDisplaySize'
 import UnsavedChangesGuard from './UnsavedChangesGuard'
+import SaveRow from './SaveRow'
 import { roleNameValues } from '../../lib/roleNames'
 
 const DEFAULT_DIRECTOR_THRESHOLD = 600000
@@ -183,21 +184,17 @@ export default function ProjectGeneralSettings({ project }: { project: Project }
         helperText={t('project.corporateCardReportTitleHint')}
       />
 
-      <div className="flex items-center justify-end gap-3 border-t border-finance-border-soft pt-4">
-        {dirty && (
-          <span className="text-xs text-finance-warning">{t('settings.unsavedBadge')}</span>
-        )}
+      <SaveRow dirty={dirty}>
         <Button
           shape="pill"
           type="submit"
           variant="primary"
-          size="sm"
           disabled={!dirty || invalid}
           loading={updateProject.isPending}
         >
           {t('common.save')}
         </Button>
-      </div>
+      </SaveRow>
     </form>
   )
 }

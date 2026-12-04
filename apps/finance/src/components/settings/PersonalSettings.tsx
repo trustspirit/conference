@@ -11,6 +11,7 @@ import SignaturePad, { SignaturePadRef } from '../SignaturePad'
 import CommitteeSelect from '../CommitteeSelect'
 import BankBookSection from './BankBookSection'
 import UnsavedChangesGuard from './UnsavedChangesGuard'
+import SaveRow from './SaveRow'
 
 type Language = 'ko' | 'en'
 
@@ -217,10 +218,7 @@ export default function PersonalSettings({ appUser }: { appUser: AppUser }) {
         <p className="text-xs text-finance-muted">{t('settings.signatureHint')}</p>
       </section>
 
-      <div className="flex items-center justify-end gap-3 border-t border-finance-border-soft pt-4">
-        {profileDirty && (
-          <span className="text-xs text-finance-warning">{t('settings.unsavedBadge')}</span>
-        )}
+      <SaveRow dirty={profileDirty}>
         <Button
           type="submit"
           variant="primary"
@@ -230,7 +228,7 @@ export default function PersonalSettings({ appUser }: { appUser: AppUser }) {
         >
           {t('common.save')}
         </Button>
-      </div>
+      </SaveRow>
     </form>
   )
 }
