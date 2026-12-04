@@ -406,9 +406,7 @@ export default function SettlementPage() {
         requests={requests}
         selected={selected}
         loading={loading}
-        loadError={
-          loadError && <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
-        }
+        loadError={loadError && <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />}
         budgetUsage={budgetUsage}
         selectedSummary={selectedSummary}
         onRowClick={handleRowClick}

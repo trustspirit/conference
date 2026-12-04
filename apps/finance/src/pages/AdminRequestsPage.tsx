@@ -117,14 +117,22 @@ export default function AdminRequestsPage() {
 
   const firestoreCommittee = committeeFilter === 'all' ? undefined : committeeFilter
 
-  const { data, error, refetch, isLoading, isFetching, hasNextPage, isFetchingNextPage, fetchNextPage } =
-    useInfiniteRequests(
-      currentProject?.id,
-      firestoreStatus,
-      sortParam,
-      firestoreCommittee,
-      corporateCardOnly
-    )
+  const {
+    data,
+    error,
+    refetch,
+    isLoading,
+    isFetching,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage
+  } = useInfiniteRequests(
+    currentProject?.id,
+    firestoreStatus,
+    sortParam,
+    firestoreCommittee,
+    corporateCardOnly
+  )
 
   const [isExporting, setIsExporting] = useState(false)
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
