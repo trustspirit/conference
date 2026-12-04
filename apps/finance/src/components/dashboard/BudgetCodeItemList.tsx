@@ -162,7 +162,7 @@ export default function BudgetCodeItemList({ requests, usdToKrwRate }: Props) {
           <EmptyState title={t('dashboard.budgetCodeItemList.emptyForFilter')} />
         ) : (
           <>
-            <div className="hidden sm:block">
+            <div className="hidden lg:block">
               <FinanceTable variant="embedded" minWidthClassName="min-w-[760px]">
                 <FinanceTable.Head>
                   <tr>
@@ -247,7 +247,7 @@ export default function BudgetCodeItemList({ requests, usdToKrwRate }: Props) {
               </FinanceTable>
             </div>
 
-            <ul className="divide-y divide-finance-border-soft border-y border-finance-border-soft sm:hidden">
+            <ul className="divide-y divide-finance-border-soft border-y border-finance-border-soft lg:hidden">
               {visibleRows.map((row) => (
                 <li key={`${row.requestId}__${row.itemIndex}`}>
                   <Link to={`/request/${row.requestId}`} className="block py-2.5">

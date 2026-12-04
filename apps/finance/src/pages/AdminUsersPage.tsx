@@ -139,7 +139,7 @@ export default function AdminUsersPage() {
   const removeMember = useRemoveProjectMember()
   const deleteUser = useDeleteUser()
   // One layout at a time: a hidden duplicate would also own a Menu anchored to nothing.
-  const isWide = useMediaQuery('(min-width: 640px)')
+  const isWide = useMediaQuery('(min-width: 768px)')
   const sysRole = effectiveSystemRole(currentUser)
   const canDeleteAccounts = sysRole === 'admin' || sysRole === 'super_admin'
   const [search, setSearch] = useState('')

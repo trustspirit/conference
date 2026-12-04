@@ -63,10 +63,10 @@ export default function OpsBudgetCategoryTable({
           )}
         </div>
 
-        <div className="sm:hidden">
+        <div className="lg:hidden">
           <OpsBudgetCategoryCards editor={editor} />
         </div>
-        <div className="hidden sm:block">
+        <div className="hidden lg:block">
           <OpsBudgetCategoryDesktopTable editor={editor} />
         </div>
 
