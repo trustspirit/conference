@@ -168,8 +168,10 @@ export function useApprovalQueue({ requestId, status, projectId, decider, backPa
   return { stage: inRunStage ? stage : null, nextId, remainingCount, slideState, goTo, advance }
 }
 
+// No translate at rest: any translate makes the panel the containing block of the
+// phone's fixed DecisionBar inside it.
 export const slideClass: Record<SlideState, string> = {
-  idle: 'transition-all duration-300 ease-in-out translate-x-0 opacity-100',
+  idle: 'transition-all duration-300 ease-in-out opacity-100',
   out: 'transition-all duration-300 ease-in-out -translate-x-full opacity-0',
   in: 'translate-x-full opacity-0'
 }

@@ -3,6 +3,8 @@ import { Button, IconButton, Menu } from 'trust-ui-react'
 import type { RequestPermissions } from './requestPermissions'
 import type { DecisionDialog } from './useRequestDecisions'
 import { MoreIcon } from '../Icons'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
+import DecisionBar from '../DecisionBar'
 
 interface Props {
   permissions: RequestPermissions
@@ -15,7 +17,8 @@ interface Props {
 
 /**
  * One primary action for the step the request is on, rejection beside it, and the rare
- * administrative actions folded into a menu so they cannot be hit by accident.
+ * administrative actions folded into a menu so they cannot be hit by accident. On phones
+ * a step action sits in the bottom DecisionBar, like the request form's submit.
  */
 export default function RequestActionBar({
   permissions,
@@ -26,19 +29,15 @@ export default function RequestActionBar({
   onOpen
 }: Props) {
   const { t } = useTranslation()
+  const isWide = useMediaQuery('(min-width: 640px)')
   const { canReview, canApprove, canReject, canForceReject, canRollback, canDelete, canSplit } =
     permissions
   const hasStepAction = canReview || canApprove || canReject
   const hasMenu = canSplit || canRollback || canForceReject || canDelete
   if (!hasStepAction && !hasMenu) return null
 
-  return (
-    <div
-      className={`${
-        hasStepAction ? 'sticky top-14 z-20' : ''
-      } -mx-4 mb-6 flex items-center gap-2 border-y border-finance-border bg-white px-4 py-2 sm:-mx-6 sm:px-6`}
-    >
-      <p className="min-w-0 flex-1 truncate text-sm text-finance-body">{summary}</p>
+  const actions = (
+    <>
       {hasMenu && (
         <Menu>
           <Menu.Trigger>
@@ -87,6 +86,21 @@ export default function RequestActionBar({
           {t('approval.approve')}
         </Button>
       )}
+    </>
+  )
+
+  if (hasStepAction && !isWide) {
+    return <DecisionBar leading={<p className="truncate">{summary}</p>}>{actions}</DecisionBar>
+  }
+
+  return (
+    <div
+      className={`${
+        hasStepAction ? 'sticky top-14 z-20' : ''
+      } -mx-4 mb-6 flex items-center gap-2 border-y border-finance-border bg-white px-4 py-2 sm:-mx-6 sm:px-6`}
+    >
+      <p className="min-w-0 flex-1 truncate text-sm text-finance-body">{summary}</p>
+      {actions}
     </div>
   )
 }

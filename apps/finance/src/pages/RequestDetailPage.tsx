@@ -49,6 +49,7 @@ import {
 } from '../components/requestDetail/useApprovalQueue'
 import { useRequestDecisions } from '../components/requestDetail/useRequestDecisions'
 import RequestActionBar from '../components/requestDetail/RequestActionBar'
+import { DecisionBarSpacer } from '../components/DecisionBar'
 import QueueNav from '../components/requestDetail/QueueNav'
 import RequesterActions from '../components/requestDetail/RequesterActions'
 import RequestNotices from '../components/requestDetail/RequestNotices'
@@ -297,6 +298,9 @@ export default function RequestDetailPage() {
 
         {checklist && <div className="hidden shrink-0 lg:block">{checklist}</div>}
       </div>
+      {(permissions.canReview || permissions.canApprove || permissions.canReject) && (
+        <DecisionBarSpacer />
+      )}
 
       <Dialog open={dialog === 'review'} onClose={close} size="md">
         <Dialog.Title onClose={close} showClose>
