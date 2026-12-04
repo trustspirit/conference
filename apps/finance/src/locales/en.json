@@ -1079,7 +1079,7 @@
       },
       "settings": {
         "name": "Conference settings",
-        "desc": "Change conference settings such as the document number, budgets, the high-amount approval threshold and the per-km car rate. The setup guide in settings lists what to decide first. Only system admin accounts can open this screen.",
+        "desc": "Change conference settings such as the document number, budgets, the high-amount approval threshold and the per-km car rate. The setup guide in settings lists what to decide first.",
         "ask": "What can I change in conference settings?"
       },
       "settlementReport": {
@@ -1108,7 +1108,7 @@
       "opsBudgetAccess": "Manage the {{opsBudget}}",
       "receiptsAccess": "Manage receipts",
       "projectManageMembers": "Manage members",
-      "projectEditSettings": "Change conference settings (system admin accounts only)",
+      "projectEditSettings": "Change conference settings",
       "settlementRead": "Read settlement reports"
     }
   }

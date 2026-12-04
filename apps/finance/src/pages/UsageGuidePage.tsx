@@ -12,7 +12,7 @@ import StageDetail from '../components/usageGuide/StageDetail'
 import ToolList from '../components/usageGuide/ToolList'
 import PermissionTable from '../components/usageGuide/PermissionTable'
 import { useProjectRole } from '../hooks/useProjectRole'
-import { DEFAULT_APPROVAL_THRESHOLD, effectiveSystemRole } from '../lib/roles'
+import { DEFAULT_APPROVAL_THRESHOLD } from '../lib/roles'
 import {
   GUIDE_ROLES,
   GUIDE_STAGES,
@@ -72,7 +72,6 @@ function UsageGuide({
 }) {
   const { t } = useTranslation()
   const { askAssistant } = useChatContext()
-  const { appUser } = useAuth()
   const [role, setRole] = useState<ProjectRole>(startRole)
   const [stage, setStage] = useState<GuideStage>('create')
   const [tableOpen, setTableOpen] = useState(false)
@@ -183,13 +182,7 @@ function UsageGuide({
         <h2 className="mb-2 text-base font-semibold text-finance-text">
           {t('usageGuide.toolsTitle')}
         </h2>
-        <ToolList
-          key={role}
-          role={role}
-          linksEnabled={linksEnabled}
-          systemRole={effectiveSystemRole(appUser)}
-          onAsk={askAssistant}
-        />
+        <ToolList key={role} role={role} linksEnabled={linksEnabled} onAsk={askAssistant} />
       </section>
 
       <section>

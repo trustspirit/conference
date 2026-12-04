@@ -1,21 +1,19 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ProjectRole, SystemRole } from '../../types'
+import type { ProjectRole } from '../../types'
 import TextLink from '../TextLink'
 import AskAiButton from './AskAiButton'
 import { ChevronDownIcon } from '../Icons'
 import { roleTools, type GuideToolId } from '../../lib/usageGuide'
-import { sharedNames, toolLinkAllowed, toolName } from './guideCopy'
+import { sharedNames, toolName } from './guideCopy'
 
 interface Props {
   role: ProjectRole
   linksEnabled: boolean
-  /** The viewer's system role: some screens check it on top of the project role. */
-  systemRole: SystemRole | null
   onAsk: (question: string) => void
 }
 
-export default function ToolList({ role, linksEnabled, systemRole, onAsk }: Props) {
+export default function ToolList({ role, linksEnabled, onAsk }: Props) {
   const { t } = useTranslation()
   const [open, setOpen] = useState<GuideToolId | null>(null)
   const baseId = useId()
@@ -52,7 +50,7 @@ export default function ToolList({ role, linksEnabled, systemRole, onAsk }: Prop
                   {t(`usageGuide.tools.${tool.id}.desc`, names)}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-                  {linksEnabled && toolLinkAllowed(tool, systemRole) && (
+                  {linksEnabled && tool.to && (
                     <TextLink to={tool.to}>{t('usageGuide.goToScreen')}</TextLink>
                   )}
                   <AskAiButton onClick={() => onAsk(t(`usageGuide.tools.${tool.id}.ask`, names))} />

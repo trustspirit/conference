@@ -13,8 +13,7 @@ import {
   highAmountApprovers,
   roleList,
   stageLink,
-  stageRoles,
-  toolLinkAllowed
+  stageRoles
 } from './guideCopy'
 
 const t = ((key: string) =>
@@ -57,7 +56,7 @@ describe('guideCopy', () => {
       '/admin/receipts': (r) => canOpenRoute(r, 'receipts'),
       '/admin/users': (r) => canOpenRoute(r, 'users'),
       '/admin/settlements': (r) => canOpenRoute(r, 'settlements'),
-      // SettingsPage: project admin and, on top, a system admin account
+      // SettingsPage lets the conference admin in
       '/settings': (r) => can(r, 'project.editSettings'),
       '/profile': () => true
     }
@@ -66,13 +65,6 @@ describe('guideCopy', () => {
         if (!tool.to) continue
         expect(routeFor[tool.to], tool.to).toBeDefined()
         expect(routeFor[tool.to](role), `${role} ${tool.to}`).toBe(true)
-        if (tool.id === 'settings') {
-          expect(toolLinkAllowed(tool, 'member')).toBe(false)
-          expect(toolLinkAllowed(tool, 'admin')).toBe(true)
-          expect(toolLinkAllowed(tool, 'super_admin')).toBe(true)
-        } else {
-          expect(toolLinkAllowed(tool, 'member')).toBe(true)
-        }
       }
     }
   })

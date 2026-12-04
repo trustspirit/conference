@@ -268,25 +268,15 @@ describe('UsageGuidePage', () => {
     expect(chip('finance_ops')).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('links the settings tool only for a system admin account', () => {
+  it('links the settings tool for a conference admin on a member account', () => {
     state.projectRole = 'admin'
     state.system = 'member'
-    const { unmount } = renderPage()
-    const openSettings = () =>
-      fireEvent.click(
-        within(screen.getByRole('list', { name: ko.usageGuide.toolsTitle })).getByRole('button', {
-          name: ko.usageGuide.tools.settings.name
-        })
-      )
-    openSettings()
-    expect(screen.getByText(/시스템 관리자 계정만/, { selector: 'p' })).toBeInTheDocument()
-    expect(
-      screen.queryByRole('link', { name: ko.usageGuide.goToScreen, hidden: false })
-    ).toHaveAttribute('href', '/request/new')
-    unmount()
-    state.system = 'admin'
     renderPage()
-    openSettings()
+    fireEvent.click(
+      within(screen.getByRole('list', { name: ko.usageGuide.toolsTitle })).getByRole('button', {
+        name: ko.usageGuide.tools.settings.name
+      })
+    )
     expect(
       screen
         .getAllByRole('link', { name: ko.usageGuide.goToScreen })

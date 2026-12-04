@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import type { ProjectRole, SystemRole } from '../../types'
+import type { ProjectRole } from '../../types'
 import type { Action } from '../../lib/permissions'
 import { canApproveDirectorRequest, canOpenRoute, isDirectorRole } from '../../lib/roles'
 import {
@@ -7,7 +7,6 @@ import {
   stageActive,
   stageScope,
   type GuideStage,
-  type GuideTool,
   type GuideToolId
 } from '../../lib/usageGuide'
 
@@ -69,14 +68,4 @@ export function sharedNames(t: TFunction) {
 
 export function toolName(t: TFunction, id: GuideToolId): string {
   return id === 'opsBudget' ? t('dashboard.tabs.opsBudget') : t(`usageGuide.tools.${id}.name`)
-}
-
-/**
- * Whether the viewer can follow the tool's link. SettingsPage also requires a
- * system admin account (it redirects everyone else), on top of the project role.
- */
-export function toolLinkAllowed(tool: GuideTool, systemRole: SystemRole | null): boolean {
-  if (!tool.to) return false
-  if (tool.id === 'settings') return systemRole === 'admin' || systemRole === 'super_admin'
-  return true
 }

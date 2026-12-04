@@ -1079,7 +1079,7 @@
       },
       "settings": {
         "name": "대회 설정",
-        "desc": "문서 번호, 예산, 고액 승인 기준 금액, km당 자차 교통비 단가 같은 대회 설정을 바꿉니다. 설정의 시작 가이드에 처음 정해 둘 항목이 정리되어 있습니다. 이 화면은 시스템 관리자 계정만 열 수 있습니다.",
+        "desc": "문서 번호, 예산, 고액 승인 기준 금액, km당 자차 교통비 단가 같은 대회 설정을 바꿉니다. 설정의 시작 가이드에 처음 정해 둘 항목이 정리되어 있습니다.",
         "ask": "대회 설정에서 무엇을 바꿀 수 있나요?"
       },
       "settlementReport": {
@@ -1108,7 +1108,7 @@
       "opsBudgetAccess": "{{opsBudget}} 관리",
       "receiptsAccess": "영수증 관리",
       "projectManageMembers": "멤버 관리",
-      "projectEditSettings": "대회 설정 변경 (시스템 관리자 계정만)",
+      "projectEditSettings": "대회 설정 변경",
       "settlementRead": "정산 보고서 보기"
     }
   }
