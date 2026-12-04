@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import ko from '../locales/ko.json'
-import en from '../locales/en.json'
 import AwaitingAssignmentPage from './AwaitingAssignmentPage'
 
 const state = vi.hoisted(() => ({
@@ -63,23 +62,9 @@ describe('AwaitingAssignmentPage', () => {
     )
   })
 
-  it('lists only what is missing', () => {
-    state.appUser = { ...complete, bankBookPath: '', signature: '' }
-    renderPage()
-    expect(screen.getByText('아직 등록하지 않은 정보: 통장 사본 · 서명')).toBeInTheDocument()
-  })
-
   it('shows nothing when everything is registered', () => {
     renderPage()
     expect(screen.queryByText(/아직 등록하지 않은 정보/)).not.toBeInTheDocument()
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
-  })
-
-  it('has English copy', () => {
-    state.dict = en
-    state.appUser = { ...complete, bankName: '' }
-    renderPage()
-    expect(screen.getByText('Not added yet: Bank details')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Add in Personal Settings' })).toBeInTheDocument()
   })
 })

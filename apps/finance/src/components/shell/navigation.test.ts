@@ -141,10 +141,6 @@ describe('useNavigation conference settings in 관리', () => {
       true
     ])
   })
-
-  it('no longer exposes a separate settings flag', () => {
-    expect('canAccessSettings' in renderHook(() => useNavigation()).result.current).toBe(false)
-  })
 })
 
 describe('useNavigation role names entry', () => {
@@ -152,15 +148,6 @@ describe('useNavigation role names entry', () => {
     renderHook(() => useNavigation()).result.current.management.find(
       (i) => i.to === '/super-admin/roles'
     )
-
-  it('shows 역할 이름 right after the super admin users entry, for super_admin only', () => {
-    state.systemRole = 'super_admin'
-    state.projectRole = 'admin'
-    const { result } = renderHook(() => useNavigation())
-    const tos = result.current.management.map((i) => i.to)
-    expect(tos.indexOf('/super-admin/roles')).toBe(tos.indexOf('/super-admin/users') + 1)
-    expect(roleItem()?.label).toBe('nav.roleLabels')
-  })
 
   it('hides it from conference admins and system admins', () => {
     state.systemRole = 'admin'

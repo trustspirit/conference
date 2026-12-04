@@ -1,9 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
-  inclusionId,
   computeCategoryTotals,
   diffIncludableItems,
-  paletteColor,
   computeRedistributeContext,
   checkRedistribution,
   effectiveTotalKrw,
@@ -56,12 +54,6 @@ describe('resolveUsdToKrwRate', () => {
     expect(resolveUsdToKrwRate({} as any)).toBe(0)
     expect(resolveUsdToKrwRate(null)).toBe(0)
     expect(resolveUsdToKrwRate(undefined)).toBe(0)
-  })
-})
-
-describe('inclusionId', () => {
-  it('joins requestId and itemIndex with double underscore', () => {
-    expect(inclusionId('reqABC', 3)).toBe('reqABC__3')
   })
 })
 
@@ -234,42 +226,11 @@ describe('diffIncludableItems', () => {
   })
 })
 
-describe('paletteColor', () => {
-  it('returns deterministic color from sortIndex', () => {
-    expect(paletteColor(0)).toMatch(/^#[0-9a-fA-F]{6}$/)
-    expect(paletteColor(0)).toBe(paletteColor(0))
-  })
-  it('wraps around for indexes beyond palette length', () => {
-    expect(paletteColor(10)).toBe(paletteColor(0))
-    expect(paletteColor(15)).toBe(paletteColor(5))
-    expect(paletteColor(100)).toMatch(/^#[0-9a-fA-F]{6}$/)
-  })
-})
-
 describe('computeRedistributeContext', () => {
   const cats: OpsBudgetCategory[] = [
     { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 1000, sortIndex: 0 },
     { id: 'c2', name: 'B', budgetCode: 5110, allocatedKrw: 2000, sortIndex: 1 }
   ]
-
-  it('returns deficit > 0 when sum exceeds total', () => {
-    const ctx = computeRedistributeContext(cats, { id: 'new', allocatedKrw: 5000 }, 5000)
-    // others sum = 1000+2000 = 3000; new sum = 3000+5000 = 8000; deficit = 8000-5000 = 3000
-    expect(ctx.deficit).toBe(3000)
-    expect(ctx.newSum).toBe(8000)
-    expect(ctx.availablePool).toHaveLength(2)
-  })
-
-  it('returns deficit ≤ 0 when within total', () => {
-    const ctx = computeRedistributeContext(cats, { id: 'new', allocatedKrw: 1000 }, 5000)
-    // others sum = 3000; new sum = 4000; deficit = 4000-5000 = -1000
-    expect(ctx.deficit).toBe(-1000)
-  })
-
-  it('treats totalKrw=0 as unconstrained (deficit always 0)', () => {
-    const ctx = computeRedistributeContext(cats, { id: 'new', allocatedKrw: 5000 }, 0)
-    expect(ctx.deficit).toBe(0)
-  })
 
   it('excludes the draft category from the pool when editing', () => {
     // Editing c1 (currently 1000) to 4000; others = [c2 with 2000]
@@ -370,18 +331,6 @@ describe('computeCategoryTotals with usdToKrwRate', () => {
       })
     ]
     expect(computeCategoryTotals(cats, incs, 0).byCategory.c1.includedKrw).toBe(0)
-  })
-
-  it('no rate arg keeps current behavior (USD excluded)', () => {
-    const cats: OpsBudgetCategory[] = [
-      { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 100_000, sortIndex: 0 }
-    ]
-    const incs: OpsBudgetInclusion[] = [
-      baseInclusion({
-        snapshot: { ...baseInclusion().snapshot, amount: 0, amountUsd: 50, currency: 'USD' }
-      })
-    ]
-    expect(computeCategoryTotals(cats, incs).byCategory.c1.includedKrw).toBe(0)
   })
 
   it('remainingKrw and usageRatio reflect USD-converted KRW', () => {

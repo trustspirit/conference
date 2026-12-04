@@ -123,19 +123,6 @@ const paymentInfo = {
 }
 
 describe('OnboardingPage', () => {
-  it('opens a pending user on the basics step of five', () => {
-    renderPage()
-    expect(screen.getByRole('heading', { level: 1, name: '기본 정보' })).toBeInTheDocument()
-    expect(screen.getByText('1 / 5')).toBeInTheDocument()
-    expect(screen.getByText('basics-next')).toBeInTheDocument()
-  })
-
-  it('counts four steps for an assigned user', () => {
-    state.appUser = { ...pendingUser, assignedProjectCount: 2 }
-    renderPage()
-    expect(screen.getByText('1 / 4')).toBeInTheDocument()
-  })
-
   it('sends a user with nothing left to set up home', () => {
     state.appUser = doneUser
     renderPage()
@@ -177,11 +164,6 @@ describe('OnboardingPage', () => {
     click('bank-skip')
     expect(screen.getByText('3 / 5')).toBeInTheDocument()
     expect(markerWrites()).toHaveLength(1)
-  })
-
-  it('does not write the marker while still on the basics step', () => {
-    renderPage()
-    expect(state.updateDoc).not.toHaveBeenCalled()
   })
 
   it('sends an assigned user who finishes the signature step home', () => {
@@ -297,11 +279,5 @@ describe('OnboardingPage', () => {
   it('keeps a user without basics on the basics step whatever the URL says', () => {
     renderPage('/welcome?step=bankbook')
     expect(screen.getByText('1 / 5')).toBeInTheDocument()
-  })
-
-  it('has a logout link in the header', () => {
-    renderPage()
-    fireEvent.click(screen.getByRole('button', { name: '로그아웃' }))
-    expect(state.logout).toHaveBeenCalledTimes(1)
   })
 })

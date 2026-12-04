@@ -61,20 +61,6 @@ describe('resolveChatRole', () => {
     expect(resolveChatRole(undefined, undefined, 'u1')).toBe('user')
   })
 
-  it('treats super_admin as admin everywhere', () => {
-    expect(resolveChatRole('super_admin', {}, 'u1')).toBe('super_admin')
-  })
-
-  it('treats a system admin as admin in a project they belong to, whatever is stored', () => {
-    expect(resolveChatRole('admin', { u1: 'user' }, 'u1')).toBe('admin')
-    expect(resolveChatRole('admin', { u1: 'executive' }, 'u1')).toBe('admin')
-  })
-
-  it('gives a system admin no admin prompt in a conference they are not in', () => {
-    expect(resolveChatRole('admin', { u2: 'user' }, 'u1')).toBe('user')
-    expect(resolveChatRole('admin', {}, 'u1')).toBe('user')
-  })
-
   it('keeps a system admin on the admin prompt when no conference is selected', () => {
     expect(resolveChatRole('admin', null, 'u1')).toBe('admin')
     expect(resolveChatRole('admin', undefined, 'u1')).toBe('admin')

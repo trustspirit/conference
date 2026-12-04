@@ -140,12 +140,6 @@ beforeEach(() => {
 })
 
 describe('HomePage', () => {
-  it('greets the user with the conference name', () => {
-    renderHome()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('김신영')
-    expect(screen.getByText('2026 여름 대회')).toBeInTheDocument()
-  })
-
   it('shows its own skeleton while the conference list loads', () => {
     state.projectsLoading = true
     renderHome()

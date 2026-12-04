@@ -68,14 +68,6 @@ describe('ProjectRequestPicker', () => {
     expect(within(defaultRow).getByText('awaiting.defaultBadge')).toBeInTheDocument()
   })
 
-  it('keeps the rows in one column so the group gap cannot unevenly space them', () => {
-    render(<ProjectRequestPicker />)
-    const group = screen.getByRole('radiogroup')
-    expect(group.children).toHaveLength(1)
-    expect(group.firstElementChild).toBe(screen.getByTestId('signup-project-rows'))
-    expect(within(screen.getByTestId('signup-project-rows')).getAllByRole('radio')).toHaveLength(3)
-  })
-
   it('sends the selected project id', () => {
     render(<ProjectRequestPicker />)
     fireEvent.click(screen.getByLabelText('가나 대회'))

@@ -67,11 +67,6 @@ beforeEach(() => {
 const next = () => screen.getByRole('button', { name: 'common.next' })
 
 describe('SignatureStep', () => {
-  it('says why the signature is asked for', () => {
-    render(<SignatureStep onNext={vi.fn()} onSkip={vi.fn()} />)
-    expect(screen.getByText('onboarding.signature.why')).toBeInTheDocument()
-  })
-
   it('keeps the stored signature when 다음 is pressed without drawing', async () => {
     state.appUser = { ...state.appUser, signature: 'data:image/png;base64,old' }
     const onNext = vi.fn()

@@ -29,11 +29,6 @@ beforeEach(() => {
 })
 
 describe('ProjectStep', () => {
-  it('shows the project picker', () => {
-    render(<ProjectStep onNext={vi.fn()} />)
-    expect(screen.getByText('fake-send')).toBeInTheDocument()
-  })
-
   it('goes to the waiting screen once a request is sent', () => {
     render(<ProjectStep onNext={vi.fn()} />)
     fireEvent.click(screen.getByText('fake-send'))

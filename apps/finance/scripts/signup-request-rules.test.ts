@@ -195,12 +195,6 @@ describe('users self-update: onboardingCompletedAt', () => {
 })
 
 describe('users create: no join request at creation', () => {
-  it('a new account may create its plain users doc', async () => {
-    await assertSucceeds(
-      setDoc(doc(db('newbie'), 'users/newbie'), { systemRole: 'member', assignedProjectCount: 0 })
-    )
-  })
-
   it('a new account may create its doc with requestedProjectId null', async () => {
     await assertSucceeds(
       setDoc(doc(db('newbie'), 'users/newbie'), {

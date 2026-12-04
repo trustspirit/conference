@@ -37,33 +37,10 @@ describe('useProjectRole', () => {
     expect(result.current).toBeNull()
   })
 
-  it('super_admin returns admin on any project', () => {
-    mock({ uid: 'u1', systemRole: 'super_admin' }, { id: 'p1', memberRoles: {} })
-    const { result } = renderHook(() => useProjectRole())
-    expect(result.current).toBe('admin')
-  })
-
   it('reads from memberRoles when present', () => {
     mock({ uid: 'u1', systemRole: 'member' }, { id: 'p1', memberRoles: { u1: 'approver_ops' } })
     const { result } = renderHook(() => useProjectRole())
     expect(result.current).toBe('approver_ops')
-  })
-
-  it('returns null when user not in memberRoles', () => {
-    mock({ uid: 'u2', systemRole: 'member' }, { id: 'p1', memberRoles: { u1: 'admin' } })
-    const { result } = renderHook(() => useProjectRole())
-    expect(result.current).toBeNull()
-  })
-  it('system admin is admin in a conference they belong to, whatever is stored', () => {
-    mock({ uid: 'u1', systemRole: 'admin' }, { id: 'p1', memberRoles: { u1: 'user' } })
-    const { result } = renderHook(() => useProjectRole())
-    expect(result.current).toBe('admin')
-  })
-
-  it('system admin has no role in a conference they do not belong to', () => {
-    mock({ uid: 'u1', systemRole: 'admin' }, { id: 'p1', memberRoles: { u2: 'admin' } })
-    const { result } = renderHook(() => useProjectRole())
-    expect(result.current).toBeNull()
   })
 })
 

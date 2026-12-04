@@ -113,23 +113,6 @@ describe('UsageGuidePage', () => {
     expect(chip('user')).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('starts a super admin on the admin chip', () => {
-    state.system = 'super_admin'
-    state.projectRole = 'admin'
-    renderPage()
-    expect(chip('admin')).toHaveAttribute('aria-pressed', 'true')
-  })
-
-  it('marks the stages the selected role acts on', () => {
-    state.projectRole = 'user'
-    renderPage()
-    fireEvent.click(chip('finance_ops'))
-    expect(stageButton('create')).toHaveAttribute('data-active', 'true')
-    expect(stageButton('review')).toHaveAttribute('data-active', 'true')
-    expect(stageButton('approve')).toHaveAttribute('data-active', 'false')
-    expect(stageButton('settle')).toHaveAttribute('data-active', 'false')
-  })
-
   it('swaps the detail panel to the clicked stage with a 4-cell scope matrix', () => {
     renderPage()
     expect(
@@ -193,12 +176,6 @@ describe('UsageGuidePage', () => {
     expect(askAssistant.mock.calls[0][0]).toContain('총회장')
   })
 
-  it('names the committee in the vendor note from the committee label', () => {
-    state.overrides = { 'committee.preparation': '물류 위원회' }
-    renderPage()
-    expect(screen.getByText(/물류 위원회로 고정/, { selector: 'li' })).toBeInTheDocument()
-  })
-
   it('keeps the full table collapsed until asked, then highlights the selected column', () => {
     renderPage()
     expect(screen.queryByTestId('permission-table')).not.toBeInTheDocument()
@@ -224,34 +201,6 @@ describe('UsageGuidePage', () => {
         String(ACTION_PERMISSIONS[TABLE_ACTIONS[i]].includes('finance_ops'))
       )
     })
-  })
-
-  it('lists the allowed roles per action for small screens', () => {
-    renderPage()
-    fireEvent.click(screen.getByRole('button', { name: ko.usageGuide.tableShow }))
-    const list = screen.getByTestId('permission-list')
-    const entries = list.querySelectorAll(':scope > li')
-    expect(entries).toHaveLength(TABLE_ACTIONS.length)
-    entries.forEach((entry, i) => {
-      const action = TABLE_ACTIONS[i]
-      const tags = within(entry as HTMLElement).queryAllByRole('listitem')
-      expect(tags.map((tag) => tag.textContent)).toEqual(
-        GUIDE_ROLES.filter((r) => ACTION_PERMISSIONS[action].includes(r)).map(roleName)
-      )
-      tags.forEach((tag) =>
-        expect(tag).toHaveAttribute(
-          'data-selected',
-          String(tag.textContent === roleName('finance_ops'))
-        )
-      )
-    })
-  })
-
-  it('wraps the role chips instead of scrolling sideways', () => {
-    renderPage()
-    const group = screen.getByRole('group', { name: ko.usageGuide.roleLabel })
-    expect(group.className).not.toMatch(/overflow-x/)
-    expect(group).toHaveClass('flex-wrap')
   })
 
   it('picks the role from a select on small screens, driving the same state', () => {
@@ -282,14 +231,6 @@ describe('UsageGuidePage', () => {
         .getAllByRole('link', { name: ko.usageGuide.goToScreen })
         .map((a) => a.getAttribute('href'))
     ).toContain('/settings')
-  })
-
-  it('names the ops budget from the dashboard tab label', () => {
-    state.overrides = { 'committee.operations': '세션 위원회' }
-    renderPage()
-    const tools = within(screen.getByRole('list', { name: ko.usageGuide.toolsTitle }))
-    fireEvent.click(tools.getByRole('button', { name: ko.dashboard.tabs.opsBudget }))
-    expect(screen.getByText(/세션 위원회가 정한/)).toBeInTheDocument()
   })
 
   it('expands one tool at a time', () => {

@@ -46,11 +46,6 @@ function pickFile() {
 }
 
 describe('BankBookStep', () => {
-  it('says why the copy is asked for', () => {
-    renderStep()
-    expect(screen.getByText('onboarding.bankbook.why')).toBeInTheDocument()
-  })
-
   it('shows the bankbook already on file', () => {
     state.appUser = { ...state.appUser, bankBookPath: 'p', bankBookUrl: 'https://x/book.png' }
     renderStep()

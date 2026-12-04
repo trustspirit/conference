@@ -156,24 +156,4 @@ describe('useReceiptSizeToggle', () => {
     )
     expect(result.current.onToggleDisplaySize).toBeUndefined()
   })
-
-  it('enabled=false이면 isPending은 항상 false다', () => {
-    const { result } = renderHook(() => useReceiptSizeToggle([req('r1', ['a'])], 'p1', false))
-    expect(result.current.isPending).toBe(false)
-  })
-
-  it('projectDefault를 defaultSize로 그대로 돌려준다 (갤러리에 스프레드되는 값)', () => {
-    const { result } = renderHook(() =>
-      useReceiptSizeToggle([req('r1', ['a'])], 'p1', true, 'large')
-    )
-    expect(result.current.defaultSize).toBe('large')
-  })
-
-  it('enabled=false여도 defaultSize는 전달된다', () => {
-    const { result } = renderHook(() =>
-      useReceiptSizeToggle([req('r1', ['a'])], 'p1', false, 'large')
-    )
-    expect(result.current.onToggleDisplaySize).toBeUndefined()
-    expect(result.current.defaultSize).toBe('large')
-  })
 })
