@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import BankBookStep from './BankBookStep'
 
 const state = vi.hoisted(() => ({
   appUser: {} as Record<string, unknown>,
-  updateAppUser: vi.fn()
+  updateAppUser: vi.fn(),
+  upload: vi.fn()
 }))
 
 vi.mock('react-i18next', () => ({
@@ -19,12 +20,13 @@ vi.mock('trust-ui-react', async (importOriginal) => ({
   useToast: () => ({ toast: vi.fn() })
 }))
 vi.mock('../../hooks/queries/useCloudFunctions', () => ({
-  useUploadBankBook: () => ({ mutateAsync: vi.fn() })
+  useUploadBankBook: () => ({ mutateAsync: state.upload })
 }))
 
 beforeEach(() => {
   state.appUser = { uid: 'u1', bankBookPath: '', bankBookUrl: '' }
   state.updateAppUser = vi.fn().mockResolvedValue(undefined)
+  state.upload = vi.fn()
 })
 
 function renderStep(props: Partial<React.ComponentProps<typeof BankBookStep>> = {}) {
@@ -55,14 +57,21 @@ describe('BankBookStep', () => {
     expect(screen.getByText('settings.bankBookUploaded')).toBeInTheDocument()
   })
 
-  it('blocks 다음 while a picked file has not been uploaded', () => {
-    const onNext = vi.fn()
-    renderStep({ onNext })
+  it('uploads as soon as a file is picked and blocks 다음 until it finishes', async () => {
+    let finish!: (v: { storagePath: string; url: string }) => void
+    state.upload = vi.fn(() => new Promise((r) => (finish = r)))
+    renderStep()
     expect(next()).not.toBeDisabled()
     pickFile()
+    await waitFor(() => expect(state.upload).toHaveBeenCalledTimes(1))
     expect(next()).toBeDisabled()
     expect(screen.getByText('onboarding.bankbook.uploadFirst')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }))
+    await act(async () => finish({ storagePath: 'bankbook/u1/x.png', url: 'https://x' }))
+    expect(state.updateAppUser).toHaveBeenCalledWith({
+      bankBookImage: '',
+      bankBookPath: 'bankbook/u1/x.png',
+      bankBookUrl: 'https://x'
+    })
     expect(next()).not.toBeDisabled()
   })
 

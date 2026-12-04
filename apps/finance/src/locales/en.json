@@ -574,8 +574,7 @@
     "displayNameHint": "Must match the name on your bank book. This name will be displayed on requests and in the app.",
     "bankBookUploaded": "Uploaded",
     "bankBookViewDrive": "View original",
-    "bankBookUpload": "Upload",
-    "bankBookUploading": "Uploading...",
+    "bankBookUploading": "Uploading {{name}}…",
     "bankBookReplaceHint": "Upload a new file to replace the existing one.",
     "bankBookRequiredHint": "Please upload a bank book copy to submit requests.",
     "signatureHint": "This signature will be used for approvals.",
@@ -984,7 +983,7 @@
     },
     "bankbook": {
       "why": "The finance team uses it to confirm your account when paying.",
-      "uploadFirst": "Upload or cancel the chosen file to continue."
+      "uploadFirst": "You can continue once the upload finishes."
     },
     "signature": {
       "why": "It appears on your requests and approvals."

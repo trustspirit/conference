@@ -1,7 +1,7 @@
 import { ChangeEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
-import { Badge, Button, useToast } from 'trust-ui-react'
+import { Badge, useToast } from 'trust-ui-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { queryKeys } from '../../hooks/queries/queryKeys'
 import { useUploadBankBook } from '../../hooks/queries/useCloudFunctions'
@@ -25,11 +25,6 @@ export default function BankBookSection({
   const [uploading, setUploading] = useState(false)
   const currentUrl = appUser?.bankBookUrl || appUser?.bankBookDriveUrl
 
-  const selectFile = (next: File | null) => {
-    setFile(next)
-    onPendingChange(!!next)
-  }
-
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const picked = e.target.files?.[0] ?? null
     e.target.value = ''
@@ -43,16 +38,17 @@ export default function BankBookSection({
             })
           : t('validation.invalidFileType', { name: picked.name })
       )
-      selectFile(null)
       return
     }
     setError(null)
-    selectFile(picked)
+    // Upload as soon as a valid file is picked; no separate upload step.
+    void upload(picked)
   }
 
-  const handleUpload = async () => {
-    if (!file) return
+  const upload = async (file: File) => {
+    setFile(file)
     setUploading(true)
+    onPendingChange(true)
     try {
       const data = await fileToBase64(file)
       const { storagePath, url } = await uploadBankBook.mutateAsync({
@@ -60,12 +56,13 @@ export default function BankBookSection({
       })
       await updateAppUser({ bankBookImage: '', bankBookPath: storagePath, bankBookUrl: url })
       queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
-      selectFile(null)
       toast({ variant: 'success', message: t('settings.bankBookUploadSuccess') })
     } catch {
       toast({ variant: 'danger', message: t('settings.bankBookUploadFailed') })
     } finally {
+      setFile(null)
       setUploading(false)
+      onPendingChange(false)
     }
   }
 
@@ -120,30 +117,8 @@ export default function BankBookSection({
           {t('form.chooseFiles')}
         </label>
         <span className="min-w-0 truncate text-sm text-finance-muted">
-          {file ? `${file.name} (${(file.size / 1024).toFixed(0)}KB)` : t('form.noFilesSelected')}
+          {file ? t('settings.bankBookUploading', { name: file.name }) : t('form.noFilesSelected')}
         </span>
-        {file && (
-          <div className="flex items-center gap-1">
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={handleUpload}
-              loading={uploading}
-            >
-              {t('settings.bankBookUpload')}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => selectFile(null)}
-              disabled={uploading}
-            >
-              {t('common.cancel')}
-            </Button>
-          </div>
-        )}
       </div>
       {error && <p className="mt-1 text-xs text-finance-danger">{error}</p>}
       <p className="mt-2 text-xs text-finance-muted">
