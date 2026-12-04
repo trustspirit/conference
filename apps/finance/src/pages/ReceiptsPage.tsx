@@ -25,6 +25,7 @@ import LoadErrorBanner from '../components/LoadErrorBanner'
 import DecisionBar, { DecisionBarSpacer } from '../components/DecisionBar'
 import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
 import FinanceTable from '../components/table/FinanceTable'
+import ReceiptThumb from '../components/ReceiptThumb'
 import JSZip from 'jszip'
 
 interface ReceiptRow {
@@ -33,10 +34,6 @@ interface ReceiptRow {
   payee: string
   committee: Committee
   requestId: string
-}
-
-function isPdf(fileName: string) {
-  return fileName.toLowerCase().endsWith('.pdf')
 }
 
 const fileExtension = (fileName: string) => fileName.split('.').pop() || 'jpg'
@@ -70,55 +67,6 @@ function saveBlob(blob: Blob, fileName: string) {
   link.download = fileName
   link.click()
   URL.revokeObjectURL(link.href)
-}
-
-function ReceiptThumb({ row, size }: { row: ReceiptRow; size: 'sm' | 'md' }) {
-  const imgUrl = row.receipt.url || row.receipt.driveUrl
-  const box = `${size === 'sm' ? 'h-10 w-10' : 'h-12 w-12'} shrink-0 rounded border border-finance-border`
-  if (!imgUrl) return <div className={`${box} bg-finance-surface`} aria-hidden="true" />
-  if (isPdf(row.receipt.fileName)) {
-    return (
-      <object
-        data={imgUrl}
-        type="application/pdf"
-        className={`${box} pointer-events-none bg-white`}
-      >
-        <PdfIcon className={box} />
-      </object>
-    )
-  }
-  return (
-    <img
-      src={imgUrl}
-      alt={row.receipt.fileName}
-      loading="lazy"
-      className={`${box} bg-finance-surface object-cover`}
-    />
-  )
-}
-
-function PdfIcon({ className }: { className?: string }) {
-  return (
-    <div
-      className={`flex flex-col items-center justify-center bg-finance-surface text-finance-placeholder ${className}`}
-    >
-      <svg
-        className="h-5 w-5"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.5}
-          d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"
-        />
-      </svg>
-      <span className="text-[9px] font-medium">PDF</span>
-    </div>
-  )
 }
 
 export default function ReceiptsPage() {
@@ -322,7 +270,10 @@ export default function ReceiptsPage() {
                             rel="noopener noreferrer"
                             className="flex min-w-0 items-center gap-3 text-xs text-finance-primary hover:underline"
                           >
-                            <ReceiptThumb row={row} size="sm" />
+                            <ReceiptThumb
+                              url={row.receipt.url || row.receipt.driveUrl || ''}
+                              fileName={row.receipt.fileName}
+                            />
                             <span className="max-w-[240px] truncate">{row.receipt.fileName}</span>
                           </a>
                         </div>
@@ -369,7 +320,10 @@ export default function ReceiptsPage() {
                     onChange={() => toggleOne(key)}
                     onClick={(e) => e.stopPropagation()}
                   />
-                  <ReceiptThumb row={row} size="md" />
+                  <ReceiptThumb
+                    url={row.receipt.url || row.receipt.driveUrl || ''}
+                    fileName={row.receipt.fileName}
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-finance-text">
                       {row.receipt.fileName}
