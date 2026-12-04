@@ -250,7 +250,7 @@ finance/
 │   │   ├── BudgetWarningBanner # 예산 경고 배너
 │   │   ├── CommitteeSelect    # 위원회 라디오 선택
 │   │   ├── ConfirmModal       # 제출 확인 모달
-│   │   ├── DisplayNameModal   # 초기 가입 정보 입력
+│   │   ├── onboarding/        # 첫 로그인 안내 단계 (기본 정보 등)
 │   │   ├── EmptyState         # 빈 상태 표시
 │   │   ├── ErrorAlert         # 에러 목록 표시
 │   │   ├── FileUpload         # 파일 업로드 + 검증
@@ -313,6 +313,7 @@ finance/
 │   │   └── en.json            # 영어
 │   ├── pages/               # 페이지 컴포넌트 (14개, lazy-loaded)
 │   │   ├── LoginPage          # Google 로그인
+│   │   ├── OnboardingPage     # 첫 로그인 안내 (/welcome)
 │   │   ├── RequestFormPage    # 신청서 작성 (draft 자동저장)
 │   │   ├── MyRequestsPage     # 내 신청 내역
 │   │   ├── RequestDetailPage  # 신청서 상세 (영수증/통장사본 미리보기)

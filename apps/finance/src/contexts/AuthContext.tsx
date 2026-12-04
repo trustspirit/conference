@@ -17,13 +17,9 @@ interface AuthContextType {
   user: User | null
   appUser: AppUser | null
   loading: boolean
-  needsDisplayName: boolean
-  needsConsent: boolean
   signInWithGoogle: () => Promise<void>
   logout: () => Promise<void>
   updateAppUser: (fields: Partial<AppUser>) => Promise<void>
-  setNeedsDisplayName: (v: boolean) => void
-  setNeedsConsent: (v: boolean) => void
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
@@ -53,8 +49,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [appUser, setAppUser] = useState<AppUser | null>(null)
   const [loading, setLoading] = useState(true)
-  const [needsDisplayName, setNeedsDisplayName] = useState(false)
-  const [needsConsent, setNeedsConsent] = useState(false)
 
   useEffect(() => {
     getRedirectResult(auth).catch(() => {
@@ -74,8 +68,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (!snap.exists()) return
           const next = snap.data() as AppUser
           setAppUser(next)
-          setNeedsDisplayName(!next.displayName)
-          setNeedsConsent(!!next.displayName && !next.consentAgreedAt)
         },
         (err) => console.error('User doc subscription error:', err)
       )
@@ -95,8 +87,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (userDoc.exists()) {
             const data = userDoc.data() as AppUser
             setAppUser(data)
-            setNeedsDisplayName(!data.displayName)
-            setNeedsConsent(!!data.displayName && !data.consentAgreedAt)
             subscribeUserDoc(firebaseUser.uid)
           } else {
             const newUser: AppUser = {
@@ -118,21 +108,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             await setDoc(doc(db, 'users', firebaseUser.uid), newUser)
             if (myGeneration !== generation) return
             setAppUser(newUser)
-            setNeedsDisplayName(true)
-            setNeedsConsent(false)
             subscribeUserDoc(firebaseUser.uid)
           }
         } else {
           setAppUser(null)
-          setNeedsDisplayName(false)
-          setNeedsConsent(false)
         }
       } catch (error) {
         if (myGeneration !== generation) return
         console.error('Auth state error:', error)
         setAppUser(null)
-        setNeedsDisplayName(false)
-        setNeedsConsent(false)
       } finally {
         if (myGeneration === generation) setLoading(false)
       }
@@ -206,13 +190,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         appUser,
         loading,
-        needsDisplayName,
-        needsConsent,
         signInWithGoogle,
         logout,
-        updateAppUser,
-        setNeedsDisplayName,
-        setNeedsConsent
+        updateAppUser
       }}
     >
       {children}

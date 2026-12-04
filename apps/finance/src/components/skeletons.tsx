@@ -131,7 +131,7 @@ export function DetailSkeleton() {
   )
 }
 
-const ENTRY_PATHS = ['/login', '/awaiting-assignment', '/no-projects']
+const ENTRY_PATHS = ['/login', '/awaiting-assignment', '/no-projects', '/welcome']
 
 function RouteBodySkeleton({ pathname }: { pathname: string }) {
   if (pathname === '/settings') return <FormSkeleton fields={7} />

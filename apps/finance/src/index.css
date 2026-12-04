@@ -302,10 +302,22 @@ input[type='radio'] {
   text-decoration: underline;
 }
 
+.finance-masthead .finance-text-link {
+  color: rgb(255 255 255 / 0.78);
+}
+
+.finance-masthead .finance-text-link:hover {
+  color: #ffffff;
+}
+
 .finance-text-link:focus-visible {
   outline: 2px solid var(--finance-link);
   outline-offset: 2px;
   border-radius: 2px;
+}
+
+.finance-masthead .finance-text-link:focus-visible {
+  outline-color: #ffffff;
 }
 
 /* trust-ui Badge sized down to a 16px count chip; doubled class beats its unlayered sm size. */

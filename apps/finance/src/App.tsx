@@ -13,8 +13,7 @@ import { ThemeProvider, ToastProvider } from 'trust-ui-react'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { ProjectProvider } from './contexts/ProjectContext'
 import ProtectedRoute from './components/ProtectedRoute'
-import DisplayNameModal from './components/DisplayNameModal'
-import ConsentDialog from './components/ConsentDialog'
+import OnboardingRedirect from './components/OnboardingRedirect'
 import { PageSkeleton } from './components/skeletons'
 import ErrorBoundary from './components/ErrorBoundary'
 import AwaitingAssignmentPage from './pages/AwaitingAssignmentPage'
@@ -40,15 +39,17 @@ const ResubmitPage = lazy(() => import('./pages/ResubmitPage'))
 const ReceiptsPage = lazy(() => import('./pages/ReceiptsPage'))
 const SuperAdminUsersPage = lazy(() => import('./pages/SuperAdminUsersPage'))
 const ArchivedReportsPage = lazy(() => import('./pages/ArchivedReportsPage'))
+const OnboardingPage = lazy(() => import('./pages/OnboardingPage'))
 
 function AssignmentGuard({ children }: { children: React.ReactNode }) {
-  const { appUser, needsDisplayName, needsConsent } = useAuth()
+  const { appUser } = useAuth()
   const location = useLocation()
 
-  const SKIP_PATHS = ['/login', '/awaiting-assignment', '/no-projects', '/profile']
+  const SKIP_PATHS = ['/login', '/awaiting-assignment', '/no-projects', '/profile', '/welcome']
   if (SKIP_PATHS.includes(location.pathname)) return <>{children}</>
 
-  if (!appUser || needsDisplayName || needsConsent) return <>{children}</>
+  // A user who still owes the first-run guide is sent there by OnboardingRedirect.
+  if (!appUser) return <>{children}</>
 
   const sys = effectiveSystemRole(appUser)
   if (sys === 'super_admin') return <>{children}</>
@@ -62,17 +63,16 @@ function AssignmentGuard({ children }: { children: React.ReactNode }) {
 }
 
 function AppLayout() {
-  const { needsDisplayName, needsConsent, user } = useAuth()
   return (
     <ProjectProvider>
       <ChatProvider>
         <ErrorBoundary>
           <Suspense fallback={<PageSkeleton />}>
-            {user && needsDisplayName && <DisplayNameModal />}
-            {user && !needsDisplayName && needsConsent && <ConsentDialog />}
-            <AssignmentGuard>
-              <Outlet />
-            </AssignmentGuard>
+            <OnboardingRedirect>
+              <AssignmentGuard>
+                <Outlet />
+              </AssignmentGuard>
+            </OnboardingRedirect>
           </Suspense>
         </ErrorBoundary>
       </ChatProvider>
@@ -85,6 +85,7 @@ const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { path: '/login', element: <LoginPage /> },
+      { path: '/welcome', element: <OnboardingPage /> },
       { path: '/awaiting-assignment', element: <AwaitingAssignmentPage /> },
       { path: '/no-projects', element: <NoProjectsPage /> },
       {

@@ -6,19 +6,25 @@ export default function BrandShell({
   title,
   description,
   children,
-  footer
+  footer,
+  headerAction
 }: {
   title: string
   description?: string
   children?: ReactNode
   footer?: ReactNode
+  /** Shown opposite the app name, e.g. a sign-out link. */
+  headerAction?: ReactNode
 }) {
   const { t } = useTranslation()
   return (
     <div className="finance-app-bg min-h-dvh">
       <header className="finance-masthead px-4 pb-24 pt-10 sm:pb-28 sm:pt-16">
         <div className="mx-auto w-full max-w-md">
-          <p className="text-sm font-semibold text-white/70">{t('app.title')}</p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-semibold text-white/70">{t('app.title')}</p>
+            {headerAction}
+          </div>
           <h1 className="mt-3 text-[1.75rem] font-bold leading-tight tracking-[-0.02em] text-white sm:text-4xl">
             {title}
           </h1>

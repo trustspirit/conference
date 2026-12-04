@@ -27,12 +27,6 @@
     "loading": "로딩 중...",
     "loginNote": "처음 로그인하면 가입할 프로젝트를 골라 요청하고, 그 프로젝트 관리자가 승인하면 바로 사용할 수 있습니다."
   },
-  "setup": {
-    "title": "초기 정보 설정",
-    "description": "신청서에 사용될 기본 정보를 입력해주세요. 이후 설정에서 변경할 수 있습니다.",
-    "start": "시작하기",
-    "saving": "저장 중..."
-  },
   "common": {
     "loading": "불러오는 중...",
     "save": "저장",
@@ -286,8 +280,7 @@
   "consent": {
     "title": "개인정보 처리 동의",
     "agreement": "본 서비스는 예수 그리스도 후기성도 교회의 공식 웹 서비스가 아닙니다. 입력하신 개인 정보는 Google의 보안 저장소(Firebase)에 안전하게 저장되지만, 데이터의 손실 또는 노출 시 예수 그리스도 후기성도 교회는 이에 대한 책임을 지지 않습니다.",
-    "checkboxLabel": "위 내용을 읽었으며 동의합니다.",
-    "confirm": "동의하고 계속하기"
+    "checkboxLabel": "위 내용을 읽었으며 동의합니다."
   },
   "approval": {
     "signTitle": "승인 서명",
@@ -970,5 +963,19 @@
     "deleteConfirm": "{{name}} ({{email}}) 계정과 통장사본 등 개인 파일이 영구 삭제되며 되돌릴 수 없습니다.",
     "deleted": "{{name}} 계정을 삭제했습니다.",
     "deleteFailed": "계정 삭제에 실패했습니다."
+  },
+  "onboarding": {
+    "progress": "{{current}} / {{total}}",
+    "steps": {
+      "basics": "기본 정보",
+      "bank": "은행 정보",
+      "bankbook": "통장 사본",
+      "signature": "서명",
+      "project": "가입할 프로젝트"
+    },
+    "basics": {
+      "intro": "신청서에 들어갈 정보입니다. 나중에 내 설정에서 바꿀 수 있습니다.",
+      "decline": "동의하지 않음"
+    }
   }
 }
