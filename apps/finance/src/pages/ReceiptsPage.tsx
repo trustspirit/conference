@@ -21,6 +21,8 @@ import {
 } from '../lib/receiptDownload'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
+import LoadErrorBanner from '../components/LoadErrorBanner'
+import DecisionBar, { DecisionBarSpacer } from '../components/DecisionBar'
 import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
 import FinanceTable from '../components/table/FinanceTable'
 import JSZip from 'jszip'
@@ -126,6 +128,9 @@ export default function ReceiptsPage() {
   const {
     data,
     isLoading: loading,
+    error,
+    refetch,
+    isFetching,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage
@@ -244,11 +249,20 @@ export default function ReceiptsPage() {
     <Layout>
       <PageHeader title={t('receipts.title')} />
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <CommitteeFilter value={committeeFilter} onChange={handleFilterChange} />
+      <CommitteeFilter value={committeeFilter} onChange={handleFilterChange} className="mb-4" />
+
+      <DecisionBar
+        leading={
+          someSelected && (
+            <span aria-live="polite" className="tabular-nums">
+              {t('receipts.selectedCount', { count: selected.size })}
+            </span>
+          )
+        }
+      >
         <Button
           variant="primary"
-          size="sm"
+          shape="pill"
           onClick={handleDownload}
           disabled={!someSelected}
           loading={downloading}
@@ -258,7 +272,7 @@ export default function ReceiptsPage() {
             ? t('receipts.downloadZip', { count: selected.size })
             : t('receipts.download')}
         </Button>
-      </div>
+      </DecisionBar>
 
       <p className="mb-4 text-xs text-finance-muted">
         {t('receipts.totalCount', { count: filtered.length })}
@@ -266,6 +280,8 @@ export default function ReceiptsPage() {
 
       {loading ? (
         <TableSkeleton rows={8} columns={5} />
+      ) : error ? (
+        <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
       ) : filtered.length === 0 ? (
         <EmptyState title={t('receipts.noReceipts')} />
       ) : (
@@ -275,7 +291,11 @@ export default function ReceiptsPage() {
               <FinanceTable.Head>
                 <tr>
                   <FinanceTable.Th className="w-10">
-                    <Checkbox checked={allSelected} onChange={toggleAll} />
+                    <Checkbox
+                      checked={allSelected}
+                      onChange={toggleAll}
+                      aria-label={t('receipts.selectAllLoaded', { count: filtered.length })}
+                    />
                   </FinanceTable.Th>
                   <FinanceTable.Th>{t('field.receipts')}</FinanceTable.Th>
                   <FinanceTable.Th>{t('field.payee')}</FinanceTable.Th>
@@ -329,6 +349,10 @@ export default function ReceiptsPage() {
           </div>
 
           <div className="sm:hidden space-y-2">
+            <label className="finance-panel flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-finance-body">
+              <Checkbox checked={allSelected} onChange={toggleAll} />
+              {t('receipts.selectAllLoaded', { count: filtered.length })}
+            </label>
             {filtered.map((row) => {
               const key = getRowKey(row)
               return (
@@ -376,6 +400,7 @@ export default function ReceiptsPage() {
           />
         </>
       )}
+      <DecisionBarSpacer />
     </Layout>
   )
 }

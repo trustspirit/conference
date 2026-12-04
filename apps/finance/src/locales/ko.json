@@ -856,6 +856,8 @@
     "downloadFailed": "다운로드에 실패했습니다.",
     "partialDownload": "{{total}}건 중 {{failed}}건을 다운로드하지 못했습니다.",
     "viewRequest": "신청서 보기",
+    "selectedCount": "{{count}}건 선택",
+    "selectAllLoaded": "불러온 {{count}}건 모두 선택",
     "markLarge": "PDF에서 크게 보기",
     "markNormal": "PDF에서 보통 크기로 보기",
     "sizeLargeBadge": "크게",

@@ -856,6 +856,8 @@
     "downloadFailed": "Download failed.",
     "partialDownload": "Failed to download {{failed}} of {{total}} files.",
     "viewRequest": "View request",
+    "selectedCount": "{{count}} selected",
+    "selectAllLoaded": "Select all {{count}} loaded",
     "markLarge": "Show large in PDF",
     "markNormal": "Show normal size in PDF",
     "sizeLargeBadge": "Large",
