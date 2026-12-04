@@ -59,5 +59,8 @@ export const queryKeys = {
   },
   settings: {
     global: () => ['settings', 'global'] as const
+  },
+  config: {
+    roleLabels: () => ['config', 'roleLabels'] as const
   }
 } as const

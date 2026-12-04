@@ -360,6 +360,29 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow write: if request.auth != null && systemRole() in ['admin', 'super_admin'];
     }
+    // Custom display names for roles. Separate from /settings, whose write rule
+    // admits system admins; only super_admin may rename roles.
+    function validRoleNames(m) {
+      return m is map
+        && m.keys().hasOnly(['user', 'finance_ops', 'finance_prep', 'approver_ops', 'approver_prep', 'session_director', 'logistic_admin', 'executive', 'admin', 'super_admin'])
+        && (!('user' in m) || (m.user is string && m.user.size() <= 20))
+        && (!('finance_ops' in m) || (m.finance_ops is string && m.finance_ops.size() <= 20))
+        && (!('finance_prep' in m) || (m.finance_prep is string && m.finance_prep.size() <= 20))
+        && (!('approver_ops' in m) || (m.approver_ops is string && m.approver_ops.size() <= 20))
+        && (!('approver_prep' in m) || (m.approver_prep is string && m.approver_prep.size() <= 20))
+        && (!('session_director' in m) || (m.session_director is string && m.session_director.size() <= 20))
+        && (!('logistic_admin' in m) || (m.logistic_admin is string && m.logistic_admin.size() <= 20))
+        && (!('executive' in m) || (m.executive is string && m.executive.size() <= 20))
+        && (!('admin' in m) || (m.admin is string && m.admin.size() <= 20))
+        && (!('super_admin' in m) || (m.super_admin is string && m.super_admin.size() <= 20));
+    }
+    match /config/roleLabels {
+      allow read: if request.auth != null;
+      allow create, update: if isSuperAdmin()
+        && request.resource.data.keys().hasOnly(['ko', 'en'])
+        && (!('ko' in request.resource.data) || validRoleNames(request.resource.data.ko))
+        && (!('en' in request.resource.data) || validRoleNames(request.resource.data.en));
+    }
     match /settlements/{docId} {
       allow read: if request.auth != null
         && hasProjectRole(resource.data.projectId, ['admin', 'finance_prep', 'executive', 'session_director', 'logistic_admin', 'approver_ops', 'approver_prep']);
