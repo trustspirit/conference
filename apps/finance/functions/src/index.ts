@@ -1193,7 +1193,7 @@ export const onJoinRequestChanged = onDocumentUpdated(
           subject: `[지불/환불] ${projectName} 가입 요청`,
           html: `
             <div style="font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
-              <h2 style="color: #002c5f; margin-bottom: 16px;">${escapeHtml(projectName)} 대회에 가입을 요청했습니다</h2>
+              <h2 style="color: #002c5f; margin-bottom: 16px;">&lsquo;${escapeHtml(projectName)}&rsquo;에 가입 요청이 왔습니다</h2>
               <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
                 <tr><td style="padding: 8px 0; color: #6b7280;">대회</td><td style="padding: 8px 0;">${escapeHtml(projectName)}</td></tr>
                 <tr><td style="padding: 8px 0; color: #6b7280;">이름</td><td style="padding: 8px 0;">${escapeHtml(name)}</td></tr>

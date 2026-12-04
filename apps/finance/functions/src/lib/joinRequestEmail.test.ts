@@ -9,6 +9,6 @@ describe('joinRequestEmail', () => {
     expect(joinRequestLinkPath(false)).toBe('/admin/users')
   })
   it('names the project in the switch hint', () => {
-    expect(joinRequestSwitchHint('대회A')).toContain('현재 대회를 대회A로 바꾼 뒤')
+    expect(joinRequestSwitchHint('대회A')).toContain('이 대회(대회A)를 고른 뒤')
   })
 })
