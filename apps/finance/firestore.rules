@@ -50,20 +50,18 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/projects/$(projectId)).data;
     }
 
-    // Returns the effective ProjectRole for a uid in a project, or null.
-    // super_admin is always 'admin' regardless of membership.
-    function effectiveProjectRole(projectId, uid) {
+    // The caller's effective ProjectRole in a project, or null when they are not
+    // a member. super_admin is 'admin' everywhere; a system admin is 'admin' in
+    // every project they are a member of, whatever memberRoles stores for them.
+    // Same rule as effectiveProjectRole in src/hooks/useProjectRole.ts and
+    // resolveProjectRole in functions/src/lib/projectRole.ts.
+    function callerProjectRole(projectId) {
+      let roles = projectDoc(projectId).get('memberRoles', {});
       return isSuperAdmin()
         ? 'admin'
-        : (
-            'memberRoles' in projectDoc(projectId)
-              ? projectDoc(projectId).memberRoles[uid]
-              : null
-          );
-    }
-
-    function callerProjectRole(projectId) {
-      return effectiveProjectRole(projectId, request.auth.uid);
+        : !(request.auth.uid in roles) || roles[request.auth.uid] == null
+          ? null
+          : systemRole() == 'admin' ? 'admin' : roles[request.auth.uid];
     }
 
     // A rejection undoes every stage the request had passed, so all review and
@@ -430,7 +428,7 @@ service cloud.firestore {
         && (
           (
             (
-              effectiveProjectRole(projectId, request.auth.uid) == 'admin'
+              callerProjectRole(projectId) == 'admin'
               || isSuperAdmin()
               || (canManageOpsBudget(projectId) && diffOnlyTouches(['opsBudget']))
             )
