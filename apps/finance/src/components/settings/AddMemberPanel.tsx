@@ -5,12 +5,13 @@ import { useAuth } from '../../contexts/AuthContext'
 import { effectiveSystemRole } from '../../hooks/useProjectRole'
 import { useUsers } from '../../hooks/queries/useUsers'
 import { useAddProjectMember } from '../../hooks/queries/useProjects'
-import { useJoinRequests } from '../../hooks/queries/useSignupRequest'
+import { useDeclineJoinRequest, useJoinRequests } from '../../hooks/queries/useSignupRequest'
 import type { AppUser, Project, ProjectRole } from '../../types'
 import { useAssignableRoleOptions } from '../../lib/roleOptions'
 import UserIdentity from './UserIdentity'
 import { isAwaitingAssignment, matchesUserSearch, userDisplayName } from './userHelpers'
 import { roleNameValues } from '../../lib/roleNames'
+import ConfirmActionDialog, { type ConfirmAction } from './ConfirmActionDialog'
 
 /**
  * Adds existing accounts to the current project with a role chosen up front.
@@ -27,6 +28,8 @@ export default function AddMemberPanel({ project }: { project: Project }) {
   const { data: users = [], isLoading } = useUsers()
   const { data: joinRequestUsers = [] } = useJoinRequests(project.id)
   const addMember = useAddProjectMember()
+  const declineRequest = useDeclineJoinRequest()
+  const [confirm, setConfirm] = useState<ConfirmAction | null>(null)
   const roleOptions = useAssignableRoleOptions()
   const [search, setSearch] = useState('')
   const [roles, setRoles] = useState<Record<string, ProjectRole>>({})
@@ -71,6 +74,25 @@ export default function AddMemberPanel({ project }: { project: Project }) {
         onError: () => toast({ variant: 'danger', message: t('members.addFailed') })
       }
     )
+  }
+
+  const askDecline = (u: AppUser) => {
+    const name = userDisplayName(u)
+    setConfirm({
+      title: t('members.joinRequestDeclineTitle'),
+      message: t('members.joinRequestDeclineMessage', { name }),
+      confirmLabel: t('members.joinRequestDecline'),
+      tone: 'danger',
+      run: async () => {
+        try {
+          await declineRequest.mutateAsync({ uid: u.uid, projectId: project.id })
+          toast({ variant: 'success', message: t('members.joinRequestDeclined', { name }) })
+        } catch (err) {
+          toast({ variant: 'danger', message: t('members.joinRequestDeclineFailed') })
+          throw err
+        }
+      }
+    })
   }
 
   const rowProps = (u: AppUser, approving: boolean) => ({
@@ -127,6 +149,8 @@ export default function AddMemberPanel({ project }: { project: Project }) {
                 pending={false}
                 approve
                 actionLabel={t('members.joinRequestApprove')}
+                declineLabel={t('members.joinRequestDecline')}
+                onDecline={() => askDecline(u)}
                 {...rowProps(u, true)}
               />
             ))}
@@ -171,6 +195,7 @@ export default function AddMemberPanel({ project }: { project: Project }) {
           ))}
         </ul>
       )}
+      <ConfirmActionDialog action={confirm} onClose={() => setConfirm(null)} />
     </section>
   )
 }
@@ -187,6 +212,8 @@ function CandidateRow({
   roleLabel,
   onRoleChange,
   onAction,
+  declineLabel,
+  onDecline,
   busy,
   disabled
 }: {
@@ -201,6 +228,8 @@ function CandidateRow({
   roleLabel: string
   onRoleChange: (role: ProjectRole) => void
   onAction: () => void
+  declineLabel?: string
+  onDecline?: () => void
   busy: boolean
   disabled: boolean
 }) {
@@ -224,6 +253,17 @@ function CandidateRow({
             fullWidth
           />
         </div>
+        {onDecline && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="whitespace-nowrap text-finance-danger"
+            onClick={onDecline}
+            disabled={busy || disabled}
+          >
+            {declineLabel}
+          </Button>
+        )}
         <Button
           variant={approve ? 'primary' : 'outline'}
           size="sm"

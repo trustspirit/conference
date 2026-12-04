@@ -110,6 +110,11 @@ export default function ProjectRequestPicker({ onRequested }: Props = {}) {
           {t('awaiting.requestUnavailable')}
         </p>
       )}
+      {!requestedId && appUser.joinRequestDeclined && (
+        <p className="mb-3 text-sm leading-relaxed text-finance-danger">
+          {t('awaiting.requestDeclined')}
+        </p>
+      )}
       <p className="text-sm font-medium text-finance-text" aria-hidden="true">
         {t('awaiting.pickTitle')}
       </p>

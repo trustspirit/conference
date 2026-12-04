@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react'
 import AddMemberPanel from './AddMemberPanel'
 import type { AppUser, Project } from '../../types'
 
@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   joinRequests: [] as Array<Record<string, unknown>>,
   systemRole: 'member' as string,
   mutate: vi.fn(),
+  decline: vi.fn(),
   toast: vi.fn()
 }))
 
@@ -24,7 +25,8 @@ vi.mock('../../hooks/queries/useUsers', () => ({
   useUsers: () => ({ data: state.users, isLoading: false })
 }))
 vi.mock('../../hooks/queries/useSignupRequest', () => ({
-  useJoinRequests: () => ({ data: state.joinRequests, isLoading: false })
+  useJoinRequests: () => ({ data: state.joinRequests, isLoading: false }),
+  useDeclineJoinRequest: () => ({ mutateAsync: state.decline })
 }))
 vi.mock('../../hooks/queries/useProjects', () => ({
   useAddProjectMember: () => ({ mutate: state.mutate, isPending: false, variables: undefined })
@@ -91,6 +93,7 @@ beforeEach(() => {
   state.joinRequests = [asker]
   state.systemRole = 'member'
   state.mutate = vi.fn()
+  state.decline = vi.fn().mockResolvedValue(undefined)
   state.toast = vi.fn()
 })
 
@@ -170,6 +173,20 @@ describe('AddMemberPanel', () => {
       expect.anything()
     )
   })
+  it('declines a request only after confirming', async () => {
+    render(<AddMemberPanel project={project} />)
+    fireEvent.click(
+      within(requestList()).getByRole('button', { name: 'members.joinRequestDecline' })
+    )
+    expect(state.decline).not.toHaveBeenCalled()
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'members.joinRequestDecline' })
+    )
+    await waitFor(() =>
+      expect(state.decline).toHaveBeenCalledWith({ uid: 'asker', projectId: 'p1' })
+    )
+  })
+
   it('locks a system admin to the admin role with a hint, and stores a plain membership', () => {
     state.users = [
       { ...active('sys', 'sys@x.com'), systemRole: 'admin' },

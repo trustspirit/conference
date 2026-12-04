@@ -287,6 +287,65 @@ describe('projects read: visibility', () => {
   })
 })
 
+describe('users update: declining a join request', () => {
+  const decline = (uid: string) =>
+    updateDoc(doc(db(uid), 'users/pending'), {
+      requestedProjectId: null,
+      requestedAt: deleteField(),
+      joinRequestDeclined: true
+    })
+
+  beforeEach(async () => {
+    await seed(env, async (d) => {
+      await updateDoc(doc(d, 'users/pending'), {
+        requestedProjectId: 'pub',
+        requestedAt: new Date()
+      })
+      await setDoc(doc(d, 'projects/closedPub'), {
+        name: 'Closed public',
+        isActive: true,
+        visibility: 'public',
+        closedAt: new Date(),
+        memberRoles: { projAdmin: 'admin' }
+      })
+    })
+  })
+
+  it('is allowed for exactly those who could approve it', async () => {
+    await assertSucceeds(decline('projAdmin'))
+    await seed(env, async (d) => {
+      await updateDoc(doc(d, 'users/pending'), { requestedProjectId: 'pub' })
+    })
+    await assertSucceeds(decline('superAdmin'))
+    await seed(env, async (d) => {
+      await updateDoc(doc(d, 'users/pending'), { requestedProjectId: 'pub' })
+    })
+    await assertFails(decline('plainUser'))
+    await assertFails(decline('sysAdmin'))
+    await seed(env, async (d) => {
+      await updateDoc(doc(d, 'users/pending'), { requestedProjectId: 'hidden' })
+    })
+    await assertFails(decline('projAdmin'))
+    await seed(env, async (d) => {
+      await updateDoc(doc(d, 'users/pending'), { requestedProjectId: 'closedPub' })
+    })
+    await assertFails(decline('projAdmin'))
+  })
+
+  it('may only clear the request', async () => {
+    await assertFails(
+      updateDoc(doc(db('projAdmin'), 'users/pending'), {
+        requestedProjectId: null,
+        joinRequestDeclined: true,
+        displayName: 'x'
+      })
+    )
+    await assertFails(
+      updateDoc(doc(db('projAdmin'), 'users/pending'), { requestedProjectId: 'pub2' })
+    )
+  })
+})
+
 describe('projects update: adding members', () => {
   it('project admin may add a pending user who requested this project', async () => {
     await seed(env, async (d) => {

@@ -6,6 +6,7 @@ import {
   updateDoc,
   query,
   where,
+  deleteField,
   serverTimestamp
 } from 'firebase/firestore'
 import { db } from '@conference/firebase'
@@ -31,7 +32,25 @@ export function useRequestProject() {
     mutationFn: async (p: { uid: string; projectId: string }) => {
       await updateDoc(doc(db, 'users', p.uid), {
         requestedProjectId: p.projectId,
-        requestedAt: serverTimestamp()
+        requestedAt: serverTimestamp(),
+        joinRequestDeclined: deleteField()
+      })
+    },
+    onSuccess: (_d, p) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.projects.joinRequests(p.projectId) })
+    }
+  })
+}
+
+export function useDeclineJoinRequest() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (p: { uid: string; projectId: string }) => {
+      await updateDoc(doc(db, 'users', p.uid), {
+        requestedProjectId: null,
+        requestedAt: deleteField(),
+        joinRequestDeclined: true
       })
     },
     onSuccess: (_d, p) => {

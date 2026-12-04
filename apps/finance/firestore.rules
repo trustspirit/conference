@@ -169,6 +169,20 @@ service cloud.firestore {
         == resource.data.get('opsBudget', {}).get('usdToKrwRate', null);
     }
 
+    // Whoever could approve a join request (the requested project's admins while it
+    // is open) may instead decline it: clear the request and flag the decline.
+    function declinesJoinRequest() {
+      let target = resource.data.get('requestedProjectId', null);
+      return request.auth != null
+        && target is string
+        && callerProjectRole(target) == 'admin'
+        && projectOpen(target)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['requestedProjectId', 'requestedAt', 'joinRequestDeclined'])
+        && request.resource.data.requestedProjectId == null
+        && request.resource.data.get('joinRequestDeclined', false) == true;
+    }
+
     match /users/{userId} {
       // Read: own doc, or any active caller (member directory access).
       allow read: if request.auth != null
@@ -192,7 +206,7 @@ service cloud.firestore {
             || request.resource.data.requestedProjectId == null
             || requestableProject(request.resource.data.requestedProjectId)
           )
-        ) || isSuperAdmin();
+        ) || isSuperAdmin() || declinesJoinRequest();
       allow delete: if isSuperAdmin();
     }
     match /requests/{requestId} {

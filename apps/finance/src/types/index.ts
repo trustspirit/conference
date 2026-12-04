@@ -129,6 +129,8 @@ export interface AppUser {
   /** Project a pending account asked to join. Cleared server-side on assignment. */
   requestedProjectId?: string | null
   requestedAt?: Date | null
+  /** Set when a conference admin declined the last join request; cleared on the next one. */
+  joinRequestDeclined?: boolean
 }
 
 export type Committee = 'operations' | 'preparation'
