@@ -20,7 +20,11 @@ import {
   weeklyDigestRecipients,
   weeklyDigestSections
 } from './lib/notificationRecipients'
-import { joinRequestLinkPath, joinRequestSwitchHint } from './lib/joinRequestEmail'
+import {
+  joinRequestApproveHint,
+  joinRequestLinkPath,
+  joinRequestSwitchHint
+} from './lib/joinRequestEmail'
 import { newJoinRequest } from './lib/joinRequest'
 import { computeProjectStats, archiveProjectSummary } from './lib/projectSummary'
 import { isOwnBankBookPath, routeMapPathsOf, purgeablePathsOf } from './lib/storagePaths'
@@ -1186,11 +1190,11 @@ export const onJoinRequestChanged = onDocumentUpdated(
     const email = (after.email as string) || '-'
 
     const recipientDocs = await Promise.all(targets.map((uid) => db.doc(`users/${uid}`).get()))
-    // super_admin 은 버튼 링크가 달라 그룹을 나눠 보낸다.
+    // super_admin 은 승인 화면이 달라 링크와 안내 문구가 다르다.
     for (const userDoc of recipientDocs) {
       const to = userDoc.data()?.email as string | undefined
       if (!to) continue
-      const linkPath = joinRequestLinkPath(superAdminUids.has(userDoc.id))
+      const isSuperAdmin = superAdminUids.has(userDoc.id)
 
       try {
         await transporter.sendMail({
@@ -1205,9 +1209,9 @@ export const onJoinRequestChanged = onDocumentUpdated(
                 <tr><td style="padding: 8px 0; color: #6b7280;">이름</td><td style="padding: 8px 0;">${escapeHtml(name)}</td></tr>
                 <tr><td style="padding: 8px 0; color: #6b7280;">이메일</td><td style="padding: 8px 0;">${escapeHtml(email)}</td></tr>
               </table>
-              <p style="color: #6b7280; font-size: 13px;">사용자 관리 화면에서 이 요청을 승인하면 대회 멤버로 추가됩니다.</p>
+              <p style="color: #6b7280; font-size: 13px;">${joinRequestApproveHint(isSuperAdmin)}</p>
               <p style="color: #6b7280; font-size: 13px;">${joinRequestSwitchHint(escapeHtml(projectName))}</p>
-              <p style="margin-top: 20px;"><a href="${APP_URL}${linkPath}" style="display: inline-block; padding: 10px 20px; background-color: #002c5f; color: white; text-decoration: none; border-radius: 6px; font-size: 14px;">가입 요청 확인</a></p>
+              <p style="margin-top: 20px;"><a href="${APP_URL}${joinRequestLinkPath(isSuperAdmin)}" style="display: inline-block; padding: 10px 20px; background-color: #002c5f; color: white; text-decoration: none; border-radius: 6px; font-size: 14px;">가입 요청 확인</a></p>
             </div>
           `
         })
