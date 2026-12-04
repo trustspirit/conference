@@ -5,10 +5,11 @@ import AdminRequestsPage from './AdminRequestsPage'
 
 // Capture the `sort` argument passed to useInfiniteRequests on every render so we
 // can assert what the page actually asks Firestore to order by.
-const { sortCalls, argCalls, mockItems } = vi.hoisted(() => ({
+const { sortCalls, argCalls, mockItems, mockError } = vi.hoisted(() => ({
   sortCalls: [] as Array<{ field: string; dir: string } | undefined>,
   argCalls: [] as Array<{ committee?: string; corporateCardOnly?: boolean }>,
-  mockItems: { current: [] as Array<Record<string, unknown>> }
+  mockItems: { current: [] as Array<Record<string, unknown>> },
+  mockError: { current: null as Error | null }
 }))
 
 vi.mock('../hooks/queries/useRequests', () => ({
@@ -23,6 +24,8 @@ vi.mock('../hooks/queries/useRequests', () => ({
     argCalls.push({ committee, corporateCardOnly })
     return {
       data: { pages: [{ items: mockItems.current }] },
+      error: mockError.current,
+      refetch: vi.fn(),
       isLoading: false,
       isFetching: false,
       hasNextPage: false,
@@ -105,6 +108,7 @@ describe('AdminRequestsPage sorting', () => {
     sortCalls.length = 0
     argCalls.length = 0
     mockItems.current = []
+    mockError.current = null
   })
 
   it('switching to a different sort column updates the sort field, not just the direction', () => {
@@ -242,5 +246,21 @@ describe('AdminRequestsPage corporate card filter', () => {
 
     // 정렬이 잠겨 있으므로 URL 이 바뀌지 않고 새 쿼리 인자도 생기지 않는다.
     expect(sortCalls).toHaveLength(0)
+  })
+})
+
+describe('AdminRequestsPage load error', () => {
+  it('shows the error banner with a retry instead of the empty state', () => {
+    mockItems.current = []
+    mockError.current = new Error('permission-denied')
+    render(
+      <MemoryRouter initialEntries={['/admin/requests']}>
+        <AdminRequestsPage />
+      </MemoryRouter>
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('common.loadError')
+    expect(screen.getByRole('button', { name: 'common.retry' })).toBeInTheDocument()
+    expect(screen.queryByText('common.noData')).not.toBeInTheDocument()
+    mockError.current = null
   })
 })

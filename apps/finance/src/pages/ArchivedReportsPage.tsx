@@ -8,6 +8,7 @@ import Layout from '../components/Layout'
 import PageHeader from '../components/PageHeader'
 import StatCard from '../components/StatCard'
 import EmptyState from '../components/EmptyState'
+import LoadErrorBanner from '../components/LoadErrorBanner'
 import { StatGridSkeleton, TableSkeleton } from '../components/skeletons'
 import FilterChips from '../components/dashboard/FilterChips'
 import BudgetGauge from '../components/dashboard/BudgetGauge'
@@ -85,7 +86,13 @@ export default function ArchivedReportsPage() {
   const { appUser } = useAuth()
   const sys = effectiveSystemRole(appUser)
   const isAdmin = sys === 'admin' || sys === 'super_admin'
-  const { data: summaries = [], isLoading } = useProjectSummaries(appUser, { enabled: isAdmin })
+  const {
+    data: summaries = [],
+    isLoading,
+    error,
+    refetch,
+    isFetching
+  } = useProjectSummaries(appUser, { enabled: isAdmin })
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   if (appUser && !isAdmin) return <Navigate to="/" replace />
@@ -104,6 +111,8 @@ export default function ArchivedReportsPage() {
           <StatGridSkeleton />
           <TableSkeleton rows={5} columns={7} />
         </div>
+      ) : error ? (
+        <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
       ) : sorted.length === 0 || !selected ? (
         <EmptyState title={t('archive.empty')} />
       ) : (

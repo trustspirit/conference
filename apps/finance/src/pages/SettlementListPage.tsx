@@ -21,6 +21,7 @@ import type { Settlement } from '../types'
 import { canAccessSettlement } from '../lib/roles'
 import Layout from '../components/Layout'
 import EmptyState from '../components/EmptyState'
+import LoadErrorBanner from '../components/LoadErrorBanner'
 import PageHeader from '../components/PageHeader'
 import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
 import FinanceTable from '../components/table/FinanceTable'
@@ -61,6 +62,9 @@ export default function SettlementListPage() {
   const {
     data,
     isLoading: loading,
+    error,
+    refetch,
+    isFetching,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage
@@ -165,6 +169,8 @@ export default function SettlementListPage() {
 
       {loading ? (
         <TableSkeleton rows={6} columns={6} />
+      ) : error ? (
+        <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
       ) : batches.length === 0 ? (
         <EmptyState
           title={t('settlement.noSettlements')}

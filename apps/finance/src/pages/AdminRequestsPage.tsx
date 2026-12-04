@@ -31,6 +31,7 @@ import {
 import CsvExportDialog from '../components/CsvExportDialog'
 import { formatTotals } from '../lib/currency'
 import EmptyState from '../components/EmptyState'
+import LoadErrorBanner from '../components/LoadErrorBanner'
 import { TableSkeleton } from '../components/skeletons'
 import StatusFilter from '../components/requestDetail/StatusFilter'
 import StageDoneNotice from '../components/requestDetail/StageDoneNotice'
@@ -116,7 +117,7 @@ export default function AdminRequestsPage() {
 
   const firestoreCommittee = committeeFilter === 'all' ? undefined : committeeFilter
 
-  const { data, isLoading, isFetching, hasNextPage, isFetchingNextPage, fetchNextPage } =
+  const { data, error, refetch, isLoading, isFetching, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useInfiniteRequests(
       currentProject?.id,
       firestoreStatus,
@@ -449,6 +450,8 @@ export default function AdminRequestsPage() {
 
       {isLoading ? (
         <TableSkeleton rows={8} columns={7} />
+      ) : error ? (
+        <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
       ) : accessible.length === 0 && !hasNextPage ? (
         <EmptyState title={t('common.noData')} />
       ) : (

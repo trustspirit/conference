@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Button, Checkbox } from 'trust-ui-react'
 import { useTranslation } from 'react-i18next'
 import { PaymentRequest } from '../../types'
@@ -15,6 +16,7 @@ interface Props {
   requests: PaymentRequest[]
   selected: Set<string>
   loading: boolean
+  loadError: ReactNode
   budgetUsage: BudgetUsage | null
   selectedSummary: { count: number; payeeCount: number; amount: string } | null
   onRowClick: (id: string, index: number, e: { shiftKey: boolean }) => void
@@ -26,6 +28,7 @@ export default function SettlementSelectTable({
   requests,
   selected,
   loading,
+  loadError,
   budgetUsage,
   selectedSummary,
   onRowClick,
@@ -76,6 +79,8 @@ export default function SettlementSelectTable({
 
       {loading ? (
         <TableSkeleton rows={6} columns={6} />
+      ) : loadError ? (
+        loadError
       ) : requests.length === 0 ? (
         <EmptyState title={t('settlement.noApproved')} />
       ) : (

@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next'
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Banner, Button, Skeleton } from 'trust-ui-react'
+import { Skeleton } from 'trust-ui-react'
 import { useProject } from '../contexts/ProjectContext'
 import { useProjectRole } from '../hooks/useProjectRole'
 import Layout from '../components/Layout'
 import PageHeader from '../components/PageHeader'
 import StatCard from '../components/StatCard'
 import EmptyState from '../components/EmptyState'
+import LoadErrorBanner from '../components/LoadErrorBanner'
 import { StatGridSkeleton, TableSkeleton } from '../components/skeletons'
 import BudgetWarningBanner from '../components/BudgetWarningBanner'
 import Tabs, { type TabDef } from '../components/Tabs'
@@ -72,19 +73,7 @@ function OverviewTab() {
   )
 
   if (isLoading) return <OverviewSkeleton />
-  if (error)
-    return (
-      <Banner
-        status="danger"
-        role="alert"
-        title={t('common.loadError')}
-        actions={
-          <Button variant="outline" size="sm" onClick={() => refetch()} loading={isFetching}>
-            {t('common.retry')}
-          </Button>
-        }
-      />
-    )
+  if (error) return <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
   if (!stats) return <EmptyState title={t('common.noData')} />
 
   return (

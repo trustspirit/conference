@@ -17,6 +17,7 @@ import { Dialog, Button, useToast } from 'trust-ui-react'
 import Layout from '../components/Layout'
 import { isProjectClosed } from '../lib/projectClosed'
 import SettlementSelectTable from '../components/settlement/SettlementSelectTable'
+import LoadErrorBanner from '../components/LoadErrorBanner'
 import SettlementReviewStep from '../components/settlement/SettlementReviewStep'
 import SettlementSummary from '../components/settlement/SettlementSummary'
 import { formatTotals } from '../lib/currency'
@@ -59,7 +60,13 @@ export default function SettlementPage() {
   const [rejectedIds, setRejectedIds] = useState<Set<string>>(new Set())
   const [rejectingRequestId, setRejectingRequestId] = useState<string | null>(null)
 
-  const { data: allRequests = [], isLoading: loading } = useApprovedRequests(currentProject?.id)
+  const {
+    data: allRequests = [],
+    isLoading: loading,
+    error: loadError,
+    refetch,
+    isFetching
+  } = useApprovedRequests(currentProject?.id)
   const createSettlementMutation = useCreateSettlement()
   const forceRejectMutation = useForceRejectRequest()
   const budgetUsage = useBudgetUsage()
@@ -399,6 +406,9 @@ export default function SettlementPage() {
         requests={requests}
         selected={selected}
         loading={loading}
+        loadError={
+          loadError && <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
+        }
         budgetUsage={budgetUsage}
         selectedSummary={selectedSummary}
         onRowClick={handleRowClick}

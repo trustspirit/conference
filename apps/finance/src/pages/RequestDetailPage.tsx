@@ -22,6 +22,7 @@ import {
 import { formatAmount, formatTotals } from '../lib/currency'
 import { REVIEW_CHECKLIST, APPROVAL_CHECKLIST } from '../constants/reviewChecklist'
 import Layout from '../components/Layout'
+import LoadErrorBanner from '../components/LoadErrorBanner'
 import StatusBadge from '../components/StatusBadge'
 import InfoGrid from '../components/InfoGrid'
 import ItemsTable from '../components/ItemsTable'
@@ -69,7 +70,13 @@ export default function RequestDetailPage() {
   const usdRate = approvalUsdRate(currentProject)
   const budgetUsage = useBudgetUsage()
 
-  const { data: request, isLoading: requestLoading } = useRequest(id)
+  const {
+    data: request,
+    isLoading: requestLoading,
+    error: requestError,
+    refetch: refetchRequest,
+    isFetching: requestFetching
+  } = useRequest(id)
   const { data: requester, isLoading: requesterLoading } = useUser(request?.requestedBy.uid)
   const loading = requestLoading || requesterLoading
 
@@ -115,6 +122,12 @@ export default function RequestDetailPage() {
         <div className="mx-auto max-w-4xl">
           <DetailSkeleton />
         </div>
+      </Layout>
+    )
+  if (requestError)
+    return (
+      <Layout>
+        <LoadErrorBanner onRetry={() => refetchRequest()} retrying={requestFetching} />
       </Layout>
     )
   // Requests of another project are not opened: the approval threshold, the

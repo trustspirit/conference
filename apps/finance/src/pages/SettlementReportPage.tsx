@@ -22,6 +22,7 @@ import { SettlementRevertBlockedError } from '../lib/settlementRevert'
 import type { PaymentRequest } from '../types'
 import { useReceiptSizeToggle } from '../hooks/useReceiptSizeToggle'
 import Layout from '../components/Layout'
+import LoadErrorBanner from '../components/LoadErrorBanner'
 import EmptyState from '../components/EmptyState'
 import InfoGrid from '../components/InfoGrid'
 import ReceiptGallery from '../components/ReceiptGallery'
@@ -49,11 +50,10 @@ export default function SettlementReportPage() {
   const [exporting, setExporting] = useState(false)
   const [includeBankBooks, setIncludeBankBooks] = useState(true)
 
-  const { data: settlement, isLoading } = useSettlement(id)
-  const { data: batchSettlements, isLoading: batchLoading } = useSettlementBatch(
-    settlement?.batchId,
-    settlement?.projectId
-  )
+  const settlementQuery = useSettlement(id)
+  const { data: settlement, isLoading } = settlementQuery
+  const batchQuery = useSettlementBatch(settlement?.batchId, settlement?.projectId)
+  const { data: batchSettlements, isLoading: batchLoading } = batchQuery
   const settlements =
     batchSettlements && batchSettlements.length > 0
       ? batchSettlements
@@ -63,7 +63,8 @@ export default function SettlementReportPage() {
 
   // A legacy mixed-currency request appears in both the KRW and USD docs.
   const allRequestIds = [...new Set(settlements.flatMap((s) => s.requestIds))]
-  const { data: loadedRequests, isLoading: requestsLoading } = useRequestsByIds(allRequestIds)
+  const requestsQuery = useRequestsByIds(allRequestIds)
+  const { data: loadedRequests, isLoading: requestsLoading } = requestsQuery
   const originalRequests = loadedRequests ?? NO_REQUESTS
 
   // Sizes are stored on the request docs that the PDF export reads too, so a
@@ -158,6 +159,17 @@ export default function SettlementReportPage() {
         <div className="mx-auto max-w-4xl">
           <DetailSkeleton />
         </div>
+      </Layout>
+    )
+  }
+  const failedQueries = [settlementQuery, batchQuery, requestsQuery].filter((q) => q.error)
+  if (failedQueries.length > 0) {
+    return (
+      <Layout>
+        <LoadErrorBanner
+          onRetry={() => failedQueries.forEach((q) => q.refetch())}
+          retrying={failedQueries.some((q) => q.isFetching)}
+        />
       </Layout>
     )
   }
