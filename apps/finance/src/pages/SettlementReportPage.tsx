@@ -194,7 +194,7 @@ export default function SettlementReportPage() {
       : [...new Set(settlements.map((s) => s.approvedBy?.uid).filter(Boolean))]
   const needsIndividualForms = uniquePayees.length > 1 || uniqueApprovers.length > 1
   const payeeDisplay = needsIndividualForms
-    ? `Multi (${t('settlement.payeeCount', { count: uniquePayees.length })})`
+    ? `${t('settlement.multiPayee')} (${t('settlement.payeeCount', { count: uniquePayees.length })})`
     : uniquePayees[0]
   const bankDisplay = needsIndividualForms
     ? t('settlement.seeBelow')

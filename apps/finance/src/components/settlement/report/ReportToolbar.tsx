@@ -33,7 +33,7 @@ export default function ReportToolbar({
   }
 
   return (
-    <div className="mb-4 flex flex-col gap-3 print:hidden sm:flex-row sm:items-center sm:justify-between">
+    <div className="mb-4 flex flex-col gap-3 print:hidden sm:sticky sm:top-14 sm:z-20 sm:flex-row sm:items-center sm:justify-between sm:bg-[var(--finance-bg)] sm:py-3">
       <TextLink to="/admin/settlements" back>
         {t('settlement.backToList')}
       </TextLink>
