@@ -86,7 +86,14 @@ const router = createBrowserRouter([
     children: [
       { path: '/login', element: <LoginPage /> },
       { path: '/welcome', element: <OnboardingPage /> },
-      { path: '/awaiting-assignment', element: <AwaitingAssignmentPage /> },
+      {
+        path: '/awaiting-assignment',
+        element: (
+          <ProtectedRoute>
+            <AwaitingAssignmentPage />
+          </ProtectedRoute>
+        )
+      },
       { path: '/no-projects', element: <NoProjectsPage /> },
       {
         path: '/request/new',
