@@ -43,6 +43,10 @@ function ProjectManagement({ project }: { project: Project }) {
   const reopenProject = useReopenProject()
   const setVisibility = useSetProjectVisibility()
   const [pendingAction, setPendingAction] = useState<ConfirmAction | null>(null)
+  // The default project lives in /settings and deleting a whole conference stays
+  // a system-admin action (firestore.rules), so conference admins don't see them.
+  const sys = effectiveSystemRole(appUser)
+  const isSystemAdmin = sys === 'admin' || sys === 'super_admin'
 
   const projectId = project.id
   const isDefault = projectId === (globalSettings?.defaultProjectId || '')
@@ -147,8 +151,10 @@ function ProjectManagement({ project }: { project: Project }) {
               </Badge>
             )}
           </div>
-          {settingsLoading && <Skeleton width={120} height="var(--tui-control-sm)" shape="rect" />}
-          {!settingsLoading && !isDefault && (
+          {isSystemAdmin && settingsLoading && (
+            <Skeleton width={120} height="var(--tui-control-sm)" shape="rect" />
+          )}
+          {isSystemAdmin && !settingsLoading && !isDefault && (
             <Button
               variant="outline"
               size="sm"
@@ -199,12 +205,16 @@ function ProjectManagement({ project }: { project: Project }) {
               {closed ? t('project.reopenProject') : t('project.closeProject')}
             </Button>
           </SettingsRow>
-          <div className="border-t border-finance-border-soft" />
-          <SettingsRow hint={t('project.deleteHint')}>
-            <Button variant="danger" size="sm" onClick={handleDelete}>
-              {t('project.deleteProject')}
-            </Button>
-          </SettingsRow>
+          {isSystemAdmin && (
+            <>
+              <div className="border-t border-finance-border-soft" />
+              <SettingsRow hint={t('project.deleteHint')}>
+                <Button variant="danger" size="sm" onClick={handleDelete}>
+                  {t('project.deleteProject')}
+                </Button>
+              </SettingsRow>
+            </>
+          )}
         </div>
       </section>
 
@@ -215,15 +225,11 @@ function ProjectManagement({ project }: { project: Project }) {
 
 export default function SettingsPage() {
   const { t } = useTranslation()
-  const { appUser } = useAuth()
   const { currentProject, loading: projectsLoading } = useProject()
-  const sys = effectiveSystemRole(appUser)
   const projectRole = useProjectRole()
 
-  if (sys !== 'admin' && sys !== 'super_admin') {
-    return <Navigate to="/" replace />
-  }
-
+  // Conference settings belong to the conference's admin (super_admin resolves to
+  // 'admin' on every project). Everyone else is sent home once the role is known.
   // On a hard refresh the role is unknown until the project list arrives;
   // judging it earlier bounced admins off this page.
   if (projectsLoading) {

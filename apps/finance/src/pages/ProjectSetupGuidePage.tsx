@@ -1,27 +1,20 @@
 import { Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Button } from 'trust-ui-react'
-import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
 import { useChatContext } from '../contexts/ChatContext'
 import Layout from '../components/Layout'
 import PageHeader from '../components/PageHeader'
 import TextLink from '../components/TextLink'
 import { FormSkeleton } from '../components/skeletons'
-import { effectiveSystemRole, useProjectRole } from '../hooks/useProjectRole'
+import { useProjectRole } from '../hooks/useProjectRole'
 import { SETUP_GUIDE_ITEMS, guideKey } from '../lib/projectSetupGuide'
 
 export default function ProjectSetupGuidePage() {
   const { t } = useTranslation()
-  const { appUser } = useAuth()
   const { currentProject, loading: projectsLoading } = useProject()
   const { askAssistant } = useChatContext()
-  const sys = effectiveSystemRole(appUser)
   const projectRole = useProjectRole()
-
-  if (sys !== 'admin' && sys !== 'super_admin') {
-    return <Navigate to="/" replace />
-  }
 
   const header = (
     <PageHeader

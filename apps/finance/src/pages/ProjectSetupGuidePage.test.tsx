@@ -95,10 +95,11 @@ describe('ProjectSetupGuidePage', () => {
     expect(screen.queryByText(ko.setupGuide.title)).not.toBeInTheDocument()
   })
 
-  it('redirects a non-admin system role home', () => {
+  it('lets a conference admin on a member account in', () => {
     roles.system = 'member'
     renderPage()
-    expect(screen.getByText('home')).toBeInTheDocument()
+    expect(screen.queryByText('home')).not.toBeInTheDocument()
+    expect(screen.getByRole('list', { name: ko.setupGuide.title })).toBeInTheDocument()
   })
 
   it('waits for projects before judging the project role', () => {

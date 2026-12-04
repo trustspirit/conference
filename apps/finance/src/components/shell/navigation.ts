@@ -104,7 +104,8 @@ export function useNavigation(): Navigation {
     requests: section('requests'),
     admin: section('admin'),
     management: section('management'),
-    canAccessSettings: sys === 'admin' || sys === 'super_admin',
+    // System admins, and the current conference's admin (SettingsPage lets the latter in).
+    canAccessSettings: sys === 'admin' || sys === 'super_admin' || projectRole === 'admin',
     userName: appUser?.displayName || appUser?.name || appUser?.email,
     displayRole: sys === 'super_admin' ? 'super_admin' : (projectRole ?? 'user'),
     isActive: (path: string) => pathname === path

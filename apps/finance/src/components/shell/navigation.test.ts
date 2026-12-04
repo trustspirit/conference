@@ -90,3 +90,27 @@ describe('useNavigation signup badge', () => {
     expect(state.joinRequestsProjectId).toBeUndefined()
   })
 })
+
+describe('useNavigation settings access', () => {
+  const canAccess = () => renderHook(() => useNavigation()).result.current.canAccessSettings
+
+  it('opens settings to the current conference admin on a member account', () => {
+    state.systemRole = 'member'
+    state.projectRole = 'admin'
+    expect(canAccess()).toBe(true)
+  })
+
+  it('keeps settings closed to other members', () => {
+    state.systemRole = 'member'
+    state.projectRole = 'finance_prep'
+    expect(canAccess()).toBe(false)
+  })
+
+  it('opens settings to system admins', () => {
+    state.projectRole = null
+    state.systemRole = 'admin'
+    expect(canAccess()).toBe(true)
+    state.systemRole = 'super_admin'
+    expect(canAccess()).toBe(true)
+  })
+})
