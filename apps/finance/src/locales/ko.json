@@ -547,6 +547,7 @@
       "disambiguateTitle": "여러 카테고리 중 선택",
       "disambiguateHelp": "예산 코드 {{code}}를 가진 아래 카테고리 중 어디에 포함시킬까요?",
       "applyToAllMatching": "같은 예산 코드의 다른 아이템에도 적용",
+      "skipItem": "이 항목 건너뛰기",
       "itemsShown": "{{shown}}개 표시 / {{total}}개",
       "selectionClearedOnFilterChange": "필터가 변경되어 선택이 초기화되었습니다.",
       "panelTabPicker": "추가할 아이템",

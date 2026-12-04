@@ -547,6 +547,7 @@
       "disambiguateTitle": "Choose a category",
       "disambiguateHelp": "Which of these categories (code {{code}}) should this item go into?",
       "applyToAllMatching": "Apply to other items with this code",
+      "skipItem": "Skip this item",
       "itemsShown": "Showing {{shown}} of {{total}}",
       "selectionClearedOnFilterChange": "Selection cleared on filter change.",
       "panelTabPicker": "Add items",

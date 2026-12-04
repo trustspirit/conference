@@ -35,7 +35,11 @@ export default function OpsBudgetDisambiguateModal({
           {' · '}
           <span className="text-finance-muted">{item.snapshot.description}</span>
         </p>
-        <ul className="mb-4 divide-y divide-finance-border-soft rounded border border-finance-border">
+        <label className="mb-3 flex cursor-pointer items-center gap-2 text-xs text-finance-muted">
+          <Checkbox checked={applyToAll} onChange={(e) => setApplyToAll(e.target.checked)} />
+          {t('dashboard.opsBudget.applyToAllMatching')}
+        </label>
+        <ul className="divide-y divide-finance-border-soft rounded border border-finance-border">
           {matchingCategories.map((cat) => (
             <li key={cat.id}>
               <button
@@ -52,14 +56,10 @@ export default function OpsBudgetDisambiguateModal({
             </li>
           ))}
         </ul>
-        <label className="flex cursor-pointer items-center gap-2 text-xs text-finance-muted">
-          <Checkbox checked={applyToAll} onChange={(e) => setApplyToAll(e.target.checked)} />
-          {t('dashboard.opsBudget.applyToAllMatching')}
-        </label>
       </Dialog.Content>
       <Dialog.Actions>
         <Button type="button" variant="ghost" onClick={onSkip}>
-          {t('common.cancel')}
+          {t('dashboard.opsBudget.skipItem')}
         </Button>
       </Dialog.Actions>
     </Dialog>
