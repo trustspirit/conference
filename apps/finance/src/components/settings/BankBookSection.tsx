@@ -8,7 +8,7 @@ import { useUploadBankBook } from '../../hooks/queries/useCloudFunctions'
 import { fileToBase64, validateBankBookFile } from '../../lib/utils'
 import BankBookPreview from '../BankBookPreview'
 
-const MAX_BANK_BOOK_BYTES = 800 * 1024
+const MAX_BANK_BOOK_BYTES = 750 * 1024
 
 export default function BankBookSection({
   onPendingChange
