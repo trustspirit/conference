@@ -1,4 +1,5 @@
 import { useMemo, useCallback, useState } from 'react'
+import { CheckIcon } from '../components/Icons'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useProject } from '../contexts/ProjectContext'
 import { useProjectRole } from '../hooks/useProjectRole'
@@ -408,9 +409,10 @@ export default function AdminRequestsPage() {
           />
         )}
         <Button
-          variant={corporateCardOnly ? 'secondary' : 'outline'}
+          variant={corporateCardOnly ? 'primary' : 'outline'}
           size="sm"
           aria-pressed={corporateCardOnly}
+          startIcon={corporateCardOnly ? <CheckIcon className="h-3.5 w-3.5" /> : undefined}
           onClick={() => {
             setCorporateCardOnly(!corporateCardOnly)
             clearSelection()
