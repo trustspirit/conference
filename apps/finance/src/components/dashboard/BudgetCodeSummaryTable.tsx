@@ -17,7 +17,7 @@ interface Row {
 }
 
 function derive(row: Row) {
-  const remaining = row.budget - row.approved
+  const remaining = row.budget - row.requested
   return {
     remaining,
     overTone: row.budget > 0 && remaining < 0 ? 'font-semibold text-finance-danger' : '',

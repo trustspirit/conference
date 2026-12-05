@@ -91,7 +91,10 @@ export default function BudgetGauge({
     totalBudget > 0 ? Math.max(0, Math.round((remaining / totalBudget) * 100)) : 0
   const usagePercent = totalBudget > 0 ? Math.round((approvedAmount / totalBudget) * 100) : 0
   const pendingPercent = totalBudget > 0 ? Math.round((pendingAmount / totalBudget) * 100) : 0
-  const combinedPercent = Math.min(usagePercent + pendingPercent, 100)
+  const combinedPercent =
+    totalBudget > 0
+      ? Math.min(Math.round(((approvedAmount + pendingAmount) / totalBudget) * 100), 100)
+      : 0
   const overBudget = approvedAmount + pendingAmount > totalBudget
   const usedTone = overBudget ? 'text-finance-danger' : 'text-finance-primary'
   const usedSwatch = overBudget ? 'bg-finance-danger' : 'bg-finance-primary'

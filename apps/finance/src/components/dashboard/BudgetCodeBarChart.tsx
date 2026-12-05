@@ -37,7 +37,7 @@ export default function BudgetCodeBarChart({ byBudgetCode, budgetByCode, hasBudg
       code,
       allocated,
       approved: d.approvedAmount,
-      over: hasBudget && allocated > 0 && d.approvedAmount > allocated
+      over: hasBudget && allocated > 0 && d.amount > allocated
     }
   }).filter((d) => d.approved > 0 || d.allocated > 0)
 

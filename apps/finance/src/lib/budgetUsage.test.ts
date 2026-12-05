@@ -52,6 +52,18 @@ describe('computeBudgetUsage', () => {
     expect(computeBudgetUsage({ ...args, usdToKrwRate: 0 })?.spentAmount).toBe(500_000)
   })
 
+  it('judges warning and exceeded on amounts, not the rounded percent', () => {
+    const at = (krw: number) =>
+      computeBudgetUsage({
+        spent: { krw, usd: 0 },
+        inProgress: none,
+        usdToKrwRate: 0,
+        totalBudget: 1_000_000
+      })
+    expect(at(995_000)).toMatchObject({ committedPercent: 100, exceeded: false })
+    expect(at(845_000)).toMatchObject({ committedPercent: 85, warning: false })
+  })
+
   it('honours a project-specific warning threshold', () => {
     const usage = computeBudgetUsage({
       spent: { krw: 700_000, usd: 0 },

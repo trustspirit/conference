@@ -66,7 +66,7 @@ export function computeBudgetUsage(params: {
     percent: Math.round((spentAmount / totalBudget) * 100),
     committedPercent,
     warningThreshold,
-    exceeded: committedPercent >= 100,
-    warning: committedPercent >= warningThreshold
+    exceeded: spentAmount + inProgressAmount > totalBudget,
+    warning: (spentAmount + inProgressAmount) * 100 >= warningThreshold * totalBudget
   }
 }
