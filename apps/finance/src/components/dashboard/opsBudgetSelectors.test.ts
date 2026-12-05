@@ -228,6 +228,18 @@ describe('diffIncludableItems', () => {
     expect(out[1].snapshot.amount).toBe(100000)
     expect(computeCategoryTotals(cats, out).grandTotalKrw).toBe(70000)
   })
+
+  it('withLiveRequests: an index that now points at a different item is flagged', () => {
+    const out = withLiveRequests(
+      [baseInclusion({ id: 'r1__0', requestId: 'r1' })],
+      [
+        mkReq('r1', 'approved', 'operations', [
+          { amount: 50000, budgetCode: 5110, description: 'b' }
+        ])
+      ]
+    )
+    expect(out[0].stale).toBe(true)
+  })
 })
 
 describe('computeRedistributeContext', () => {

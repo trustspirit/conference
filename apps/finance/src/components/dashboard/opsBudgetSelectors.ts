@@ -89,8 +89,9 @@ export function itemSnapshot(
 
 /**
  * Amounts and status come from the live request; an inclusion whose request is no longer
- * approved/settled (force-rejected, rolled back, deleted) keeps its stored snapshot for
- * display and is marked stale, which drops it from every total.
+ * approved/settled (force-rejected, rolled back, deleted), or whose item index now points at a
+ * different item after a split, keeps its stored snapshot for display and is marked stale,
+ * which drops it from every total.
  */
 export function withLiveRequests(
   inclusions: OpsBudgetInclusion[],
@@ -101,7 +102,11 @@ export function withLiveRequests(
     const req = byId.get(inc.requestId)
     const live =
       req && INCLUDABLE_STATUSES.has(req.status) ? itemSnapshot(req, inc.itemIndex) : null
-    return live ? { ...inc, snapshot: live } : { ...inc, stale: true }
+    const sameItem =
+      live &&
+      live.budgetCode === inc.snapshot.budgetCode &&
+      (live.currency ?? 'KRW') === (inc.snapshot.currency ?? 'KRW')
+    return sameItem ? { ...inc, snapshot: live } : { ...inc, stale: true }
   })
 }
 
