@@ -84,19 +84,9 @@ export function canApproveDirectorRequest(role: ProjectRole): boolean {
   return isAdmin(role) || role === 'executive'
 }
 
-/** Can force-reject approved requests (finance_prep, admin only) */
-export function canForceReject(role: ProjectRole): boolean {
-  return role === 'finance_prep' || isAdmin(role)
-}
-
 /** Can see a committee's requests in admin views (reviewer or final approver) */
 export function canSeeCommitteeRequests(role: ProjectRole, committee: Committee): boolean {
   return canReviewCommittee(role, committee) || canFinalApproveCommittee(role, committee)
-}
-
-/** Can process settlements (create, settle) */
-export function canAccessSettlement(role: ProjectRole): boolean {
-  return isAdmin(role) || role === 'finance_prep'
 }
 
 /** Can access admin menu (any non-user role) */
@@ -104,8 +94,8 @@ export function isStaff(role: ProjectRole): boolean {
   return role !== 'user'
 }
 
-/** All roles for dropdown (super_admin is NOT included — only settable via Firestore) */
-const ALL_ROLES: ProjectRole[] = [
+/** Project roles, least → most privileged (super_admin is a system role, not listed). */
+export const ALL_ROLES: ProjectRole[] = [
   'user',
   'finance_ops',
   'approver_ops',

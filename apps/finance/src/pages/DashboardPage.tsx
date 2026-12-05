@@ -58,9 +58,9 @@ function OverviewTab() {
     BUDGET_STATUSES
   )
   const usdToKrwRate = resolveUsdToKrwRate(currentProject)
-  // Only the project admin may write budgetConfig/documentNo (firestore.rules
-  // `projects` update); other roles would hit a silent permission-denied on save.
-  const canEditBudget = projectRole === 'admin'
+  // Only roles that may write budgetConfig/documentNo (firestore.rules `projects`
+  // update); others would hit a silent permission-denied on save.
+  const canEditBudget = can(projectRole, 'project.editSettings')
   // The time chart needs per-request KRW; USD items are converted at the
   // project rate, matching the server summary's rounding.
   const gaugeRequests = useMemo(

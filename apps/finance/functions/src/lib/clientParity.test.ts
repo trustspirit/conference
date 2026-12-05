@@ -4,7 +4,15 @@ import { describe, it, expect } from 'vitest'
 import * as client from '../../../src/lib/budgetUsage'
 import { MAX_UPLOAD_BYTES, ALLOWED_UPLOAD_TYPES } from '../../../src/lib/uploadLimits'
 import { PROJECT_DELETION_GRACE_DAYS } from '../../../src/lib/projectDeletion'
-import { DEFAULT_APPROVAL_THRESHOLD, RESUBMITTABLE_STATUSES } from '../../../src/lib/roles'
+import {
+  ALL_ROLES,
+  DEFAULT_APPROVAL_THRESHOLD,
+  RESUBMITTABLE_STATUSES,
+  canFinalApproveRequest,
+  canSeeCommitteeRequests
+} from '../../../src/lib/roles'
+import { canSplitRequest } from './splitCorporateCard'
+import { approvalMailRoles } from './notificationRecipients'
 import { aggregateProjectStats, IN_PROGRESS_STATUSES, SPENT_STATUSES } from './projectSummary'
 
 // Evaluates a module-private `const NAME = <expr>` from a functions source file.
@@ -70,5 +78,30 @@ describe('client parity', () => {
     expect(stats.approvedAmount).toBe(sum('spent'))
     expect(stats.pendingAmount + stats.reviewedAmount).toBe(sum('inProgress'))
     expect(stats.totalAmount).toBe(sum('spent') + sum('inProgress'))
+  })
+
+  const committees = ['operations', 'preparation'] as const
+
+  it('corporate-card split follows who can see the committee', () => {
+    for (const role of ALL_ROLES)
+      for (const c of committees)
+        expect(canSplitRequest(role, c)).toBe(canSeeCommitteeRequests(role, c))
+  })
+
+  it('approval mail goes to exactly the roles that can final-approve', () => {
+    const project = { directorApprovalThreshold: 100_000, usdToKrwRate: 1000 }
+    const amounts = [
+      [50_000, 0],
+      [150_000, 0],
+      [0, 50],
+      [0, 150]
+    ] as const
+    for (const c of committees)
+      for (const [krw, usd] of amounts) {
+        const expected = ALL_ROLES.filter(
+          (r) => r !== 'admin' && canFinalApproveRequest(r, c, krw, 100_000, usd, 1000)
+        )
+        expect(approvalMailRoles(c, false, krw, usd, project).sort()).toEqual(expected.sort())
+      }
   })
 })

@@ -8,9 +8,9 @@ import {
   canFinalApproveCommittee,
   canFinalApproveRequest,
   canApproveDirectorRequest,
-  canForceReject,
   DELETABLE_STATUSES
 } from '../../lib/roles'
+import { can } from '../../lib/permissions'
 
 export interface RequestPermissionInput {
   request: PaymentRequest
@@ -106,7 +106,7 @@ export function getRequestPermissions({
     canReview,
     canApprove,
     canReject,
-    canForceReject: !frozen && status === 'approved' && canForceReject(role),
+    canForceReject: !frozen && status === 'approved' && can(role, 'request.forceReject'),
     canRollback: !frozen && status === 'approved' && isSuperAdmin,
     canDelete: isSuperAdmin && DELETABLE_STATUSES.includes(status),
     canSplit:

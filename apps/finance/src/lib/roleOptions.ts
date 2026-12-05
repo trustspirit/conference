@@ -1,28 +1,14 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ProjectRole } from '../types'
-
-/** Project roles in the order they are offered in role pickers (least → most privileged). */
-const PROJECT_ROLE_OPTIONS: ProjectRole[] = [
-  'user',
-  'finance_ops',
-  'approver_ops',
-  'finance_prep',
-  'approver_prep',
-  'session_director',
-  'logistic_admin',
-  'executive',
-  'admin'
-]
+import { ALL_ROLES } from './roles'
 
 /**
  * Roles a project admin may hand out from the member screens. Project admins are
  * set up once when a project is created and are deliberately kept off these
  * screens, so 'admin' is never offered.
  */
-const ASSIGNABLE_PROJECT_ROLES: ProjectRole[] = PROJECT_ROLE_OPTIONS.filter(
-  (role) => role !== 'admin'
-)
+const ASSIGNABLE_PROJECT_ROLES: ProjectRole[] = ALL_ROLES.filter((role) => role !== 'admin')
 
 /** Sort order for member lists: most privileged first. */
 export const PROJECT_ROLE_RANK: Record<ProjectRole, number> = {

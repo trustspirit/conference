@@ -19,7 +19,7 @@ import {
 import CsvExportDialog from '../components/CsvExportDialog'
 import DecisionBar, { DecisionBarSpacer } from '../components/DecisionBar'
 import type { Settlement } from '../types'
-import { canAccessSettlement } from '../lib/roles'
+import { can } from '../lib/permissions'
 import Layout from '../components/Layout'
 import EmptyState from '../components/EmptyState'
 import LoadErrorBanner from '../components/LoadErrorBanner'
@@ -58,7 +58,7 @@ export default function SettlementListPage() {
   const { toast } = useToast()
   const { currentProject } = useProject()
   const projectRole = useProjectRole() ?? 'user'
-  const canProcess = canAccessSettlement(projectRole)
+  const canProcess = can(projectRole, 'settlement.create')
   const [searchParams, setSearchParams] = useSearchParams()
   const committeeFilter = (searchParams.get('committee') as CommitteeFilterValue | null) ?? 'all'
   const {
