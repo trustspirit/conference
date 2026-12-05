@@ -43,7 +43,6 @@ const baseReq = (over: Partial<NewRequest> = {}): NewRequest =>
     approvalSignature: null,
     approvedAt: null,
     rejectionReason: null,
-    settlementId: null,
     originalRequestId: null,
     comments: '',
     ...over

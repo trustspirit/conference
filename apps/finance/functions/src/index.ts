@@ -965,7 +965,6 @@ export const splitCorporateCardRequest = onCall(async (request) => {
       approvedAt: null,
       approvalSignature: null,
       rejectionReason: null,
-      settlementId: null,
       originalRequestId: null,
       splitFromRequestId: requestId,
       createdAt: FieldValue.serverTimestamp()

@@ -6,12 +6,14 @@ import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
 import { useRequest, useResubmissionCount } from '../hooks/queries/useRequests'
 import { useUser } from '../hooks/queries/useUsers'
+import { useRequestSettlementId } from '../hooks/queries/useSettlements'
 import { effectiveSystemRole, useProjectRole } from '../hooks/useProjectRole'
 import { useBudgetUsage } from '../hooks/useBudgetUsage'
 import { useDecider } from '../hooks/useDecider'
 import { useReceiptSizeToggle } from '../hooks/useReceiptSizeToggle'
 import { isProjectClosed } from '../lib/projectClosed'
 import {
+  canOpenRoute,
   isStaff,
   isDirectorRole,
   approvalUsdRate,
@@ -120,6 +122,11 @@ export default function RequestDetailPage() {
   })
 
   const { data: resubmissionCount = 0 } = useResubmissionCount(request?.id, isSuperAdmin)
+  const { data: settlementId } = useRequestSettlementId(
+    request?.projectId,
+    request?.id,
+    request?.status === 'settled' && canOpenRoute(role, 'settlements')
+  )
 
   if (loading)
     return (
@@ -287,11 +294,11 @@ export default function RequestDetailPage() {
 
             <ApprovalTrail request={request} requesterSignature={requester?.signature} />
 
-            {request.status === 'settled' && request.settlementId && (
+            {request.status === 'settled' && settlementId && (
               <div className="mt-4 border-t border-finance-border pt-4 text-sm">
                 <span className="text-finance-muted">{t('detail.settlementReport')}: </span>
                 <Link
-                  to={`/admin/settlement/${request.settlementId}`}
+                  to={`/admin/settlement/${settlementId}`}
                   className="text-finance-primary hover:underline"
                 >
                   {t('detail.viewReport')}

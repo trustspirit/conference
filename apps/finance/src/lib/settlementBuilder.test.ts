@@ -38,7 +38,6 @@ const req = (over: Partial<PaymentRequest> = {}): PaymentRequest =>
     approvalSignature: 'sig',
     requestedBySignature: null,
     rejectionReason: null,
-    settlementId: null,
     originalRequestId: null,
     comments: '',
     ...over

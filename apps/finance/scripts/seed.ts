@@ -153,7 +153,6 @@ const base = {
   projectId: 'finance-default',
   session: '한국',
   rejectionReason: null,
-  settlementId: null,
   originalRequestId: null
 }
 
@@ -360,7 +359,6 @@ const requests = [
     approvedBy: ap1,
     approvalSignature: SIG,
     approvedAt: ago(18),
-    settlementId: 'stl-001',
     comments: '1월 운영위 정기회의'
   },
   {
@@ -384,7 +382,6 @@ const requests = [
     approvedBy: ad1,
     approvalSignature: SIG,
     approvedAt: ago(20),
-    settlementId: 'stl-002',
     comments: '1월 준비위 홍보'
   }
 ]

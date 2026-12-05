@@ -101,7 +101,6 @@ function makeRequest(overrides: Record<string, unknown> = {}) {
     createdAt: null,
     originalRequestId: null,
     rejectionReason: null,
-    settlementId: null,
     ...overrides
   }
 }

@@ -160,7 +160,6 @@ export function buildRequestPayload({
     approvalSignature: null,
     approvedAt: null,
     rejectionReason: null,
-    settlementId: null,
     originalRequestId,
     comments,
     ...(isVendorRequest

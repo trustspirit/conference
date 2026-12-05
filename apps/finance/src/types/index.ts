@@ -221,7 +221,6 @@ export interface PaymentRequest {
   rejectedBy?: { uid: string; name: string; email: string } | null
   rejectedAt?: Date | null
   rejectionReason: string | null
-  settlementId: string | null
   originalRequestId: string | null
   comments: string
   isVendorRequest?: boolean

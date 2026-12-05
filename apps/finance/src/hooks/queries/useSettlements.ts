@@ -26,14 +26,13 @@ import { db } from '@conference/firebase'
 import { queryKeys } from './queryKeys'
 import type { Settlement, Committee, PaymentRequest, AppUser } from '../../types'
 import {
-  revertRequestAction,
   requestIdsHeldElsewhere,
   chunk,
   SettlementRevertBlockedError
 } from '../../lib/settlementRevert'
 
 const PAGE_SIZE = 20
-// Firestore caps `in` filters at 30 values.
+// Firestore caps `in` and `array-contains-any` filters at 30 values.
 const IN_QUERY_LIMIT = 30
 
 function toSettlements(docs: QueryDocumentSnapshot<DocumentData>[]) {
@@ -68,6 +67,42 @@ export async function fetchSettlementsByBatchIds(
     )
   )
   return snaps.flatMap((snap) => toSettlements(snap.docs))
+}
+
+function fetchSettlementsListing(projectId: string, requestIds: string[]) {
+  return Promise.all(
+    chunk(requestIds, IN_QUERY_LIMIT).map((ids) =>
+      getDocs(
+        query(
+          collection(db, 'settlements'),
+          where('projectId', '==', projectId),
+          where('requestIds', 'array-contains-any', ids)
+        )
+      )
+    )
+  ).then((snaps) => snaps.flatMap((snap) => toSettlements(snap.docs)))
+}
+
+export function useRequestSettlementId(
+  projectId: string | undefined,
+  requestId: string | undefined,
+  enabled: boolean
+) {
+  return useQuery({
+    queryKey: queryKeys.settlements.byRequest(projectId!, requestId!),
+    queryFn: async () => {
+      const snap = await getDocs(
+        query(
+          collection(db, 'settlements'),
+          where('projectId', '==', projectId),
+          where('requestIds', 'array-contains', requestId),
+          limit(1)
+        )
+      )
+      return snap.docs[0]?.id ?? null
+    },
+    enabled: enabled && !!projectId && !!requestId
+  })
 }
 
 export function useInfiniteSettlements(projectId: string | undefined, committee?: Committee) {
@@ -221,10 +256,7 @@ export function useCreateSettlement() {
           })
 
           for (const requestId of settlement.requestIds) {
-            tx.update(doc(db, 'requests', requestId), {
-              status: 'settled',
-              settlementId: settlementRef.id
-            })
+            tx.update(doc(db, 'requests', requestId), { status: 'settled' })
           }
         }
       })
@@ -255,8 +287,8 @@ export function useCreateSettlement() {
 }
 
 /**
- * Delete every settlement doc of a batch and return its requests to 'approved'
- * (see revertRequestAction for which ones). super_admin only; the caller checks.
+ * Delete every settlement doc of a batch and return its 'settled' requests to
+ * 'approved'. super_admin only; the caller checks.
  */
 export function useRevertSettlementBatch() {
   const queryClient = useQueryClient()
@@ -267,18 +299,15 @@ export function useRevertSettlementBatch() {
       projectId: string
     }): Promise<{ deletedSettlementIds: string[] }> => {
       // Client transactions cannot run queries, so the docs are located first.
-      // The whole project is scanned (single-field index, no composite needed) to
-      // find sibling-currency docs in other batches that still settle a request.
-      const projectSnap = await getDocs(
-        query(collection(db, 'settlements'), where('projectId', '==', params.projectId))
-      )
-      const projectSettlements = toSettlements(projectSnap.docs)
-      const batchDocs = projectSettlements.filter((s) => s.batchId === params.batchId)
+      const batchDocs = await fetchBatchDocs(params.projectId, params.batchId)
       if (batchDocs.length === 0) throw new Error('Settlement batch not found')
 
       const settlementIds = batchDocs.map((s) => s.id)
       const requestIds = [...new Set(batchDocs.flatMap((s) => s.requestIds ?? []))]
-      const heldElsewhere = requestIdsHeldElsewhere(projectSettlements, settlementIds)
+      const heldElsewhere = requestIdsHeldElsewhere(
+        await fetchSettlementsListing(params.projectId, requestIds),
+        settlementIds
+      )
       // A legacy mixed-currency request is paid by docs in two batches. Reverting
       // only one would either re-open the paid half or strand the reverted half,
       // so the other batch has to be reverted first.
@@ -305,16 +334,10 @@ export function useRevertSettlementBatch() {
         for (const snap of requestSnaps) {
           if (!snap.exists()) continue
           const data = snap.data()
-          const action = revertRequestAction(
-            data.status,
-            data.settlementId,
-            settlementIds,
-            heldElsewhere.has(snap.id)
-          )
-          if (action !== 'revert') continue
+          if (data.status !== 'settled') continue
           tx.update(snap.ref, {
             status: 'approved',
-            settlementId: deleteField()
+            ...('settlementId' in data && { settlementId: deleteField() })
           })
         }
 

@@ -156,7 +156,6 @@ describe('diffIncludableItems', () => {
       approvalSignature: null,
       approvedAt: null,
       rejectionReason: null,
-      settlementId: null,
       originalRequestId: null,
       comments: ''
     }) as PaymentRequest
