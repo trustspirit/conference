@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Banner, Button, Dialog, Skeleton, useToast } from 'trust-ui-react'
+import { Button, Dialog, Skeleton, useToast } from 'trust-ui-react'
 import { useProject } from '../../contexts/ProjectContext'
 import { useAuth } from '../../contexts/AuthContext'
 import { formatFirestoreTime, requestPurpose } from '../../lib/utils'
@@ -17,6 +17,7 @@ import StatusBadge from '../StatusBadge'
 import { ChevronDownIcon } from '../Icons'
 import EmptyState from '../EmptyState'
 import InfiniteScrollSentinel from '../InfiniteScrollSentinel'
+import LoadErrorBanner from '../LoadErrorBanner'
 import FinanceTable from '../table/FinanceTable'
 import { TableSkeleton } from '../skeletons'
 import StatusFilter from '../requestDetail/StatusFilter'
@@ -120,6 +121,8 @@ export default function MyRequestsList() {
     isLoading: loading,
     isFetching,
     error,
+    isFetchNextPageError,
+    refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage
@@ -171,8 +174,8 @@ export default function MyRequestsList() {
 
       {loading ? (
         <TableSkeleton rows={6} columns={6} />
-      ) : error ? (
-        <Banner status="danger" title={t('common.loadError')} />
+      ) : error && !data ? (
+        <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
       ) : requests.length === 0 && !hasNextPage ? (
         <EmptyState
           title={t('myRequests.noRequests')}
@@ -280,6 +283,7 @@ export default function MyRequestsList() {
             hasNextPage={hasNextPage}
             isFetchingNextPage={isFetchingNextPage}
             fetchNextPage={fetchNextPage}
+            failed={isFetchNextPageError}
           />
         </>
       )}
