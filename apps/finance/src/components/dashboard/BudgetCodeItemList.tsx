@@ -3,7 +3,6 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { UNIQUE_BUDGET_CODES } from '../../constants/budgetCodes'
-import { BUDGET_COUNTED_STATUSES } from '../../lib/budgetStatuses'
 import StatusBadge from '../StatusBadge'
 import EmptyState from '../EmptyState'
 import FinanceTable from '../table/FinanceTable'
@@ -98,7 +97,7 @@ export default function BudgetCodeItemList({ requests, usdToKrwRate }: Props) {
   const [visible, setVisible] = useState(PAGE_SIZE)
 
   const allRows = useMemo(
-    () => flattenRequestsToItems(requests, usdToKrwRate, BUDGET_COUNTED_STATUSES),
+    () => flattenRequestsToItems(requests, usdToKrwRate),
     [requests, usdToKrwRate]
   )
 

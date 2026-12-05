@@ -409,8 +409,8 @@
     "rejectedRequests": "Rejected",
     "budgetOverview": "Budget Overview",
     "totalBudget": "Total Budget",
-    "used": "Used (Approved)",
-    "pendingAmount": "Pending",
+    "used": "Spent (approved, settled)",
+    "pendingAmount": "In progress (pending, reviewed)",
     "remaining": "Remaining",
     "usage": "{{percent}}% used",
     "byCommittee": "By Committee",
@@ -425,8 +425,8 @@
     "notSet": "Not set",
     "codeTotal": "Code Total",
     "difference": "Difference",
-    "amount": "Total",
-    "approvedAmount": "Approved",
+    "amount": "Spent + in progress",
+    "approvedAmount": "Spent",
     "allocatedBudget": "Allocated",
     "settledCount": "Settled {{count}}",
     "unsettledCount": "Unsettled {{count}}",
@@ -668,10 +668,10 @@
     "documentNoHint": "Shown as the document number in the Finance Verification block of settlement report PDFs."
   },
   "budget": {
-    "warning": "{{percent}}% of the budget has been used. (Warning threshold: {{threshold}}%)",
-    "exceeded": "Budget exceeded! Currently at {{percent}}% usage.",
+    "warning": "Spent and in-progress amounts reach {{percent}}% of the budget. (Warning threshold: {{threshold}}%)",
+    "exceeded": "Budget exceeded! Spent and in-progress amounts are at {{percent}}%.",
     "warningThreshold": "Budget Warning Threshold (%)",
-    "warningThresholdHint": "A warning will be shown when budget usage reaches this percentage."
+    "warningThresholdHint": "A warning is shown when spent plus in-progress amounts reach this share of the budget."
   },
   "setupGuide": {
     "title": "Conference setup guide",
@@ -857,8 +857,8 @@
       "code": "Code",
       "budget": "Budget",
       "count": "Count",
-      "requested": "Requested",
-      "approved": "Approved",
+      "requested": "Spent + in progress",
+      "approved": "Spent",
       "remaining": "Remaining",
       "rate": "Used",
       "total": "Total"
@@ -1097,7 +1097,7 @@
         "desc": "See a summary of your requests (total filed; in progress, approved and settled totals; rejected count) and your request list. File new requests here, cancel pending ones and resubmit rejected or cancelled ones.",
         "tasks": "Your tasks shows how many requests wait for this role to review, approve or settle. Your own requests are not counted; select one to open that list.",
         "joinRequests": "It also shows how many join requests this conference has.",
-        "budgetCard": "The budget card shows how much of the conference budget is used, adding up reviewed, approved and settled amounts."
+        "budgetCard": "The budget card shows how much of the conference budget is spent. Spent means approved and settled; pending and reviewed amounts show separately as in progress."
       },
       "adminRequests": {
         "desc": "The requests of the committees you handle. Filter by status, committee or corporate card only, sort, and open the ones marked 'Your turn' to act on them. Export the selected requests, or all, as CSV.",
@@ -1112,7 +1112,7 @@
         "revert": "A settlement can be reverted from its report."
       },
       "dashboard": {
-        "desc": "See spending against the conference budget, spending by budget code and committee, trends over time and request counts. On the budget gauge, used means approved and settled; pending and reviewed amounts show separately as pending.",
+        "desc": "See spending against the conference budget, spending by budget code and committee, trends over time and request counts. Spent means approved and settled; pending and reviewed amounts show separately as in progress. The budget warning adds the two together.",
         "readOnly": "Read-only. Only the {{admin}} changes the budget settings.",
         "budgetSettings": "Change the total budget, per-code budgets, document number and approved budget exchange rate under Budget settings."
       },
@@ -1215,13 +1215,13 @@
     },
     "inProgressHint": "{{pending}} + {{reviewed}}",
     "budgetTitle": "Budget",
-    "budgetUsed": "used (reviewed or later)",
+    "budgetUsed": "spent (approved, settled)",
     "budgetNotSet": "No total budget has been set yet.",
     "toDashboard": "See the dashboard",
     "missingInfo": "Still missing for your requests: {{items}}",
     "missingInfoAction": "Add it in Personal Settings",
     "mineLocation": "My requests on Home",
-    "budgetAmounts": "{{used}} of {{total}}",
+    "budgetAmounts": "{{used}} spent · {{inProgress}} in progress of {{total}}",
     "purpose": "Purpose",
     "count_one": "{{count}} request",
     "count_other": "{{count}} requests"

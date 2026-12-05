@@ -194,6 +194,8 @@ function Budget({ totalBudget }: { totalBudget: number }) {
     : usage?.warning
       ? 'bg-finance-warning'
       : 'bg-finance-primary'
+  const spentWidth = Math.min(Math.max(usage?.percent ?? 0, 0), 100)
+  const inProgressWidth = Math.max(Math.min(usage?.committedPercent ?? 0, 100) - spentWidth, 0)
   return (
     <Section title={t('home.budgetTitle')}>
       <div className="border-y border-finance-border py-4">
@@ -205,15 +207,14 @@ function Budget({ totalBudget }: { totalBudget: number }) {
               </span>
               <span className="text-sm text-finance-muted">{t('home.budgetUsed')}</span>
             </p>
-            <div aria-hidden="true" className="mt-3 h-1.5 w-full bg-finance-border-soft">
-              <div
-                className={cn('h-full', barColor)}
-                style={{ width: `${Math.min(Math.max(usage.percent, 0), 100)}%` }}
-              />
+            <div aria-hidden="true" className="mt-3 flex h-1.5 w-full bg-finance-border-soft">
+              <div className={cn('h-full', barColor)} style={{ width: `${spentWidth}%` }} />
+              <div className="h-full bg-finance-neutral" style={{ width: `${inProgressWidth}%` }} />
             </div>
             <p className="mt-2 text-xs tabular-nums text-finance-muted">
               {t('home.budgetAmounts', {
-                used: formatAmount(usage.usedAmount, 'KRW'),
+                used: formatAmount(usage.spentAmount, 'KRW'),
+                inProgress: formatAmount(usage.inProgressAmount, 'KRW'),
                 total: formatAmount(totalBudget, 'KRW')
               })}
             </p>

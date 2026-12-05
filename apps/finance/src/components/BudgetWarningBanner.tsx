@@ -18,9 +18,9 @@ export default function BudgetWarningBanner({ budgetUsage, className = '' }: Pro
       className={className}
       title={
         budgetUsage.exceeded
-          ? t('budget.exceeded', { percent: budgetUsage.percent })
+          ? t('budget.exceeded', { percent: budgetUsage.committedPercent })
           : t('budget.warning', {
-              percent: budgetUsage.percent,
+              percent: budgetUsage.committedPercent,
               threshold: budgetUsage.warningThreshold
             })
       }

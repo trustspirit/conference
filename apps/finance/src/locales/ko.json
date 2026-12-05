@@ -409,8 +409,8 @@
     "rejectedRequests": "반려",
     "budgetOverview": "예산 현황",
     "totalBudget": "총 예산",
-    "used": "사용 (승인 완료)",
-    "pendingAmount": "대기중",
+    "used": "사용 (승인·정산완료)",
+    "pendingAmount": "진행 중 (대기·검토완료)",
     "remaining": "잔여",
     "usage": "{{percent}}% 사용",
     "byCommittee": "위원회별 현황",
@@ -425,8 +425,8 @@
     "notSet": "미설정",
     "codeTotal": "코드별 합계",
     "difference": "차이",
-    "amount": "총액",
-    "approvedAmount": "승인액",
+    "amount": "사용 + 진행 중",
+    "approvedAmount": "사용액",
     "allocatedBudget": "배정 예산",
     "settledCount": "정산 완료 {{count}}건",
     "unsettledCount": "미정산 {{count}}건",
@@ -668,10 +668,10 @@
     "documentNoHint": "정산 보고서 PDF의 Finance Verification 블록에 표시되는 문서 번호입니다."
   },
   "budget": {
-    "warning": "예산의 {{percent}}%를 사용했습니다. (경고 기준: {{threshold}}%)",
-    "exceeded": "예산을 초과했습니다! 현재 {{percent}}% 사용 중입니다.",
+    "warning": "사용액과 진행 중 금액이 예산의 {{percent}}%입니다. (경고 기준: {{threshold}}%)",
+    "exceeded": "사용액과 진행 중 금액이 예산을 넘었습니다! 현재 {{percent}}%입니다.",
     "warningThreshold": "예산 경고 기준 (%)",
-    "warningThresholdHint": "예산 사용률이 이 비율에 이르면 경고가 표시됩니다."
+    "warningThresholdHint": "사용액과 진행 중 금액의 합이 예산의 이 비율에 이르면 경고가 표시됩니다."
   },
   "setupGuide": {
     "title": "대회 시작 가이드",
@@ -857,8 +857,8 @@
       "code": "코드",
       "budget": "예산",
       "count": "건수",
-      "requested": "신청 금액",
-      "approved": "승인 금액",
+      "requested": "사용 + 진행 중",
+      "approved": "사용액",
       "remaining": "잔액",
       "rate": "집행률",
       "total": "합계"
@@ -1097,7 +1097,7 @@
         "desc": "내 신청 요약(신청 총액, 진행 중·승인·정산 완료 합계, 반려 건수)과 내 신청서 목록을 봅니다. 여기서 새 신청서를 쓰고, 대기중 신청서를 취소하거나 반려·취소된 신청서를 다시 냅니다.",
         "tasks": "'내가 처리할 일'에 이 역할이 처리할 검토·승인·정산 대기 건수가 나옵니다. 본인 신청서는 세지 않고, 누르면 그 목록으로 갑니다.",
         "joinRequests": "같은 곳에 이 대회의 가입 요청 수도 나옵니다.",
-        "budgetCard": "예산 카드에 대회 전체 예산 사용률이 나옵니다. 검토완료·승인·정산완료 금액을 합산합니다."
+        "budgetCard": "예산 카드에 대회 전체 예산 사용률이 나옵니다. 사용액은 승인·정산완료 금액이고, 대기중·검토완료 금액은 진행 중으로 따로 보여 줍니다."
       },
       "adminRequests": {
         "desc": "처리할 수 있는 위원회의 신청서 목록입니다. 상태·위원회·'법인카드만'으로 거르고 정렬하며, '내 차례' 표시가 붙은 건을 열어 처리합니다. 고른 건이나 전체를 CSV로 내보낼 수 있습니다.",
@@ -1112,7 +1112,7 @@
         "revert": "보고서 화면에서 정산을 되돌릴 수 있습니다."
       },
       "dashboard": {
-        "desc": "대회 예산 대비 사용액, 예산 코드·위원회별 사용액, 기간별 지출 추세와 신청 건수를 봅니다. 예산 게이지의 사용액은 승인·정산완료 금액이고, 대기중·검토완료 금액은 대기중으로 따로 표시합니다.",
+        "desc": "대회 예산 대비 사용액, 예산 코드·위원회별 사용액, 기간별 지출 추세와 신청 건수를 봅니다. 사용액은 승인·정산완료 금액이고, 대기중·검토완료 금액은 진행 중으로 따로 표시합니다. 예산 경고는 사용액과 진행 중 금액을 합쳐 판단합니다.",
         "readOnly": "읽기 전용입니다. 예산 설정은 {{admin}}만 바꿉니다.",
         "budgetSettings": "예산 설정에서 총 예산, 코드별 예산, 문서 번호, 승인 예산 환율을 바꿉니다."
       },
@@ -1216,13 +1216,13 @@
     },
     "inProgressHint": "{{pending}} + {{reviewed}}",
     "budgetTitle": "예산",
-    "budgetUsed": "사용 (검토완료 이후)",
+    "budgetUsed": "사용 (승인·정산완료)",
     "budgetNotSet": "아직 총 예산이 정해지지 않았습니다.",
     "toDashboard": "대시보드에서 자세히 보기",
     "missingInfo": "신청서에 들어갈 정보가 아직 없습니다: {{items}}",
     "missingInfoAction": "내 설정에서 등록하기",
     "mineLocation": "홈의 내 신청",
-    "budgetAmounts": "{{used}} 사용 / 총 {{total}}",
+    "budgetAmounts": "{{used}} 사용 · {{inProgress}} 진행 중 / 총 {{total}}",
     "purpose": "지출 목적"
   }
 }

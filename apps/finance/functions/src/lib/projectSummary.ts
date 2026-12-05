@@ -1,9 +1,12 @@
 import * as admin from 'firebase-admin'
 import { projectAdminUids } from './projectRole'
 
-// 금액/추이 집계에서 빼는 상태. 반려·취소된 신청서는 지출이 아니고, 반려 후 재제출하면
-// 원본과 재제출본이 함께 남기 때문에 포함하면 같은 지출이 두 번 잡힌다.
-const EXCLUDED_FROM_AMOUNTS = new Set(['rejected', 'force_rejected', 'cancelled'])
+// 클라이언트 src/lib/budgetUsage.ts 와 같은 규칙 (parity test 로 고정).
+// 사용액 = 승인 + 정산완료, 진행 중 = 대기 + 검토완료. 반려·취소는 지출이 아니고, 반려 후
+// 재제출하면 원본과 재제출본이 함께 남기 때문에 포함하면 같은 지출이 두 번 잡힌다.
+export const SPENT_STATUSES = ['approved', 'settled']
+export const IN_PROGRESS_STATUSES = ['pending', 'reviewed']
+const BUDGET_STATUSES = [...IN_PROGRESS_STATUSES, ...SPENT_STATUSES]
 
 interface StatsItem {
   budgetCode: number
@@ -63,10 +66,10 @@ export function aggregateProjectStats(
       rejected++
     }
 
-    if (EXCLUDED_FROM_AMOUNTS.has(status)) continue
+    if (!BUDGET_STATUSES.includes(status)) continue
 
     totalAmount += effectiveAmount
-    const isApproved = status === 'approved' || status === 'settled'
+    const isApproved = SPENT_STATUSES.includes(status)
 
     if (!byCommittee[committee]) byCommittee[committee] = { count: 0, amount: 0, approvedAmount: 0 }
     byCommittee[committee].count++
@@ -127,10 +130,7 @@ export async function computeProjectStats(
   projectId: string,
   projectData: admin.firestore.DocumentData
 ) {
-  const usdToKrwRate =
-    (projectData.usdToKrwRate as number | undefined) ??
-    (projectData.opsBudget?.usdToKrwRate as number | undefined) ??
-    0
+  const usdToKrwRate = (projectData.usdToKrwRate as number | undefined) ?? 0
 
   const snap = await db
     .collection('requests')
@@ -144,8 +144,6 @@ export async function computeProjectStats(
   )
 }
 
-// 리포트에 보존할 항목 상세에 포함되는 상태 (프론트 BUDGET_COUNTED_STATUSES와 동일).
-const SUMMARY_ITEM_STATUSES = ['reviewed', 'approved', 'settled']
 // 문서 1MB 제한을 넘지 않도록 하는 안전 상한. 개수뿐 아니라 설명 길이와 총 바이트도 제한한다
 // (품목 설명은 사용자가 입력한 자유 텍스트라 개수만으로는 크기를 보장할 수 없다).
 const MAX_SUMMARY_ITEMS = 5000
@@ -172,7 +170,7 @@ async function buildSummaryItems(
   const snap = await db
     .collection('requests')
     .where('projectId', '==', projectId)
-    .where('status', 'in', SUMMARY_ITEM_STATUSES)
+    .where('status', 'in', BUDGET_STATUSES)
     .select('status', 'committee', 'items', 'date')
     .get()
 

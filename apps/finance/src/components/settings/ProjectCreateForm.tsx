@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { Project } from '../../types'
 import { useCreateProject } from '../../hooks/queries/useProjects'
 import { DEFAULT_APPROVAL_THRESHOLD } from '../../lib/roles'
+import { DEFAULT_BUDGET_WARNING_THRESHOLD } from '../../lib/budgetUsage'
 
 /** In a dialog (`inDialog`) the buttons go to Dialog.Actions, outside the scrolling content. */
 export default function ProjectCreateForm({
@@ -49,7 +50,7 @@ export default function ProjectCreateForm({
           budgetConfig: { totalBudget: 0, byCode: {} },
           documentNo: '',
           directorApprovalThreshold: DEFAULT_APPROVAL_THRESHOLD,
-          budgetWarningThreshold: 85,
+          budgetWarningThreshold: DEFAULT_BUDGET_WARNING_THRESHOLD,
           memberRoles: { [appUser.uid]: 'admin' as const },
           isActive: true,
           visibility: 'hidden'

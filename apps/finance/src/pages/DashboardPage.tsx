@@ -19,7 +19,7 @@ import BudgetSettingsSection from '../components/dashboard/BudgetSettingsSection
 import OpsBudgetTab from '../components/dashboard/OpsBudgetTab'
 import BudgetCodeItemList from '../components/dashboard/BudgetCodeItemList'
 import { useRequestsByStatus } from '../hooks/queries/useRequests'
-import { BUDGET_COUNTED_STATUSES } from '../lib/budgetStatuses'
+import { BUDGET_STATUSES, toBudgetKrw } from '../lib/budgetUsage'
 import { useDashboardStats } from '../hooks/queries/useCloudFunctions'
 import { useBudgetUsage } from '../hooks/useBudgetUsage'
 import { formatAmount } from '../lib/currency'
@@ -55,7 +55,7 @@ function OverviewTab() {
   const budgetUsage = useBudgetUsage()
   const { data: requests = [], isLoading: requestsLoading } = useRequestsByStatus(
     currentProject?.id,
-    BUDGET_COUNTED_STATUSES
+    BUDGET_STATUSES
   )
   const usdToKrwRate = resolveUsdToKrwRate(currentProject)
   // Only the project admin may write budgetConfig/documentNo (firestore.rules
@@ -69,7 +69,8 @@ function OverviewTab() {
         date: r.date,
         status: r.status,
         totalAmount: r.items.reduce(
-          (sum, i) => sum + (i.currency === 'USD' ? Math.round(i.amount * usdToKrwRate) : i.amount),
+          (sum, i) =>
+            sum + (i.currency === 'USD' ? toBudgetKrw(0, i.amount, usdToKrwRate) : i.amount),
           0
         )
       })),

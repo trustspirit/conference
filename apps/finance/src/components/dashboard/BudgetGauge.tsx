@@ -20,6 +20,8 @@ import {
 } from './chartTheme'
 import { krw } from './moneyFormat'
 import { cn } from '../../lib/cn'
+import { budgetBucket } from '../../lib/budgetUsage'
+import type { RequestStatus } from '../../types'
 
 interface Props {
   totalBudget: number
@@ -27,7 +29,7 @@ interface Props {
   /** Money still in flight: pending + reviewed (not yet approved). */
   pendingAmount: number
   /** Per-request data for the over-time chart. Omit to hide the chart toggle. */
-  requests?: { date: string; totalAmount: number; status: string }[]
+  requests?: GaugeRequest[]
 }
 
 /**
@@ -44,7 +46,7 @@ function computeRemaining(
 }
 
 type GaugeView = 'bar' | 'chart'
-type GaugeRequest = { date: string; totalAmount: number; status: string }
+type GaugeRequest = { date: string; totalAmount: number; status: RequestStatus }
 
 function Figure({
   swatch,
@@ -214,11 +216,11 @@ const ZOOM_THRESHOLD = 0.2
 function buildCumulativeSeries(requests: GaugeRequest[]) {
   const byDate: Record<string, { used: number; pending: number }> = {}
   for (const r of requests) {
-    if (r.status === 'cancelled') continue
+    const bucket = budgetBucket(r.status)
+    if (!bucket) continue
     byDate[r.date] ??= { used: 0, pending: 0 }
-    if (r.status === 'approved' || r.status === 'settled') byDate[r.date].used += r.totalAmount
-    else if (r.status === 'pending' || r.status === 'reviewed')
-      byDate[r.date].pending += r.totalAmount
+    if (bucket === 'spent') byDate[r.date].used += r.totalAmount
+    else byDate[r.date].pending += r.totalAmount
   }
   const dates = Object.keys(byDate).sort()
   if (dates.length === 0) return []

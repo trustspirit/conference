@@ -1,65 +1,65 @@
 import { describe, it, expect } from 'vitest'
-import { computeBudgetUsage } from './budgetUsage'
+import { budgetBucket, computeBudgetUsage } from './budgetUsage'
+
+const none = { krw: 0, usd: 0 }
+
+describe('budgetBucket', () => {
+  it('counts approved and settled as spent, pending and reviewed as in progress', () => {
+    expect(budgetBucket('approved')).toBe('spent')
+    expect(budgetBucket('settled')).toBe('spent')
+    expect(budgetBucket('pending')).toBe('inProgress')
+    expect(budgetBucket('reviewed')).toBe('inProgress')
+    expect(budgetBucket('rejected')).toBeNull()
+    expect(budgetBucket('force_rejected')).toBeNull()
+    expect(budgetBucket('cancelled')).toBeNull()
+  })
+})
 
 describe('computeBudgetUsage', () => {
   it('returns null without a total budget', () => {
     expect(
-      computeBudgetUsage({ usedKrw: 1000, usedUsd: 0, usdToKrwRate: 0, totalBudget: 0 })
+      computeBudgetUsage({
+        spent: { krw: 1000, usd: 0 },
+        inProgress: none,
+        usdToKrwRate: 0,
+        totalBudget: 0
+      })
     ).toBeNull()
   })
 
-  it('reports KRW usage against the default warning threshold', () => {
+  it('shows spent alone but warns on spent + in progress', () => {
     expect(
-      computeBudgetUsage({ usedKrw: 500_000, usedUsd: 0, usdToKrwRate: 0, totalBudget: 1_000_000 })
+      computeBudgetUsage({
+        spent: { krw: 500_000, usd: 0 },
+        inProgress: { krw: 400_000, usd: 0 },
+        usdToKrwRate: 0,
+        totalBudget: 1_000_000
+      })
     ).toEqual({
-      usedAmount: 500_000,
+      spentAmount: 500_000,
+      inProgressAmount: 400_000,
       percent: 50,
+      committedPercent: 90,
       warningThreshold: 85,
       exceeded: false,
-      warning: false
-    })
-  })
-
-  it('adds USD spending converted with the project rate', () => {
-    const usage = computeBudgetUsage({
-      usedKrw: 500_000,
-      usedUsd: 400,
-      usdToKrwRate: 1400,
-      totalBudget: 1_000_000
-    })
-    expect(usage).toEqual({
-      usedAmount: 1_060_000,
-      percent: 106,
-      warningThreshold: 85,
-      exceeded: true,
       warning: true
     })
   })
 
-  it('ignores USD when no rate is configured', () => {
-    const usage = computeBudgetUsage({
-      usedKrw: 500_000,
-      usedUsd: 400,
-      usdToKrwRate: 0,
-      totalBudget: 1_000_000
-    })
-    expect(usage?.percent).toBe(50)
+  it('converts USD with the project rate and ignores it without one', () => {
+    const args = { spent: { krw: 500_000, usd: 400 }, inProgress: none, totalBudget: 1_000_000 }
+    expect(computeBudgetUsage({ ...args, usdToKrwRate: 1400 })?.spentAmount).toBe(1_060_000)
+    expect(computeBudgetUsage({ ...args, usdToKrwRate: 0 })?.spentAmount).toBe(500_000)
   })
 
   it('honours a project-specific warning threshold', () => {
     const usage = computeBudgetUsage({
-      usedKrw: 700_000,
-      usedUsd: 0,
+      spent: { krw: 700_000, usd: 0 },
+      inProgress: none,
       usdToKrwRate: 0,
       totalBudget: 1_000_000,
       warningThreshold: 70
     })
-    expect(usage).toEqual({
-      usedAmount: 700_000,
-      percent: 70,
-      warningThreshold: 70,
-      exceeded: false,
-      warning: true
-    })
+    expect(usage?.warning).toBe(true)
   })
 })

@@ -6,7 +6,6 @@ import {
   sortItems,
   type BudgetCodeItemRow
 } from './budgetCodeItemSelectors'
-import { BUDGET_COUNTED_STATUSES } from '../../lib/budgetStatuses'
 import type { PaymentRequest } from '../../types'
 
 const baseRequest = (overrides: Partial<PaymentRequest> = {}): PaymentRequest =>
@@ -54,7 +53,7 @@ describe('flattenRequestsToItems', () => {
         ]
       })
     ]
-    const rows = flattenRequestsToItems(reqs, 1300, BUDGET_COUNTED_STATUSES)
+    const rows = flattenRequestsToItems(reqs, 1300)
     expect(rows).toHaveLength(2)
     expect(rows[0]).toMatchObject({
       requestId: 'r1',
@@ -78,7 +77,7 @@ describe('flattenRequestsToItems', () => {
         date: '2026-02-10' // user-entered date differs; createdAt wins
       })
     ]
-    const rows = flattenRequestsToItems(reqs, 1300, BUDGET_COUNTED_STATUSES)
+    const rows = flattenRequestsToItems(reqs, 1300)
     expect(rows[0].date).toBe('2026-02-15')
   })
 
@@ -92,12 +91,12 @@ describe('flattenRequestsToItems', () => {
         createdAt: undefined as unknown as PaymentRequest['createdAt']
       })
     ]
-    const rows = flattenRequestsToItems(reqs, 1300, BUDGET_COUNTED_STATUSES)
+    const rows = flattenRequestsToItems(reqs, 1300)
     expect(rows[0].date).toBe('2025-12-31')
     expect(rows[0].date.startsWith('1970')).toBe(false)
   })
 
-  it('excludes requests whose status is not in the counted set', () => {
+  it('keeps only spent and in-progress requests', () => {
     const reqs = [
       baseRequest({ id: 'r1', status: 'approved' }),
       baseRequest({ id: 'r2', status: 'pending' }),
@@ -107,8 +106,8 @@ describe('flattenRequestsToItems', () => {
       baseRequest({ id: 'r6', status: 'reviewed' }),
       baseRequest({ id: 'r7', status: 'settled' })
     ]
-    const rows = flattenRequestsToItems(reqs, 1300, BUDGET_COUNTED_STATUSES)
-    expect(rows.map((r) => r.requestId).sort()).toEqual(['r1', 'r6', 'r7'])
+    const rows = flattenRequestsToItems(reqs, 1300)
+    expect(rows.map((r) => r.requestId).sort()).toEqual(['r1', 'r2', 'r6', 'r7'])
   })
 
   it('converts USD items to KRW using the provided rate and keeps the USD amount', () => {
@@ -117,7 +116,7 @@ describe('flattenRequestsToItems', () => {
         items: [{ description: 'gear', budgetCode: 5200, amount: 100, currency: 'USD' }]
       })
     ]
-    const rows = flattenRequestsToItems(reqs, 1300, BUDGET_COUNTED_STATUSES)
+    const rows = flattenRequestsToItems(reqs, 1300)
     expect(rows[0].amountKrw).toBe(130000)
     expect(rows[0].amountUsd).toBe(100)
   })
@@ -128,7 +127,7 @@ describe('flattenRequestsToItems', () => {
         items: [{ description: 'gear', budgetCode: 5200, amount: 100, currency: 'USD' }]
       })
     ]
-    const rows = flattenRequestsToItems(reqs, 0, BUDGET_COUNTED_STATUSES)
+    const rows = flattenRequestsToItems(reqs, 0)
     expect(rows[0].amountKrw).toBe(0)
     expect(rows[0].amountUsd).toBe(100)
   })
@@ -139,7 +138,7 @@ describe('flattenRequestsToItems', () => {
         items: [{ description: 'legacy', budgetCode: 5400, amount: 50000 }]
       })
     ]
-    const rows = flattenRequestsToItems(reqs, 0, BUDGET_COUNTED_STATUSES)
+    const rows = flattenRequestsToItems(reqs, 0)
     expect(rows[0].amountKrw).toBe(50000)
     expect(rows[0].amountUsd).toBe(0)
   })

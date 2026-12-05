@@ -1,4 +1,5 @@
 import { firestoreToDate } from '../../lib/utils'
+import { budgetBucket, toBudgetKrw } from '../../lib/budgetUsage'
 import type { Committee, PaymentRequest, RequestStatus } from '../../types'
 
 export interface BudgetCodeItemRow {
@@ -42,24 +43,16 @@ function submissionDate(req: PaymentRequest): string {
 
 export function flattenRequestsToItems(
   requests: PaymentRequest[],
-  usdToKrwRate: number,
-  countedStatuses: readonly RequestStatus[]
+  usdToKrwRate: number
 ): BudgetCodeItemRow[] {
-  const counted = new Set<RequestStatus>(countedStatuses)
   const rows: BudgetCodeItemRow[] = []
   for (const req of requests) {
-    if (!counted.has(req.status)) continue
+    if (!budgetBucket(req.status)) continue
     const date = submissionDate(req)
     req.items.forEach((item, itemIndex) => {
       const isUsd = item.currency === 'USD'
       const amountUsd = isUsd ? item.amount : 0
-      // Round like the server summary (projectSummary.ts) so item-list totals
-      // match the dashboard stats to the won.
-      const amountKrw = isUsd
-        ? usdToKrwRate > 0
-          ? Math.round(item.amount * usdToKrwRate)
-          : 0
-        : item.amount
+      const amountKrw = isUsd ? toBudgetKrw(0, item.amount, usdToKrwRate) : item.amount
       rows.push({
         requestId: req.id,
         itemIndex,

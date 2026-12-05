@@ -1,38 +1,72 @@
+import type { RequestStatus } from '../types'
+
+// The one budget rule (mirrored in functions/src/lib/projectSummary.ts):
+// spent = approved + settled, in progress = pending + reviewed, the rest is not spending.
+export const SPENT_STATUSES = ['approved', 'settled'] as const satisfies readonly RequestStatus[]
+export const IN_PROGRESS_STATUSES = [
+  'pending',
+  'reviewed'
+] as const satisfies readonly RequestStatus[]
+export const BUDGET_STATUSES: readonly RequestStatus[] = [
+  ...IN_PROGRESS_STATUSES,
+  ...SPENT_STATUSES
+]
+
+export type BudgetBucket = 'spent' | 'inProgress'
+
+export function budgetBucket(status: RequestStatus): BudgetBucket | null {
+  if ((SPENT_STATUSES as readonly RequestStatus[]).includes(status)) return 'spent'
+  if ((IN_PROGRESS_STATUSES as readonly RequestStatus[]).includes(status)) return 'inProgress'
+  return null
+}
+
+/** USD converted at the project rate; with no rate (0) USD contributes nothing. */
+export function toBudgetKrw(krw: number, usd: number, usdToKrwRate: number): number {
+  return krw + (usdToKrwRate > 0 ? Math.round(usd * usdToKrwRate) : 0)
+}
+
+export const DEFAULT_BUDGET_WARNING_THRESHOLD = 85
+
 export interface BudgetUsage {
-  /** KRW, USD converted at the project rate. */
-  usedAmount: number
+  spentAmount: number
+  inProgressAmount: number
+  /** Spent share of the budget. */
   percent: number
+  /** Spent + in-progress share; what the warning judges. */
+  committedPercent: number
   warningThreshold: number
   exceeded: boolean
   warning: boolean
 }
 
-const DEFAULT_BUDGET_WARNING_THRESHOLD = 85
+interface Sums {
+  krw: number
+  usd: number
+}
 
-/**
- * Budget usage as shown in the warning banner. USD spending is converted with the
- * project rate, matching the dashboard; with no rate (0) USD contributes nothing.
- * Returns null when the project has no total budget to compare against.
- */
+/** Returns null when the project has no total budget to compare against. */
 export function computeBudgetUsage(params: {
-  usedKrw: number
-  usedUsd: number
+  spent: Sums
+  inProgress: Sums
   usdToKrwRate: number
   totalBudget: number
   warningThreshold?: number
 }): BudgetUsage | null {
-  const { usedKrw, usedUsd, usdToKrwRate, totalBudget } = params
+  const { spent, inProgress, usdToKrwRate, totalBudget } = params
   if (totalBudget <= 0) return null
 
-  const usedAmount = usedKrw + (usdToKrwRate > 0 ? Math.round(usedUsd * usdToKrwRate) : 0)
-  const percent = Math.round((usedAmount / totalBudget) * 100)
+  const spentAmount = toBudgetKrw(spent.krw, spent.usd, usdToKrwRate)
+  const inProgressAmount = toBudgetKrw(inProgress.krw, inProgress.usd, usdToKrwRate)
+  const committedPercent = Math.round(((spentAmount + inProgressAmount) / totalBudget) * 100)
   const warningThreshold = params.warningThreshold ?? DEFAULT_BUDGET_WARNING_THRESHOLD
 
   return {
-    usedAmount,
-    percent,
+    spentAmount,
+    inProgressAmount,
+    percent: Math.round((spentAmount / totalBudget) * 100),
+    committedPercent,
     warningThreshold,
-    exceeded: percent >= 100,
-    warning: percent >= warningThreshold
+    exceeded: committedPercent >= 100,
+    warning: committedPercent >= warningThreshold
   }
 }

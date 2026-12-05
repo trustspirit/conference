@@ -9,8 +9,7 @@ import UnsavedChangesGuard from './UnsavedChangesGuard'
 import SaveRow from './SaveRow'
 import { roleNameValues } from '../../lib/roleNames'
 import { DEFAULT_APPROVAL_THRESHOLD } from '../../lib/roles'
-
-const DEFAULT_WARNING_PERCENT = 85
+import { DEFAULT_BUDGET_WARNING_THRESHOLD } from '../../lib/budgetUsage'
 
 const digitsOnly = (value: string) => value.replace(/\D/g, '')
 const withThousands = (digits: string) => (digits ? Number(digits).toLocaleString('ko-KR') : '')
@@ -21,7 +20,7 @@ function savedValues(project: Project) {
     description: project.description || '',
     documentNo: project.documentNo || '',
     threshold: String(project.directorApprovalThreshold ?? DEFAULT_APPROVAL_THRESHOLD),
-    warningPct: String(project.budgetWarningThreshold ?? DEFAULT_WARNING_PERCENT),
+    warningPct: String(project.budgetWarningThreshold ?? DEFAULT_BUDGET_WARNING_THRESHOLD),
     perKmRate: String(project.perKmRate ?? DEFAULT_PER_KM_RATE),
     ccReportTitle: project.corporateCardReportTitle || '',
     receiptSize: project.defaultReceiptDisplaySize ?? DEFAULT_RECEIPT_DISPLAY_SIZE

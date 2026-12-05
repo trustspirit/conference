@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { ToastProvider } from 'trust-ui-react'
 import ko from '../locales/ko.json'
 import type { PaymentRequest } from '../types'
+import type { BudgetUsage } from '../lib/budgetUsage'
 import HomePage from './HomePage'
 
 const state = vi.hoisted(() => ({
@@ -16,12 +17,7 @@ const state = vi.hoisted(() => ({
   open: [] as unknown[],
   approved: [] as unknown[],
   joins: [] as unknown[],
-  budget: null as null | {
-    usedAmount: number
-    percent: number
-    warning: boolean
-    exceeded: boolean
-  },
+  budget: null as null | BudgetUsage,
   calls: { open: [] as unknown[], approved: [] as unknown[], joins: [] as unknown[] }
 }))
 
@@ -74,6 +70,16 @@ vi.mock('../hooks/queries/useSignupRequest', () => ({
   }
 }))
 vi.mock('../hooks/useBudgetUsage', () => ({ useBudgetUsage: () => state.budget }))
+
+const usage = (spentAmount: number, percent: number): BudgetUsage => ({
+  spentAmount,
+  inProgressAmount: 0,
+  percent,
+  committedPercent: percent,
+  warningThreshold: 85,
+  warning: false,
+  exceeded: false
+})
 
 const completeUser = {
   uid: 'me',
@@ -148,7 +154,7 @@ describe('HomePage', () => {
 
   it('gives a plain member the new-request button and their requests only', () => {
     state.open = [req({})]
-    state.budget = { usedAmount: 400_000, percent: 40, warning: false, exceeded: false }
+    state.budget = usage(400_000, 40)
     renderHome()
     expect(screen.getByRole('button', { name: ko.myRequests.newRequest })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: ko.home.mineTitle })).toBeInTheDocument()
@@ -188,7 +194,7 @@ describe('HomePage', () => {
   })
 
   it('shows the budget only to roles that see the dashboard', () => {
-    state.budget = { usedAmount: 420_000, percent: 42, warning: false, exceeded: false }
+    state.budget = usage(420_000, 42)
     asRole('approver_ops')
     const { unmount } = renderHome()
     expect(screen.queryByRole('region', { name: ko.home.budgetTitle })).toBeNull()
