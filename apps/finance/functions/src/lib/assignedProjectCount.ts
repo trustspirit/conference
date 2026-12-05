@@ -22,13 +22,14 @@ export function changedMemberUids(
   return [...added, ...removed]
 }
 
-/** 배정 수 갱신 패치. 프로젝트가 하나라도 생기면 가입 요청 필드를 지운다. */
+/** 배정 수 갱신 패치. 프로젝트가 하나라도 생기면 가입 요청·거절 표시를 지운다. */
 export function assignmentPatch(count: number): Record<string, unknown> {
   if (count > 0) {
     return {
       assignedProjectCount: count,
       requestedProjectId: FieldValue.delete(),
-      requestedAt: FieldValue.delete()
+      requestedAt: FieldValue.delete(),
+      joinRequestDeclined: FieldValue.delete()
     }
   }
   return { assignedProjectCount: 0 }

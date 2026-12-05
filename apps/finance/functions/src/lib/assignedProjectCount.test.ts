@@ -40,6 +40,7 @@ describe('assignmentPatch', () => {
     expect(patch.assignedProjectCount).toBe(2)
     expect((patch.requestedProjectId as FieldValue).isEqual(FieldValue.delete())).toBe(true)
     expect((patch.requestedAt as FieldValue).isEqual(FieldValue.delete())).toBe(true)
+    expect((patch.joinRequestDeclined as FieldValue).isEqual(FieldValue.delete())).toBe(true)
   })
 
   it('only sets the count when the user has no project', () => {
