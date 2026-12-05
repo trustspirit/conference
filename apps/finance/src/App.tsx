@@ -17,16 +17,17 @@ import { ProjectProvider } from './contexts/ProjectContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import OnboardingRedirect from './components/OnboardingRedirect'
 import { PageSkeleton } from './components/skeletons'
+import BootGate from './components/BootGate'
 import ErrorBoundary from './components/ErrorBoundary'
 import AwaitingAssignmentPage from './pages/AwaitingAssignmentPage'
 import AwaitingAssignmentRoute from './components/AwaitingAssignmentRoute'
 import NoProjectsPage from './pages/NoProjectsPage'
+import LoginPage from './pages/LoginPage'
 import { effectiveSystemRole } from './hooks/useProjectRole'
 import { ChatProvider } from './contexts/ChatContext'
 import RoleLabelsSync from './contexts/RoleLabelsSync'
 import { ROUTE_ROLES } from './lib/roles'
 
-const LoginPage = lazy(() => import('./pages/LoginPage'))
 const HomePage = lazy(() => import('./pages/HomePage'))
 const RequestFormPage = lazy(() => import('./pages/RequestFormPage'))
 const RequestDetailPage = lazy(() => import('./pages/RequestDetailPage'))
@@ -73,13 +74,15 @@ function AppLayout() {
     <ProjectProvider>
       <ChatProvider>
         <ErrorBoundary>
-          <Suspense fallback={<PageSkeleton />}>
-            <OnboardingRedirect>
-              <AssignmentGuard>
-                <Outlet />
-              </AssignmentGuard>
-            </OnboardingRedirect>
-          </Suspense>
+          <BootGate>
+            <Suspense fallback={<PageSkeleton />}>
+              <OnboardingRedirect>
+                <AssignmentGuard>
+                  <Outlet />
+                </AssignmentGuard>
+              </OnboardingRedirect>
+            </Suspense>
+          </BootGate>
         </ErrorBoundary>
       </ChatProvider>
     </ProjectProvider>

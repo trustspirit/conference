@@ -7,7 +7,6 @@ import OnboardingPage from './OnboardingPage'
 const state = vi.hoisted(() => ({
   user: { uid: 'u1' } as Record<string, unknown> | null,
   appUser: null as Record<string, unknown> | null,
-  loading: false,
   logout: vi.fn(),
   updateDoc: vi.fn()
 }))
@@ -27,7 +26,6 @@ vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({
     user: state.user,
     appUser: state.appUser,
-    loading: state.loading,
     logout: state.logout
   })
 }))
@@ -106,7 +104,6 @@ function renderPage(entry = '/welcome') {
 beforeEach(() => {
   state.user = { uid: 'u1' }
   state.appUser = pendingUser
-  state.loading = false
   state.logout = vi.fn()
   state.updateDoc = vi.fn().mockResolvedValue(undefined)
 })
@@ -134,22 +131,6 @@ describe('OnboardingPage', () => {
     state.appUser = null
     renderPage()
     expect(screen.getByText('login')).toBeInTheDocument()
-  })
-
-  it('waits for the user doc instead of redirecting while it loads', () => {
-    state.appUser = null
-    const { rerender } = renderPage()
-    expect(screen.queryByText('home')).not.toBeInTheDocument()
-    state.appUser = pendingUser
-    rerender(
-      <MemoryRouter initialEntries={['/welcome']}>
-        <Routes>
-          <Route path="/welcome" element={<OnboardingPage />} />
-          <Route path="/" element={<div>home</div>} />
-        </Routes>
-      </MemoryRouter>
-    )
-    expect(screen.getByText('1 / 5')).toBeInTheDocument()
   })
 
   it('writes the marker exactly once on reaching the optional steps', () => {

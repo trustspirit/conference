@@ -6,7 +6,6 @@ import ProtectedRoute from './ProtectedRoute'
 const state = vi.hoisted(() => ({
   user: null as { uid: string } | null,
   appUser: null as { uid: string; assignedProjectCount?: number } | null,
-  loading: false,
   project: null as { id: string } | null,
   role: null as string | null
 }))
@@ -15,10 +14,10 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'ko' } })
 }))
 vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => ({ user: state.user, appUser: state.appUser, loading: state.loading })
+  useAuth: () => ({ user: state.user, appUser: state.appUser })
 }))
 vi.mock('../contexts/ProjectContext', () => ({
-  useProject: () => ({ currentProject: state.project, loading: false })
+  useProject: () => ({ currentProject: state.project })
 }))
 vi.mock('../pages/NoProjectsPage', () => ({ default: () => null }))
 vi.mock('../pages/AwaitingAssignmentPage', () => ({ default: () => null }))
@@ -30,7 +29,6 @@ vi.mock('../hooks/useProjectRole', () => ({
 beforeEach(() => {
   state.user = null
   state.appUser = null
-  state.loading = false
   state.project = null
   state.role = null
 })
@@ -63,6 +61,7 @@ describe('ProtectedRoute on the waiting screen', () => {
 
   it('shows the screen to a signed-in user', () => {
     state.user = { uid: 'u1' }
+    state.appUser = { uid: 'u1' }
     renderAt('/awaiting-assignment')
     expect(screen.getByText('waiting')).toBeInTheDocument()
   })
@@ -101,16 +100,9 @@ describe('ProtectedRoute on the main page', () => {
     expect(screen.queryByText('home')).toBeNull()
   })
 
-  it('shows the main page skeleton, not the login screen, while the session restores', () => {
-    state.loading = true
-    renderApp('/')
-    expect(screen.getByTestId('home-skeleton')).toBeInTheDocument()
-    expect(screen.queryByText('login')).toBeNull()
-    expect(screen.queryByText('home')).toBeNull()
-  })
-
   it('shows the main page to a signed-in user', () => {
     state.user = { uid: 'u1' }
+    state.appUser = { uid: 'u1' }
     renderApp('/')
     expect(screen.getByText('home')).toBeInTheDocument()
   })

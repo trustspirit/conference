@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../contexts/AuthContext'
 import { Navigate } from 'react-router-dom'
 import BrandShell from '../components/BrandShell'
-import SessionCheck from '../components/SessionCheck'
 import { roleNameValues } from '../lib/roleNames'
 
 const LOGIN_TIMEOUT_MS = 30_000
@@ -34,7 +33,7 @@ function GoogleMark() {
 
 export default function LoginPage() {
   const { t } = useTranslation()
-  const { user, loading, signInWithGoogle } = useAuth()
+  const { user, signInWithGoogle } = useAuth()
   const [signingIn, setSigningIn] = useState(false)
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -62,10 +61,6 @@ export default function LoginPage() {
   }
 
   if (user) return <Navigate to="/" replace />
-  // Until Firebase restores the session we can't tell a returning user from a
-  // new one, so say we're checking instead of flashing the login screen.
-  if (loading) return <SessionCheck />
-  const busy = loading || signingIn
 
   return (
     <BrandShell title={t('auth.loginTitle')} description={t('auth.loginSubtitle')}>
@@ -75,12 +70,12 @@ export default function LoginPage() {
         type="button"
         className="gsi-button"
         onClick={handleSignIn}
-        disabled={busy}
-        aria-busy={busy}
+        disabled={signingIn}
+        aria-busy={signingIn}
       >
         <GoogleMark />
         <span className="gsi-button__label">
-          {loading ? t('auth.loading') : signingIn ? t('auth.signingIn') : t('auth.googleLogin')}
+          {signingIn ? t('auth.signingIn') : t('auth.googleLogin')}
         </span>
       </button>
       <p className="mt-4 text-xs leading-relaxed text-finance-muted">

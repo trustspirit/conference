@@ -6,7 +6,6 @@ import { db } from '@conference/firebase'
 import { useAuth } from '../contexts/AuthContext'
 import BrandShell from '../components/BrandShell'
 import TextLink from '../components/TextLink'
-import { PageSkeleton } from '../components/skeletons'
 import BasicsStep from '../components/onboarding/BasicsStep'
 import BankStep from '../components/onboarding/BankStep'
 import BankBookStep from '../components/onboarding/BankBookStep'
@@ -32,10 +31,8 @@ const STEP_COMPONENTS: Record<OnboardingStep, ComponentType<StepProps>> = {
 }
 
 export default function OnboardingPage() {
-  const { user, appUser, loading } = useAuth()
-  if (loading) return <PageSkeleton />
-  if (!user) return <Navigate to="/login" replace />
-  if (!appUser) return <PageSkeleton />
+  const { appUser } = useAuth()
+  if (!appUser) return <Navigate to="/login" replace />
   return <OnboardingFlow appUser={appUser} />
 }
 

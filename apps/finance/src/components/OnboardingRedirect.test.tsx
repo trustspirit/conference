@@ -1,19 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import OnboardingRedirect from './OnboardingRedirect'
 
 const state = vi.hoisted(() => ({
-  user: null as { uid: string } | null,
-  appUser: null as Record<string, unknown> | null,
-  userDocError: false,
-  retryUserDoc: vi.fn()
+  appUser: null as Record<string, unknown> | null
 }))
 
 vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => state
 }))
-vi.mock('./SessionCheck', () => ({ default: () => <div>checking</div> }))
 
 const newUser = { uid: 'u1', displayName: '', systemRole: 'member', assignedProjectCount: 0 }
 const doneUser = {
@@ -47,9 +43,7 @@ function renderAt(path: string) {
 }
 
 beforeEach(() => {
-  state.user = { uid: 'u1' }
   state.appUser = newUser
-  state.userDocError = false
 })
 
 describe('OnboardingRedirect', () => {
@@ -87,30 +81,7 @@ describe('OnboardingRedirect', () => {
     expect(screen.getByText('page')).toBeInTheDocument()
   })
 
-  it('says it is checking, not the app, before the user doc has loaded', () => {
-    state.appUser = null
-    renderAt('/my-requests')
-    expect(screen.getByText('checking')).toBeInTheDocument()
-    expect(screen.queryByText('page')).toBeNull()
-  })
-
-  it.each(['/login', '/profile'])('leaves %s alone before the user doc has loaded', (path) => {
-    state.appUser = null
-    renderAt(path)
-    expect(screen.getByText('page')).toBeInTheDocument()
-  })
-
-  it('offers retry instead of checking forever when the user doc fails to load', () => {
-    state.appUser = null
-    state.userDocError = true
-    renderAt('/profile')
-    fireEvent.click(screen.getByRole('button', { name: /다시 시도|retry/i }))
-    expect(state.retryUserDoc).toHaveBeenCalled()
-    expect(screen.queryByText('page')).toBeNull()
-  })
-
   it('leaves a signed-out visitor alone', () => {
-    state.user = null
     state.appUser = null
     renderAt('/my-requests')
     expect(screen.getByText('page')).toBeInTheDocument()

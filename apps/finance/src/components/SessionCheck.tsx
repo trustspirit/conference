@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next'
 
 /**
- * Shown only while the next screen is unknown (Firebase restoring the session on
- * /login, or the user doc on its way so the first-run guide may still be due).
- * Where the page is known, use its skeleton instead. index.html carries a static
- * copy of the same markup so nothing jumps when React takes over.
+ * Shown by BootGate only while the next screen is unknown (session, user doc or
+ * projects still loading). Where the page is known, use its skeleton instead.
+ * index.html carries a static copy of the same markup so nothing jumps when React
+ * takes over.
  */
 export default function SessionCheck() {
   const { t } = useTranslation()

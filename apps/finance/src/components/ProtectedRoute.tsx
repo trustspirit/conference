@@ -5,7 +5,6 @@ import { useProjectRole, effectiveSystemRole } from '../hooks/useProjectRole'
 import { ProjectRole } from '../types'
 import NoProjectsPage from '../pages/NoProjectsPage'
 import AwaitingAssignmentPage from '../pages/AwaitingAssignmentPage'
-import { PageSkeleton } from './skeletons'
 
 interface Props {
   children: React.ReactNode
@@ -13,17 +12,13 @@ interface Props {
 }
 
 export default function ProtectedRoute({ children, requiredRoles }: Props) {
-  const { user, appUser, loading: authLoading } = useAuth()
-  const { currentProject, loading: projectsLoading } = useProject()
+  const { user, appUser } = useAuth()
+  const { currentProject } = useProject()
   const projectRole = useProjectRole()
 
-  if (authLoading) return <PageSkeleton />
-  if (!user) return <Navigate to="/login" replace />
+  if (!user || !appUser) return <Navigate to="/login" replace />
 
   if (requiredRoles) {
-    // The role is null until projects load; redirecting earlier would bounce staff on a hard refresh.
-    if (!appUser || projectsLoading) return <PageSkeleton />
-
     // assignedProjectCount still counts a soft-deleted project.
     if (!currentProject && (appUser.assignedProjectCount ?? 0) > 0) {
       const sys = effectiveSystemRole(appUser)
