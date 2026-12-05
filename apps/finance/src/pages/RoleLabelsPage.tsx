@@ -17,8 +17,8 @@ import UnsavedChangesGuard from '../components/settings/UnsavedChangesGuard'
 import ConfirmActionDialog, { type ConfirmAction } from '../components/settings/ConfirmActionDialog'
 import RequestFormActions from '../components/requestForm/RequestFormActions'
 import RoleLabelRow, { type Lang } from '../components/roleLabels/RoleLabelRow'
-import { toolName } from '../components/usageGuide/guideCopy'
-import { commonToolIds } from '../components/roleLabels/permissionSummary'
+import { screenName } from '../components/usageGuide/guideCopy'
+import { commonScreenIds } from '../components/roleLabels/permissionSummary'
 
 type Draft = Record<Lang, Record<RoleKey, string>>
 type RoleNames = Record<Lang, string>
@@ -144,8 +144,8 @@ export default function RoleLabelsPage() {
           <p className="mb-2 text-xs leading-relaxed text-finance-muted">
             {t('roleLabels.thresholdNote')}{' '}
             {t('roleLabels.commonTools', {
-              tools: commonToolIds()
-                .map((id) => toolName(t, id))
+              tools: commonScreenIds()
+                .map((id) => screenName(t, id))
                 .join(t('usageGuide.listSeparator'))
             })}
           </p>

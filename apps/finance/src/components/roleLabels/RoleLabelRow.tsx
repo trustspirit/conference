@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Button, TextField } from 'trust-ui-react'
 import { defaultRoleName, roleNameValues, type RoleKey } from '../../lib/roleNames'
-import { toolName } from '../usageGuide/guideCopy'
+import { screenName } from '../usageGuide/guideCopy'
 import { roleSummary, type CommitteeScope } from './permissionSummary'
 
 export type Lang = 'ko' | 'en'
@@ -95,13 +95,12 @@ export default function RoleLabelRow({
         </div>
       </div>
       <div className="min-w-0 lg:pt-1">
-        {roleKey === 'super_admin' ? (
-          <p className="text-sm text-finance-body">
+        {roleKey === 'super_admin' && (
+          <p className="mb-2 text-sm text-finance-body">
             {t('roleLabels.superAdminSummary', roleNameValues(t))}
           </p>
-        ) : (
-          <PermissionSummary t={t} role={roleKey} heading={heading} />
         )}
+        <PermissionSummary t={t} role={roleKey} heading={heading} />
       </div>
     </li>
   )
@@ -110,15 +109,7 @@ export default function RoleLabelRow({
 const committeeShort = (t: TFunction, c: CommitteeScope) =>
   t(`roleLabels.committeeShort.${c.committee}`)
 
-function PermissionSummary({
-  t,
-  role,
-  heading
-}: {
-  t: TFunction
-  role: Exclude<RoleKey, 'super_admin'>
-  heading: string
-}) {
+function PermissionSummary({ t, role, heading }: { t: TFunction; role: RoleKey; heading: string }) {
   const summary = roleSummary(role)
   const term = 'pt-0.5 text-xs text-finance-muted'
   const desc = 'min-w-0 break-words text-sm text-finance-body'
@@ -175,8 +166,8 @@ function PermissionSummary({
       )}
       <dt className={term}>{t('roleLabels.tools')}</dt>
       <dd className={desc}>
-        {summary.tools.length > 0
-          ? summary.tools.map((id) => toolName(t, id)).join(t('usageGuide.listSeparator'))
+        {summary.screens.length > 0
+          ? summary.screens.map((id) => screenName(t, id)).join(t('usageGuide.listSeparator'))
           : t('roleLabels.noExtraTools')}
       </dd>
     </dl>

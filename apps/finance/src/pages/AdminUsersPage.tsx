@@ -303,11 +303,12 @@ export default function AdminUsersPage() {
       <PageHeader
         title={t('users.title')}
         description={currentProject.name}
-        action={
-          effectiveSystemRole(currentUser) === 'super_admin'
-            ? { label: t('superAdmin.title'), to: '/super-admin/users', variant: 'link' as const }
-            : undefined
-        }
+        actions={[
+          { label: t('members.roleGuideLink'), to: '/guide', variant: 'link' as const },
+          ...(effectiveSystemRole(currentUser) === 'super_admin'
+            ? [{ label: t('superAdmin.title'), to: '/super-admin/users', variant: 'link' as const }]
+            : [])
+        ]}
       />
 
       <div className="mb-6">

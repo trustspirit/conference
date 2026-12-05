@@ -21,6 +21,16 @@ interface TaskInput {
   usdRate: number
 }
 
+/** Roles that get the 처리할 일 panel on Home: anyone who reviews, approves, settles or admits members. */
+export function hasHomeTasks(role: ProjectRole | null): boolean {
+  return (
+    can(role, 'request.review') ||
+    can(role, 'request.finalApprove') ||
+    can(role, 'request.settle') ||
+    role === 'admin'
+  )
+}
+
 /** Counts the same stage queues the request page walks through, so a count never includes what the viewer can't act on. */
 export function homeTaskCounts({
   role,

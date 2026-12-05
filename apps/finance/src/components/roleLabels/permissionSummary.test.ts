@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { GUIDE_ROLES, roleTools, stageActive } from '../../lib/usageGuide'
-import { commonToolIds, roleSummary } from './permissionSummary'
+import { GUIDE_ROLES, roleScreens, stageActive } from '../../lib/usageGuide'
+import { commonScreenIds, roleSummary } from './permissionSummary'
 
 describe('roleSummary', () => {
   it('marks the stages each role acts in, from the permission matrix', () => {
@@ -37,15 +37,15 @@ describe('roleSummary', () => {
     ])
   })
 
-  it('lists only the tools not every role has', () => {
-    const common = commonToolIds()
-    expect(common).toEqual(expect.arrayContaining(['profile', 'assistant']))
+  it('lists only the screens not every role has', () => {
+    const common = commonScreenIds()
+    expect(common).toEqual(['home', 'projects', 'profile', 'guide', 'assistant'])
     for (const role of GUIDE_ROLES) {
-      const expected = roleTools(role)
+      const expected = roleScreens(role)
         .map((t) => t.id)
         .filter((id) => !common.includes(id))
-      expect(roleSummary(role).tools).toEqual(expected)
+      expect(roleSummary(role).screens).toEqual(expected)
     }
-    expect(roleSummary('user').tools).toEqual([])
+    expect(roleSummary('user').screens).toEqual([])
   })
 })

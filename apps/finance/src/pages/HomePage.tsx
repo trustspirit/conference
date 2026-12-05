@@ -23,6 +23,7 @@ import { missingPaymentInfo } from '../lib/onboarding'
 import { formatAmount } from '../lib/currency'
 import {
   MY_REQUESTS_ANCHOR,
+  hasHomeTasks,
   homeTaskCounts,
   myRequestTotals,
   type AmountTotal,
@@ -245,7 +246,7 @@ export default function HomePage() {
   const needsOpen = can(role, 'request.review') || can(role, 'request.finalApprove')
   const canSettle = can(role, 'request.settle')
   const isConferenceAdmin = role === 'admin'
-  const showTasks = !closed && (needsOpen || canSettle || isConferenceAdmin)
+  const showTasks = !closed && hasHomeTasks(role)
 
   const mine = useMyRequests(projectId, uid)
   // Same query (and cache) as the request page's approval queue.

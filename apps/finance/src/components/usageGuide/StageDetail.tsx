@@ -1,13 +1,20 @@
 import { useTranslation } from 'react-i18next'
-import type { ProjectRole } from '../../types'
 import TextLink from '../TextLink'
 import AskAiButton from './AskAiButton'
-import { roleNotes, stageActive, stageScope, type GuideStage } from '../../lib/usageGuide'
 import {
+  guideProjectRole,
+  roleNotes,
+  stageActive,
+  stageScope,
+  type GuideRole,
+  type GuideStage
+} from '../../lib/usageGuide'
+import {
+  approveLimitText,
+  bandLabels,
   directorRequestApprovers,
   directorRoles,
-  formatThreshold,
-  highAmountApprovers,
+  guideRoleName,
   roleList,
   sharedNames,
   stageLink,
@@ -15,7 +22,7 @@ import {
 } from './guideCopy'
 
 interface Props {
-  role: ProjectRole
+  role: GuideRole
   stage: GuideStage
   threshold: number
   /** Links are offered only when the selected role is the viewer's own, in a current project. */
@@ -25,16 +32,17 @@ interface Props {
 
 export default function StageDetail({ role, stage, threshold, linksEnabled, onAsk }: Props) {
   const { t } = useTranslation()
-  const active = stageActive(role, stage)
-  const amount = formatThreshold(t, threshold)
-  const link = linksEnabled ? stageLink(role, stage) : undefined
+  const projectRole = guideProjectRole(role)
+  const active = stageActive(projectRole, stage)
+  const bands = bandLabels(t, threshold)
+  const link = linksEnabled ? stageLink(projectRole, stage) : undefined
   const steps = t(`usageGuide.stages.${stage}.steps`, {
-    amount,
-    highApprovers: roleList(t, highAmountApprovers(threshold)),
+    limitRule: approveLimitText(t, threshold),
     ...sharedNames(t)
   }).split('\n')
   const notes = roleNotes(role, stage)
-  const scope = stage === 'review' || stage === 'approve' ? stageScope(role, stage, threshold) : []
+  const scope =
+    stage === 'review' || stage === 'approve' ? stageScope(projectRole, stage, threshold) : []
 
   return (
     <div>
@@ -61,10 +69,10 @@ export default function StageDetail({ role, stage, threshold, linksEnabled, onAs
                   {t('usageGuide.scopeCommittee')}
                 </th>
                 <th scope="col" className="px-3 py-2 text-center font-medium">
-                  {t('usageGuide.bandBelow', { amount })}
+                  {bands.below}
                 </th>
                 <th scope="col" className="px-3 py-2 text-center font-medium">
-                  {t('usageGuide.bandAbove', { amount })}
+                  {bands.above}
                 </th>
               </tr>
             </thead>
@@ -134,7 +142,9 @@ export default function StageDetail({ role, stage, threshold, linksEnabled, onAs
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         {link && <TextLink to={link}>{t('usageGuide.goToScreen')}</TextLink>}
         <AskAiButton
-          onClick={() => onAsk(t(`usageGuide.stages.${stage}.ask`, { role: t(`role.${role}`) }))}
+          onClick={() =>
+            onAsk(t(`usageGuide.stages.${stage}.ask`, { role: guideRoleName(t, role) }))
+          }
         />
       </div>
     </div>

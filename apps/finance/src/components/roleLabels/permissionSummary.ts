@@ -2,11 +2,13 @@ import type { Committee, ProjectRole } from '../../types'
 import {
   GUIDE_ROLES,
   GUIDE_STAGES,
-  roleTools,
+  guideProjectRole,
+  roleScreens,
   stageActive,
   stageScope,
-  type GuideStage,
-  type GuideToolId
+  type GuideRole,
+  type GuideScreenId,
+  type GuideStage
 } from '../../lib/usageGuide'
 
 export interface CommitteeScope {
@@ -19,13 +21,13 @@ export interface RoleSummary {
   stages: { stage: GuideStage; active: boolean }[]
   review: CommitteeScope[]
   approve: CommitteeScope[]
-  /** Screens beyond the ones every role has. */
-  tools: GuideToolId[]
+  /** Screens beyond the ones every role has, as the usage guide lists them. */
+  screens: GuideScreenId[]
 }
 
-/** Tools every role has, listed once for the page instead of on every row. */
-export function commonToolIds(): GuideToolId[] {
-  const [first, ...rest] = GUIDE_ROLES.map((r) => roleTools(r).map((t) => t.id))
+/** Screens every role has, listed once for the page instead of on every row. */
+export function commonScreenIds(): GuideScreenId[] {
+  const [first, ...rest] = GUIDE_ROLES.map((r) => roleScreens(r).map((s) => s.id))
   return first.filter((id) => rest.every((ids) => ids.includes(id)))
 }
 
@@ -41,14 +43,15 @@ function committeeScope(role: ProjectRole, stage: 'review' | 'approve'): Committ
 }
 
 /** What a role can do, derived from the same permission code as the usage guide. */
-export function roleSummary(role: ProjectRole): RoleSummary {
-  const common = commonToolIds()
+export function roleSummary(guideRole: GuideRole): RoleSummary {
+  const role = guideProjectRole(guideRole)
+  const common = commonScreenIds()
   return {
     stages: GUIDE_STAGES.map((stage) => ({ stage, active: stageActive(role, stage) })),
     review: stageActive(role, 'review') ? committeeScope(role, 'review') : [],
     approve: stageActive(role, 'approve') ? committeeScope(role, 'approve') : [],
-    tools: roleTools(role)
-      .map((t) => t.id)
+    screens: roleScreens(guideRole)
+      .map((s) => s.id)
       .filter((id) => !common.includes(id))
   }
 }

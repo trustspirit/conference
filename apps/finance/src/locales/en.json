@@ -709,7 +709,7 @@
       "threshold": {
         "title": "High-amount approval threshold",
         "owner": "Agree with Management HQ",
-        "body": "The default is 600,000 KRW. Requests above this amount cannot be approved by a regular approver; the committee's {{session_director}} or {{logistic_admin}}, the {{executive}} or the {{admin}} approves instead. The number of approval steps does not change. USD amounts are converted at the approved budget rate and added; if no rate is set, every request with USD counts as above the threshold. Agree on the threshold with Management HQ, then change it in Settings.",
+        "body": "The default is 600,000 KRW. Requests above this amount cannot be approved by the {{approver_ops}} or {{approver_prep}} (they can still reject them); the committee's {{session_director}} or {{logistic_admin}}, the {{executive}} or the {{admin}} approves instead. The number of approval steps does not change. Set it to 0 for no amount limit. USD amounts are converted at the approved budget rate and added; if no rate is set, every request with USD counts as above the threshold. Agree on the threshold with Management HQ, then change it in Settings.",
         "ask": "What is the high-amount approval threshold and how do I set it?"
       },
       "warning": {
@@ -732,14 +732,14 @@
       },
       "opsBudget": {
         "title": "Operations committee budget categories",
-        "owner": "{{finance_ops}} / {{session_director}}",
-        "body": "The operations committee budget is managed by creating categories in the Operations budget tab. The {{finance_ops}} or {{session_director}} should prepare the categories and amounts when the conference starts.",
+        "owner": "{{finance_ops}} / {{approver_ops}} / {{session_director}}",
+        "body": "The operations committee budget is managed by creating categories in the Ops committee budget tab of the dashboard. The {{finance_ops}}, {{approver_ops}}, {{session_director}} and {{admin}} can all view and edit that tab. Decide which of them prepares the categories and amounts when the conference starts.",
         "ask": "Who sets up the operations committee budget categories, and where?"
       },
       "members": {
         "title": "Members and roles",
         "owner": "{{admin}}",
-        "body": "Add the finance officers who review and the approvers, chairs ({{session_director}}, {{logistic_admin}}) and {{executive}} who approve, and assign their roles. Members sign up on their own; you pick their account under Management → Conference members → Add members and assign the role. The {{admin}} role cannot be assigned there. Make sure no review or approval role is left unfilled.",
+        "body": "Add the {{finance_ops}} and {{finance_prep}} who review, and the {{approver_ops}}, {{approver_prep}}, chairs ({{session_director}}, {{logistic_admin}}) and {{executive}} who approve, and assign their roles. Members sign up on their own; you pick their account under Management → Conference members → Add members and assign the role. People who chose this conference when signing up appear under Join requests on the same screen; pick a role and approve them. The {{admin}} role cannot be assigned there. Make sure no review or approval role is left unfilled.",
         "ask": "How do I add members and assign roles?"
       },
       "visibility": {
@@ -934,7 +934,8 @@
     "deleteAccount": "Delete account",
     "deleteAccountTitle": "Permanently delete this account?",
     "deleteAccountConfirm": "{{name}} ({{email}})'s account and uploaded personal files such as bank book copies will be permanently deleted. This can't be undone. Requests they filed stay on record.",
-    "accountDeleted": "Deleted {{name}}'s account."
+    "accountDeleted": "Deleted {{name}}'s account.",
+    "roleGuideLink": "What each role can do"
   },
   "noProjects": {
     "title": "No conferences yet",
@@ -1003,7 +1004,7 @@
   },
   "usageGuide": {
     "title": "How to use",
-    "intro": "Pick a role to see what it does as a request moves from filing to settlement, and which screens it uses. Your own role is selected to start.",
+    "intro": "Pick a role to see what it does as a request moves from filing to settlement, and what it can see and do on each screen it can open. Your own role is selected to start.",
     "navLabel": "How to use",
     "setupGuideLink": "How each role uses the app",
     "roleLabel": "Role",
@@ -1023,7 +1024,7 @@
     "amount": "₩{{amount}}",
     "goToScreen": "Go to screen",
     "askAi": "Ask AI",
-    "toolsTitle": "Screens this role uses",
+    "toolsTitle": "Screens this role can open",
     "tableShow": "Show the full permission table",
     "tableHide": "Hide the full permission table",
     "tableLabel": "Permissions by role",
@@ -1032,7 +1033,7 @@
     "stages": {
       "create": {
         "name": "File",
-        "steps": "From {{newRequest}}, enter the payee and bank details, the date and your committee.\nFor each expense item (up to 10), pick a budget code and enter the amount. Attach at least one receipt; a request with only own-car transport needs none, as its route map is the proof.\nTick every item on the pre-submit checklist to submit. Text you type is saved automatically in the same tab; attachments and signatures are not.\nWhile a request is pending you can cancel it from {{myRequests}}; rejected or cancelled requests can be fixed and resubmitted with Edit & Resubmit.",
+        "steps": "Start from '{{newRequest}}' on Home or '{{headerNewRequest}}' at the top of other screens, then enter the payee and bank details, the date and your committee.\nFor each expense item (up to 10), pick a budget code and enter the amount. Attach at least one receipt; a request with only own-car transport needs none, as its route map is the proof.\nTick every item on the pre-submit checklist to submit. Text you type is saved automatically in the same tab; attachments and signatures are not.\nWhile a request is pending you can cancel it from {{myRequests}}; rejected, force-rejected or cancelled requests can be fixed and resubmitted with Edit & Resubmit.",
         "requester": "Every role can file requests.",
         "ask": "As {{role}}, how do I fill in and submit a request?"
       },
@@ -1044,7 +1045,7 @@
       },
       "approve": {
         "name": "Approve",
-        "steps": "Open a reviewed request under {{adminRequests}}.\nCheck that the items are appropriate, the budget is sufficient and the bank book name matches the payee.\nSign and approve, or reject with a reason. You can reuse the signature saved in your profile or sign on the spot. Requests you skip come back at the end. 'Your turn' in the {{adminRequests}} list marks the ones you can act on.\nRequests over {{amount}} can be approved only by {{highApprovers}}. USD is converted at the approved budget rate; without a rate, USD requests can be approved only by {{highApprovers}}. You cannot approve your own requests.",
+        "steps": "Open a reviewed request under {{adminRequests}}.\nCheck that the items are appropriate, the budget is sufficient and the bank book name matches the payee.\nSign and approve, or reject with a reason. You can reuse the signature saved in your profile or sign on the spot. Requests you skip come back at the end. 'Your turn' in the {{adminRequests}} list marks the ones you can act on.\n{{limitRule}} You cannot approve your own requests.",
         "requester": "A reviewed request becomes approved once approved. If it is rejected, read the reason on its detail page, fix it and resubmit.",
         "ask": "As {{role}}, which requests can I approve and how?"
       },
@@ -1060,52 +1061,16 @@
       "vendorRequestsPrepOnly": "If you choose the {{prep}}, you can also file vendor requests.",
       "directorRequests": "Requests filed by {{directors}} can be approved only by {{approvers}}.",
       "forceReject": "Requests that are approved but not yet settled can still be sent back with Reject in the ⋯ menu on the detail page (a force reject). Settled requests cannot be rejected.",
-      "settlementReport": "This role does not settle, but can read the settlement report list and each report.",
+      "settlementReport": "This role does not settle, but can read the settlement report list and each report for both committees, and export them as CSV or PDF.",
       "directorOwnRequests": "Your own requests can be approved only by {{approvers}}.",
       "corporateCardRequests": "Choose Corporate Card as the request type to file card expenses without a bank book. It cannot be combined with a vendor request.",
-      "corporateCardSplit": "If a regular request mixes in corporate-card items, use Split corporate card in the request's ⋯ menu to move those items and receipts into a new request. Both requests return to pending review.",
-      "corporateCardSettlement": "Corporate-card requests are settled in their own batch and report. The Management Headquarters recommends gathering corporate-card requests and settling them together. Check the details with its Finance Team."
-    },
-    "tools": {
-      "dashboard": {
-        "name": "Dashboard",
-        "desc": "See spending against the conference budget, spending by budget code and committee, and trends over time. On the budget gauge, used means approved and settled; pending and reviewed amounts show separately as pending. The budget warning and the budget card on Home add up reviewed, approved and settled amounts.",
-        "ask": "What can I see on the dashboard?"
-      },
-      "opsBudget": {
-        "desc": "The {{opsBudget}} tab on the dashboard. Allocate budget to categories the {{ops}} defines, and add items from approved or settled {{ops}} requests to track spending.",
-        "ask": "How do I use the {{opsBudget}} tab?"
-      },
-      "receipts": {
-        "name": "Receipts",
-        "desc": "See every receipt, filtered by committee. Select one to download that file, or several to download a ZIP.",
-        "ask": "How do I download several receipts at once?"
-      },
-      "members": {
-        "name": "Conference members",
-        "desc": "Add members with a role, change their role or remove them from this conference. People who asked to join this conference are listed separately under join requests.",
-        "ask": "How do I add conference members and change their roles?"
-      },
-      "settings": {
-        "name": "Conference settings",
-        "desc": "Change the conference name and description, document number, high-amount approval threshold, budget warning threshold, per-km car rate, default receipt size in PDF, corporate card report title and visibility, and close or reopen the conference. The total budget, per-code budgets and approved budget exchange rate are set under Budget settings on the dashboard. The setup guide in settings lists what to decide first.",
-        "ask": "What can I change in conference settings?"
-      },
-      "settlementReport": {
-        "name": "Settlement reports",
-        "desc": "See the list of settlement reports and open each report.",
-        "ask": "Where and how do I read settlement reports?"
-      },
-      "profile": {
-        "name": "My settings",
-        "desc": "Manage your name, phone, bank details, bank book copy, signature and language. What you save here is filled into new requests.",
-        "ask": "How do I save my signature and bank book copy in My settings?"
-      },
-      "assistant": {
-        "name": "AI assistant",
-        "desc": "Open it with the chat button at the bottom right. Ask about using the app, expense policy and budgets.",
-        "ask": "What can I ask the AI assistant?"
-      }
+      "corporateCardSplit": "If a pending or reviewed regular request of a committee you handle mixes in corporate-card items, use Split corporate card in the request's ⋯ menu to move those items and receipts into a new request. The amount threshold does not apply; both requests return to pending review.",
+      "corporateCardSettlement": "Corporate-card requests are settled in their own batch and report. The Management Headquarters recommends gathering corporate-card requests and settling them together. Check the details with its Finance Team.",
+      "corporateCardRequestsPrepOnly": "If you choose the {{prep}}, you can also choose Corporate Card as the request type to file card expenses without a bank book.",
+      "rejectAboveThreshold": "You can still reject requests you cannot approve because of the amount. Rejecting has no amount limit.",
+      "deleteRequest": "Pending, rejected, force-rejected and cancelled requests can be deleted for good from the ⋯ menu on the detail page.",
+      "revertReviewed": "Requests that are approved but not yet settled can be sent back to reviewed with Revert to reviewed in the ⋯ menu on the detail page.",
+      "revertSettlement": "Revert settlement on a settlement report removes the batch and returns its requests to approved."
     },
     "actions": {
       "requestCreate": "File requests",
@@ -1113,12 +1078,86 @@
       "requestFinalApprove": "Approve requests",
       "requestSettle": "Settle requests",
       "requestForceReject": "Reject approved requests (force reject)",
-      "projectViewDashboard": "View the dashboard",
-      "opsBudgetAccess": "Manage the {{opsBudget}}",
+      "projectViewDashboard": "View the {{overview}} tab of the {{dashboard}}",
+      "opsBudgetAccess": "View and edit the {{opsBudget}} tab of the {{dashboard}}",
       "receiptsAccess": "Manage receipts",
       "projectManageMembers": "Manage members",
       "projectEditSettings": "Change conference settings",
       "settlementRead": "Read settlement reports"
+    },
+    "systemAdmin": "System admin",
+    "closedNote": "In a closed conference no role can file, review, approve, reject or settle requests; everything is read-only. The {{admin}} reopens it in conference settings.",
+    "dashboardTab": "{{dashboard}} · {{tab}} tab",
+    "screenAsk": "As {{role}}, what can I see and do on {{screen}}?",
+    "approveLimit": "Requests over {{amount}} can be approved only by {{highApprovers}}. USD is converted at the approved budget rate; without a rate, USD requests can be approved only by {{highApprovers}}.",
+    "approveNoLimit": "This conference has no high-amount threshold, so KRW requests can be approved at any amount. Only USD requests with no approved budget rate are limited to {{highApprovers}}.",
+    "bandNoLimit": "Any amount",
+    "bandUsdNoRate": "USD without a rate",
+    "screens": {
+      "home": {
+        "desc": "See a summary of your requests (total filed; in progress, approved and settled totals; rejected count) and your request list. File new requests here, cancel pending ones and resubmit rejected or cancelled ones.",
+        "tasks": "Your tasks shows how many requests wait for this role to review, approve or settle, and how many join requests are open. Your own requests are not counted; select one to open that list.",
+        "budgetCard": "The budget card shows how much of the conference budget is used, adding up reviewed, approved and settled amounts."
+      },
+      "adminRequests": {
+        "desc": "The requests of the committees you handle. Filter by status, committee or corporate card only, sort, and open the ones marked 'Your turn' to act on them. Export the selected requests, or all, as CSV.",
+        "scopeAll": "Shows both {{ops}} and {{prep}} requests.",
+        "scopeOps": "Shows {{ops}} requests only.",
+        "scopePrep": "Shows {{prep}} requests only."
+      },
+      "settlements": {
+        "desc": "The list of settlement batches. Filter by committee, export the selected batches, or all, as CSV, and open a report to export it as PDF. Reports of both committees are shown, and while the conference is open you can change how large receipts appear in a report.",
+        "create": "Use New Settlement to settle approved requests.",
+        "readOnly": "Read-only: this role does not settle.",
+        "revert": "A settlement can be reverted from its report."
+      },
+      "dashboard": {
+        "desc": "See spending against the conference budget, spending by budget code and committee, trends over time and request counts. On the budget gauge, used means approved and settled; pending and reviewed amounts show separately as pending.",
+        "readOnly": "Read-only. Only the {{admin}} changes the budget settings.",
+        "budgetSettings": "Change the total budget, per-code budgets, document number and approved budget exchange rate under Budget settings."
+      },
+      "opsBudget": {
+        "desc": "Allocate budget to categories the {{ops}} defines, and add items from approved or settled {{ops}} requests to track spending. Every role that can open this tab can both view and edit it."
+      },
+      "receipts": {
+        "desc": "See every receipt in the conference, filtered by committee. Select one to download that file, or several to download a ZIP."
+      },
+      "members": {
+        "desc": "Add members with a role, change their role or remove them from this conference. Approve join requests with a role, or decline them. Select a name to see their bank details and bank book. The {{admin}} role cannot be assigned here.",
+        "deleteAccount": "You can also delete a member's account: their bank book and other personal files are deleted for good, and their requests stay.",
+        "unassigned": "Accounts with no conference are listed for adding too."
+      },
+      "settings": {
+        "desc": "Change the conference name and description, document number, high-amount approval threshold, budget warning threshold, per-km car rate, default receipt size in PDF, corporate card report title and visibility, and close or reopen the conference. The total budget, per-code budgets and approved budget exchange rate are set under Budget settings on the dashboard.",
+        "systemOnly": "You can also make it the default conference and delete the conference."
+      },
+      "setupGuide": {
+        "desc": "Walks through the settings to decide when a conference starts, in order, with who decides each one and where to change it. Read-only."
+      },
+      "archivedReports": {
+        "desc": "See the budget reports (summaries) of deleted conferences. A report is made as soon as a conference is deleted."
+      },
+      "superAdminUsers": {
+        "desc": "Assign signups with no conference to one, see and delete any account, and make an account a system admin."
+      },
+      "roleLabels": {
+        "desc": "Change the Korean and English name each role shows. Permissions do not change; what each role can do is shown alongside."
+      },
+      "projects": {
+        "name": "Switch conference",
+        "desc": "Move between your conferences with the conference picker at the top. Requests and settlements follow the selected conference.",
+        "create": "Create a conference, and restore one deleted less than 10 days ago."
+      },
+      "profile": {
+        "desc": "Manage your name, phone, bank details, bank book copy, signature and language. What you save here is filled into new requests."
+      },
+      "guide": {
+        "desc": "This screen. See what each role does, which screens it can open and the full permission table."
+      },
+      "assistant": {
+        "name": "AI assistant",
+        "desc": "Open it with the chat button at the bottom right. Ask about using the app, expense policy and budgets. It works once you are assigned to a conference."
+      }
     }
   },
   "roleLabels": {

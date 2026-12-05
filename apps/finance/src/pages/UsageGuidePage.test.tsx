@@ -223,7 +223,7 @@ describe('UsageGuidePage', () => {
     renderPage()
     fireEvent.click(
       within(screen.getByRole('list', { name: ko.usageGuide.toolsTitle })).getByRole('button', {
-        name: ko.usageGuide.tools.settings.name
+        name: ko.project.projectSettings
       })
     )
     expect(
@@ -236,11 +236,13 @@ describe('UsageGuidePage', () => {
   it('expands one tool at a time', () => {
     renderPage()
     const tools = within(screen.getByRole('list', { name: ko.usageGuide.toolsTitle }))
-    const dashboard = tools.queryByRole('button', { name: ko.usageGuide.tools.dashboard.name })
+    const tab = (name: string) => `${ko.nav.dashboard} · ${name} 탭`
     // finance_ops cannot open the dashboard overview, only the ops budget
-    expect(dashboard).not.toBeInTheDocument()
-    const ops = tools.getByRole('button', { name: ko.dashboard.tabs.opsBudget })
-    const profile = tools.getByRole('button', { name: ko.usageGuide.tools.profile.name })
+    expect(
+      tools.queryByRole('button', { name: tab(ko.dashboard.tabs.overview) })
+    ).not.toBeInTheDocument()
+    const ops = tools.getByRole('button', { name: tab(ko.dashboard.tabs.opsBudget) })
+    const profile = tools.getByRole('button', { name: ko.project.personalSettings })
     fireEvent.click(ops)
     expect(ops).toHaveAttribute('aria-expanded', 'true')
     fireEvent.click(profile)
@@ -256,7 +258,7 @@ describe('UsageGuidePage', () => {
     expect(screen.queryByRole('link', { name: ko.usageGuide.goToScreen })).not.toBeInTheDocument()
     fireEvent.click(
       within(screen.getByRole('list', { name: ko.usageGuide.toolsTitle })).getByRole('button', {
-        name: ko.usageGuide.tools.profile.name
+        name: ko.project.personalSettings
       })
     )
     expect(screen.queryByRole('link', { name: ko.usageGuide.goToScreen })).not.toBeInTheDocument()

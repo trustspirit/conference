@@ -6,7 +6,7 @@ import {
   GUIDE_STAGES,
   guideStartRole,
   roleNotes,
-  roleTools,
+  roleScreens,
   stageActive,
   stageScope
 } from './usageGuide'
@@ -80,7 +80,14 @@ describe('usageGuide', () => {
     expect(roleNotes('user', 'create')).not.toContain('vendorRequests')
     expect(roleNotes('executive', 'settle')).toEqual(['settlementReport'])
     expect(roleNotes('finance_ops', 'create')).toContain('vendorRequests')
-    expect(roleNotes('user', 'create')).toContain('corporateCardRequests')
+    expect(roleNotes('user', 'create')).toContain('corporateCardRequestsPrepOnly')
+    expect(roleNotes('user', 'create')).not.toContain('corporateCardRequests')
+    expect(roleNotes('approver_ops', 'approve')).toContain('rejectAboveThreshold')
+    expect(roleNotes('session_director', 'approve')).not.toContain('rejectAboveThreshold')
+    expect(roleNotes('admin', 'settle')).not.toContain('revertSettlement')
+    expect(roleNotes('super_admin', 'settle')).toEqual(
+      expect.arrayContaining(['forceReject', 'revertReviewed', 'revertSettlement'])
+    )
     expect(roleNotes('executive', 'create')).not.toContain('corporateCardRequests')
     expect(roleNotes('finance_ops', 'review')).toContain('corporateCardSplit')
     expect(roleNotes('approver_ops', 'approve')).toContain('corporateCardSplit')
@@ -89,22 +96,49 @@ describe('usageGuide', () => {
     expect(roleNotes('executive', 'settle')).not.toContain('corporateCardSettlement')
   })
 
-  it('derives tools', () => {
-    expect(roleTools('user').map((t) => t.id)).toEqual(['profile', 'assistant'])
-    const admin = roleTools('admin').map((t) => t.id)
-    expect(admin).toContain('members')
-    expect(admin).toContain('settings')
-    expect(roleTools('finance_ops').map((t) => t.id)).toContain('opsBudget')
-    expect(roleTools('admin').find((t) => t.id === 'assistant')?.to).toBeUndefined()
+  it('lists the screens each role can open, with what it can do there', () => {
+    const ids = (r: Parameters<typeof roleScreens>[0]) => roleScreens(r).map((x) => x.id)
+    expect(ids('user')).toEqual(['home', 'projects', 'profile', 'guide', 'assistant'])
+    expect(ids('finance_ops')).toEqual([
+      'home',
+      'adminRequests',
+      'opsBudget',
+      'projects',
+      'profile',
+      'guide',
+      'assistant'
+    ])
+    const executive = roleScreens('executive')
+    expect(executive.find((x) => x.id === 'dashboard')?.details).toEqual(['desc', 'readOnly'])
+    expect(executive.find((x) => x.id === 'settlements')?.details).toEqual(['desc', 'readOnly'])
+    expect(executive.find((x) => x.id === 'home')?.details).toEqual(['desc', 'tasks', 'budgetCard'])
+    expect(ids('admin')).not.toContain('archivedReports')
+    const sa = roleScreens('system_admin')
+    expect(sa.map((x) => x.id)).toEqual([
+      'home',
+      'adminRequests',
+      'settlements',
+      'dashboard',
+      'opsBudget',
+      'members',
+      'settings',
+      'setupGuide',
+      'receipts',
+      'archivedReports',
+      'projects',
+      'profile',
+      'guide',
+      'assistant'
+    ])
+    expect(sa.find((x) => x.id === 'members')?.details).toEqual(['desc', 'deleteAccount'])
+    expect(sa.find((x) => x.id === 'projects')?.details).toEqual(['desc', 'create'])
+    expect(ids('super_admin')).toEqual(expect.arrayContaining(['superAdminUsers', 'roleLabels']))
   })
 
   it('picks the start role', () => {
-    const su = { systemRole: 'super_admin' } as AppUser
-    expect(guideStartRole(su, null)).toBe('admin')
+    expect(guideStartRole({ systemRole: 'super_admin' } as AppUser, 'admin')).toBe('super_admin')
+    expect(guideStartRole({ systemRole: 'admin' } as AppUser, 'admin')).toBe('system_admin')
     expect(guideStartRole(null, null)).toBe('user')
     expect(guideStartRole({ systemRole: 'member' } as AppUser, 'executive')).toBe('executive')
-    // The page passes the effective role, so a system-admin member arrives as 'admin'.
-    expect(guideStartRole({ systemRole: 'admin' } as AppUser, 'admin')).toBe('admin')
-    expect(guideStartRole({ systemRole: 'admin' } as AppUser, null)).toBe('user')
   })
 })

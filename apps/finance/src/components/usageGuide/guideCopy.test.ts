@@ -1,13 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import type { TFunction } from 'i18next'
-import type { ProjectRole } from '../../types'
-import { can } from '../../lib/permissions'
-import { canOpenRoute } from '../../lib/roles'
-import { GUIDE_ROLES, TABLE_ACTIONS, roleTools } from '../../lib/usageGuide'
+import { GUIDE_ROLES, SYSTEM_GUIDE_ROLES, TABLE_ACTIONS, roleScreens } from '../../lib/usageGuide'
 import ko from '../../locales/ko.json'
 import en from '../../locales/en.json'
 import {
   actionKey,
+  approveLimitText,
+  bandLabels,
   directorRequestApprovers,
   directorRoles,
   highAmountApprovers,
@@ -49,25 +48,27 @@ describe('guideCopy', () => {
     expect(stageLink('finance_ops', 'settle')).toBeUndefined()
   })
 
-  it('only links tools to screens the role can open', () => {
-    const routeFor: Record<string, (r: ProjectRole) => boolean> = {
-      '/admin/dashboard': (r) => canOpenRoute(r, 'dashboard'),
-      '/admin/dashboard?tab=opsBudget': (r) =>
-        canOpenRoute(r, 'dashboard') && can(r, 'opsBudget.access'),
-      '/admin/receipts': (r) => canOpenRoute(r, 'receipts'),
-      '/admin/users': (r) => canOpenRoute(r, 'users'),
-      '/admin/settlements': (r) => canOpenRoute(r, 'settlements'),
-      // SettingsPage lets the conference admin in
-      '/settings': (r) => can(r, 'project.editSettings'),
-      '/profile': () => true
-    }
-    for (const role of GUIDE_ROLES) {
-      for (const tool of roleTools(role)) {
-        if (!tool.to) continue
-        expect(routeFor[tool.to], tool.to).toBeDefined()
-        expect(routeFor[tool.to](role), `${role} ${tool.to}`).toBe(true)
+  it('has ko and en copy for every screen detail of every role', () => {
+    for (const role of [...GUIDE_ROLES, ...SYSTEM_GUIDE_ROLES]) {
+      for (const screen of roleScreens(role)) {
+        for (const detail of screen.details) {
+          for (const dict of [ko, en]) {
+            const screens = dict.usageGuide.screens as Record<string, Record<string, string>>
+            expect(screens[screen.id]?.[detail], `${role} ${screen.id}.${detail}`).toBeTruthy()
+          }
+        }
       }
     }
+  })
+
+  it('drops the amount band when the threshold is off, keeping the USD rule', () => {
+    expect(approveLimitText(t, 600000)).toBe('<usageGuide.approveLimit>')
+    expect(approveLimitText(t, 0)).toBe('<usageGuide.approveNoLimit>')
+    expect(bandLabels(t, 0)).toEqual({
+      below: '<usageGuide.bandNoLimit>',
+      above: '<usageGuide.bandUsdNoRate>'
+    })
+    expect(bandLabels(t, 600000).above).toBe('<usageGuide.bandAbove>')
   })
 
   it('has a ko and en label for every table action', () => {
@@ -79,7 +80,7 @@ describe('guideCopy', () => {
   })
 
   it('provides every name the stage steps interpolate, so menu names follow nav.*', () => {
-    const provided = new Set(['amount', 'highApprovers', ...Object.keys(sharedNames(t))])
+    const provided = new Set(['limitRule', ...Object.keys(sharedNames(t))])
     for (const dict of [ko, en]) {
       for (const stage of Object.values(dict.usageGuide.stages)) {
         for (const [, name] of stage.steps.matchAll(/\{\{(\w+)\}\}/g)) {

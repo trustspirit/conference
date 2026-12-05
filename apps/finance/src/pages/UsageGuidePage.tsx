@@ -9,18 +9,21 @@ import PageHeader from '../components/PageHeader'
 import { ChevronDownIcon } from '../components/Icons'
 import { FormSkeleton } from '../components/skeletons'
 import StageDetail from '../components/usageGuide/StageDetail'
-import ToolList from '../components/usageGuide/ToolList'
+import ScreenList from '../components/usageGuide/ScreenList'
 import PermissionTable from '../components/usageGuide/PermissionTable'
+import { guideRoleName } from '../components/usageGuide/guideCopy'
+import { roleNameValues } from '../lib/roleNames'
 import { useProjectRole } from '../hooks/useProjectRole'
 import { DEFAULT_APPROVAL_THRESHOLD } from '../lib/roles'
 import {
-  GUIDE_ROLES,
   GUIDE_STAGES,
+  guideProjectRole,
   guideStartRole,
+  pickerRoles,
   stageActive,
+  type GuideRole,
   type GuideStage
 } from '../lib/usageGuide'
-import type { ProjectRole } from '../types'
 
 export default function UsageGuidePage() {
   const { t } = useTranslation()
@@ -53,6 +56,7 @@ export default function UsageGuidePage() {
           key={`${currentProject?.id ?? 'none'}-${ownRole ?? ''}`}
           ownRole={ownRole}
           startRole={ownRole ?? guideStartRole(appUser, null)}
+          roles={pickerRoles(appUser)}
           threshold={currentProject?.directorApprovalThreshold ?? DEFAULT_APPROVAL_THRESHOLD}
         />
       </div>
@@ -63,16 +67,18 @@ export default function UsageGuidePage() {
 function UsageGuide({
   ownRole,
   startRole,
+  roles,
   threshold
 }: {
   /** null when there is no current project: nothing to link to. */
-  ownRole: ProjectRole | null
-  startRole: ProjectRole
+  ownRole: GuideRole | null
+  startRole: GuideRole
+  roles: GuideRole[]
   threshold: number
 }) {
   const { t } = useTranslation()
   const { askAssistant } = useChatContext()
-  const [role, setRole] = useState<ProjectRole>(startRole)
+  const [role, setRole] = useState<GuideRole>(startRole)
   const [stage, setStage] = useState<GuideStage>('create')
   const [tableOpen, setTableOpen] = useState(false)
   const tableId = useId()
@@ -86,13 +92,15 @@ function UsageGuide({
           <Select
             label={t('usageGuide.roleLabel')}
             aria-label={t('usageGuide.roleLabel')}
-            options={GUIDE_ROLES.map((r) => ({
+            options={roles.map((r) => ({
               value: r,
               label:
-                r === ownRole ? `${t(`role.${r}`)} · ${t('usageGuide.ownRole')}` : t(`role.${r}`)
+                r === ownRole
+                  ? `${guideRoleName(t, r)} · ${t('usageGuide.ownRole')}`
+                  : guideRoleName(t, r)
             }))}
             value={role}
-            onChange={(v) => setRole(v as ProjectRole)}
+            onChange={(v) => setRole(v as GuideRole)}
             fullWidth
           />
         </div>
@@ -104,7 +112,7 @@ function UsageGuide({
           aria-label={t('usageGuide.roleLabel')}
           className="hidden flex-wrap gap-2 sm:flex"
         >
-          {GUIDE_ROLES.map((r) => {
+          {roles.map((r) => {
             const pressed = r === role
             return (
               <button
@@ -118,7 +126,7 @@ function UsageGuide({
                     : 'border-finance-border bg-finance-panel text-finance-body hover:border-finance-primary'
                 }`}
               >
-                {t(`role.${r}`)}
+                {guideRoleName(t, r)}
                 {r === ownRole && (
                   <span className={pressed ? 'text-white/75' : 'text-finance-muted'}>
                     {' · '}
@@ -140,7 +148,7 @@ function UsageGuide({
           />
           <ol aria-label={t('usageGuide.flowLabel')} className="relative grid grid-cols-4">
             {GUIDE_STAGES.map((s) => {
-              const active = stageActive(role, s)
+              const active = stageActive(guideProjectRole(role), s)
               const selected = s === stage
               return (
                 <li key={s} className="relative flex justify-center">
@@ -163,6 +171,9 @@ function UsageGuide({
           </ol>
         </div>
         <p className="mt-3 text-xs text-finance-muted">{t('usageGuide.flowLegend')}</p>
+        <p className="mt-1 text-xs text-finance-muted">
+          {t('usageGuide.closedNote', roleNameValues(t))}
+        </p>
       </section>
 
       <section
@@ -182,7 +193,7 @@ function UsageGuide({
         <h2 className="mb-2 text-base font-semibold text-finance-text">
           {t('usageGuide.toolsTitle')}
         </h2>
-        <ToolList key={role} role={role} linksEnabled={linksEnabled} onAsk={askAssistant} />
+        <ScreenList key={role} role={role} linksEnabled={linksEnabled} onAsk={askAssistant} />
       </section>
 
       <section>
@@ -201,7 +212,7 @@ function UsageGuide({
           />
         </button>
         <div id={tableId} className={tableOpen ? 'mt-3' : undefined}>
-          {tableOpen && <PermissionTable selected={role} />}
+          {tableOpen && <PermissionTable selected={guideProjectRole(role)} />}
         </div>
       </section>
     </div>
