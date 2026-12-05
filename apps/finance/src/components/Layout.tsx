@@ -106,7 +106,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             )}
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2 justify-self-end">
             <NewRequestAction />
             <div className="hidden items-center gap-1 lg:flex">
               <UserMenu userName={nav.userName} role={nav.displayRole} onLogout={logout} />
