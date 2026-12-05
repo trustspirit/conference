@@ -1,3 +1,5 @@
+import { cn } from '../lib/cn'
+
 const toneRule: Record<string, string> = {
   gray: 'bg-finance-primary',
   yellow: 'bg-finance-neutral',
@@ -27,7 +29,7 @@ export default function StatCard({
       </div>
       <p className="text-lg font-bold tabular-nums text-finance-text">{value}</p>
       {sub && <p className="mt-0.5 text-xs text-finance-muted">{sub}</p>}
-      <div className={`mt-3 h-0.5 w-full ${toneRule[color] ?? toneRule.gray}`} />
+      <div className={cn('mt-3 h-0.5 w-full', toneRule[color] ?? toneRule.gray)} />
     </div>
   )
 }

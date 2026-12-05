@@ -1,3 +1,5 @@
+import { cn } from '../../../lib/cn'
+
 interface Props {
   label: string
   signature?: string | null
@@ -14,13 +16,14 @@ export default function SignatureBlock({ label, signature, signatureAlt, name, c
         <img
           src={signature}
           alt={signatureAlt}
-          className={`mb-1 h-10 ${centered ? 'mx-auto' : ''}`}
+          className={cn('mb-1 h-10', centered && 'mx-auto')}
         />
       )}
       <div
-        className={`w-32 border-t border-finance-border pt-0.5 text-[10px] text-finance-muted sm:w-40 ${
-          centered ? 'mx-auto' : ''
-        }`}
+        className={cn(
+          'w-32 border-t border-finance-border pt-0.5 text-[10px] text-finance-muted sm:w-40',
+          centered && 'mx-auto'
+        )}
       >
         {name || ' '}
       </div>

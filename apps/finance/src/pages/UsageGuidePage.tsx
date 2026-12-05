@@ -24,6 +24,7 @@ import {
   type GuideRole,
   type GuideStage
 } from '../lib/usageGuide'
+import { cn } from '../lib/cn'
 
 export default function UsageGuidePage() {
   const { t } = useTranslation()
@@ -120,11 +121,12 @@ function UsageGuide({
                 type="button"
                 aria-pressed={pressed}
                 onClick={() => setRole(r)}
-                className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm transition-colors duration-200 motion-reduce:transition-none ${
+                className={cn(
+                  'shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm transition-colors duration-200 motion-reduce:transition-none',
                   pressed
                     ? 'border-finance-primary bg-finance-primary text-white'
                     : 'border-finance-border bg-finance-panel text-finance-body hover:border-finance-primary'
-                }`}
+                )}
               >
                 {guideRoleName(t, r)}
                 {r === ownRole && (
@@ -157,11 +159,13 @@ function UsageGuide({
                     aria-pressed={selected}
                     data-active={String(active)}
                     onClick={() => setStage(s)}
-                    className={`min-w-[3.75rem] rounded-full border px-3 py-1.5 text-sm transition-colors duration-200 motion-reduce:transition-none sm:min-w-[5rem] ${
+                    className={cn(
+                      'min-w-[3.75rem] rounded-full border px-3 py-1.5 text-sm transition-colors duration-200 motion-reduce:transition-none sm:min-w-[5rem]',
                       active
                         ? 'border-finance-primary bg-finance-primary text-white'
-                        : 'border-finance-border bg-finance-panel text-finance-muted'
-                    } ${selected ? 'font-semibold ring-2 ring-finance-primary ring-offset-2' : ''}`}
+                        : 'border-finance-border bg-finance-panel text-finance-muted',
+                      selected && 'font-semibold ring-2 ring-finance-primary ring-offset-2'
+                    )}
                   >
                     {t(`usageGuide.stages.${s}.name`)}
                   </button>
@@ -206,9 +210,10 @@ function UsageGuide({
         >
           {tableOpen ? t('usageGuide.tableHide') : t('usageGuide.tableShow')}
           <ChevronDownIcon
-            className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${
-              tableOpen ? 'rotate-180' : ''
-            }`}
+            className={cn(
+              'h-3.5 w-3.5 shrink-0 transition-transform duration-200 motion-reduce:transition-none',
+              tableOpen && 'rotate-180'
+            )}
           />
         </button>
         <div id={tableId} className={tableOpen ? 'mt-3' : undefined}>

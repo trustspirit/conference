@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Button } from 'trust-ui-react'
 import { useTouchTyping } from '../../hooks/useTouchTyping'
+import { cn } from '../../lib/cn'
 
 /**
  * Fixed to the bottom of the viewport on phones so submit is reachable from a
@@ -26,7 +27,10 @@ export default function RequestFormActions({
     <>
       <div aria-hidden="true" className="h-16 sm:hidden" />
       <div
-        className={`${typing ? 'max-sm:hidden ' : ''}fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 border-t border-finance-border bg-finance-panel pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-4 pr-20 pt-3 sm:static sm:border-0 sm:bg-transparent sm:p-0`}
+        className={cn(
+          typing && 'max-sm:hidden',
+          'fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 border-t border-finance-border bg-finance-panel pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-4 pr-20 pt-3 sm:static sm:border-0 sm:bg-transparent sm:p-0'
+        )}
       >
         <div className="min-w-0">{leading}</div>
         <Button

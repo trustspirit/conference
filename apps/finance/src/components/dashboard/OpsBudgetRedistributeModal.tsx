@@ -2,6 +2,7 @@ import { Button, Dialog, TextField } from 'trust-ui-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { krw } from './moneyFormat'
+import { cn } from '../../lib/cn'
 
 interface PoolEntry {
   id: string
@@ -49,7 +50,7 @@ function equalSplit(pool: PoolEntry[], deficit: number): Record<string, number> 
 
 function ContextLine({ label, value, danger }: { label: string; value: string; danger?: boolean }) {
   return (
-    <div className={`flex justify-between ${danger ? 'font-semibold text-finance-danger' : ''}`}>
+    <div className={cn('flex justify-between', danger && 'font-semibold text-finance-danger')}>
       <span className={danger ? '' : 'text-finance-muted'}>{label}</span>
       <span className="font-mono">{value}</span>
     </div>
@@ -183,7 +184,7 @@ export default function OpsBudgetRedistributeModal({
 
         <div className="mt-3 flex items-center justify-between">
           <span className="text-xs text-finance-muted">{t('dashboard.opsBudget.sumDeducted')}</span>
-          <span className={`font-mono text-sm font-semibold ${sumTone}`}>
+          <span className={cn('font-mono text-sm font-semibold', sumTone)}>
             {krw(sumDeducted)} / {krw(deficit)}
           </span>
         </div>

@@ -11,6 +11,7 @@ import { BudgetUsage } from '../../hooks/useBudgetUsage'
 import FinanceTable from '../table/FinanceTable'
 import { formatTotals } from '../../lib/currency'
 import DecisionBar, { DecisionBarSpacer } from '../DecisionBar'
+import { cn } from '../../lib/cn'
 
 interface Props {
   requests: PaymentRequest[]
@@ -132,19 +133,21 @@ export default function SettlementSelectTable({
                     type="button"
                     onClick={(e) => onRowClick(req.id, index, e)}
                     aria-pressed={isSelected}
-                    className={`finance-panel block w-full rounded-lg p-3 text-left transition-colors ${
-                      isSelected ? 'border-finance-primary bg-finance-primary-surface' : ''
-                    }`}
+                    className={cn(
+                      'finance-panel block w-full rounded-lg p-3 text-left transition-colors',
+                      isSelected && 'border-finance-primary bg-finance-primary-surface'
+                    )}
                   >
                     <div className="mb-1 flex items-start justify-between gap-2">
                       <span className="flex items-center gap-2 text-sm font-medium tabular-nums text-finance-primary">
                         <span
                           aria-hidden="true"
-                          className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                          className={cn(
+                            'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border',
                             isSelected
                               ? 'border-finance-primary bg-finance-primary text-white'
                               : 'border-finance-border bg-white'
-                          }`}
+                          )}
                         >
                           {isSelected && <CheckIcon className="h-3 w-3" />}
                         </span>

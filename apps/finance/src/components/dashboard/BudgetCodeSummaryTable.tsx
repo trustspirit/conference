@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { UNIQUE_BUDGET_CODES } from '../../constants/budgetCodes'
 import FinanceTable from '../table/FinanceTable'
 import { krw } from './moneyFormat'
+import { cn } from '../../lib/cn'
 
 interface Props {
   byBudgetCode: Record<number, { count: number; amount: number; approvedAmount: number }>
@@ -41,10 +42,10 @@ function FigureCells({ row }: { row: Row }) {
       <FinanceTable.Td size="compact" align="right" className={num}>
         {krw(row.approved)}
       </FinanceTable.Td>
-      <FinanceTable.Td size="compact" align="right" className={`${num} ${overTone}`}>
+      <FinanceTable.Td size="compact" align="right" className={cn(num, overTone)}>
         {krw(remaining)}
       </FinanceTable.Td>
-      <FinanceTable.Td size="compact" align="right" className={`${num} ${overTone}`}>
+      <FinanceTable.Td size="compact" align="right" className={cn(num, overTone)}>
         {rate}
       </FinanceTable.Td>
     </>
@@ -65,7 +66,7 @@ function FigureCard({ label, row }: { label: string; row: Row }) {
     <li className="py-2.5">
       <div className="mb-1.5 flex items-center justify-between gap-2 text-sm">
         <span className="min-w-0 font-semibold">{label}</span>
-        <span className={`shrink-0 font-mono tabular-nums ${overTone}`}>
+        <span className={cn('shrink-0 font-mono tabular-nums', overTone)}>
           <span className="mr-1 font-sans text-xs font-normal text-finance-muted">
             {t('archive.codeTable.rate')}
           </span>
@@ -77,7 +78,10 @@ function FigureCard({ label, row }: { label: string; row: Row }) {
           <div key={key} className="flex justify-between gap-2">
             <dt className="text-finance-muted">{t(`archive.codeTable.${key}`)}</dt>
             <dd
-              className={`whitespace-nowrap font-mono tabular-nums ${key === 'remaining' ? overTone : ''}`}
+              className={cn(
+                'whitespace-nowrap font-mono tabular-nums',
+                key === 'remaining' && overTone
+              )}
             >
               {value}
             </dd>

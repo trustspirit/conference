@@ -33,6 +33,7 @@ import CommitteeFilter, {
   type CommitteeFilterValue
 } from '../components/settlement/CommitteeFilter'
 import { groupByBatch, type BatchGroup } from '../components/settlement/groupByBatch'
+import { cn } from '../lib/cn'
 
 type Selection = { all: true } | { all: false; ids: Set<string> }
 const NONE: Selection = { all: false, ids: new Set() }
@@ -285,9 +286,10 @@ export default function SettlementListPage() {
             {batches.map((b) => (
               <div
                 key={b.batchId}
-                className={`finance-panel flex items-start gap-3 rounded-lg p-3 ${
-                  selectedBatchIds.has(b.batchId) ? 'bg-finance-primary-surface' : ''
-                }`}
+                className={cn(
+                  'finance-panel flex items-start gap-3 rounded-lg p-3',
+                  selectedBatchIds.has(b.batchId) && 'bg-finance-primary-surface'
+                )}
               >
                 <Checkbox
                   checked={selectedBatchIds.has(b.batchId)}

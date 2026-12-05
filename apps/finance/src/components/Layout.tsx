@@ -16,6 +16,7 @@ import MobileNavDrawer from './shell/MobileNavDrawer'
 import NewRequestAction from './shell/NewRequestAction'
 import { useNavigation, type NavItem } from './shell/navigation'
 import { MASTHEAD_BAR, MASTHEAD_ROW, MASTHEAD_TITLE, SHELL_MAIN } from './shell/masthead'
+import { cn } from '../lib/cn'
 
 function NavLinks({ items, isActive }: { items: NavItem[]; isActive: (path: string) => boolean }) {
   return items.map((item) => (
@@ -50,7 +51,7 @@ function NavMenu({
           variant="ghost"
           size="sm"
           aria-current={hasActive ? 'page' : undefined}
-          className={`finance-masthead-link ${hasActive ? '' : 'font-normal'}`}
+          className={cn('finance-masthead-link', !hasActive && 'font-normal')}
           endIcon={<ChevronDownIcon className="h-3.5 w-3.5" />}
         >
           {label}

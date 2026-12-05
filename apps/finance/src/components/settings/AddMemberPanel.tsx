@@ -13,6 +13,7 @@ import UserIdentity from './UserIdentity'
 import { isAwaitingAssignment, matchesUserSearch, userDisplayName } from './userHelpers'
 import { roleNameValues } from '../../lib/roleNames'
 import ConfirmActionDialog, { type ConfirmAction } from './ConfirmActionDialog'
+import { cn } from '../../lib/cn'
 
 /** Only super admins see signups that asked for another project (or none): rules refuse project admins. */
 export default function AddMemberPanel({ project }: { project: Project }) {
@@ -183,7 +184,10 @@ export default function AddMemberPanel({ project }: { project: Project }) {
       ) : (
         <ul
           data-testid="add-candidates"
-          className={`${requests.length > 0 ? 'mt-2' : 'mt-4'} max-h-80 divide-y divide-finance-border-soft overflow-y-auto border-t border-finance-border-soft`}
+          className={cn(
+            requests.length > 0 ? 'mt-2' : 'mt-4',
+            'max-h-80 divide-y divide-finance-border-soft overflow-y-auto border-t border-finance-border-soft'
+          )}
         >
           {candidates.map((u) => (
             <CandidateRow

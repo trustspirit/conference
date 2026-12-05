@@ -6,6 +6,7 @@ import ProjectSelector from '../ProjectSelector'
 import { RoleBadge } from './UserMenu'
 import type { Navigation, NavItem } from './navigation'
 import CountBadge from '../CountBadge'
+import { cn } from '../../lib/cn'
 
 function DrawerLink({
   item,
@@ -21,11 +22,12 @@ function DrawerLink({
       to={item.to}
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
-      className={`flex items-center justify-between rounded-md px-3 py-2 text-sm ${
+      className={cn(
+        'flex items-center justify-between rounded-md px-3 py-2 text-sm',
         active
           ? 'finance-nav-active font-semibold'
           : 'text-finance-body hover:bg-finance-primary-subtle'
-      }`}
+      )}
     >
       {item.label}
       <CountBadge count={item.badge} />

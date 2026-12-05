@@ -5,6 +5,7 @@ import type { RequestItem, Receipt } from '../types'
 import { getItemCurrency, sumByCurrency, formatAmount } from '../lib/currency'
 import { missingReceiptCurrencies } from '../lib/splitRequestByCurrency'
 import ReceiptThumb from './ReceiptThumb'
+import { cn } from '../lib/cn'
 
 interface CurrencySplitDialogProps {
   open: boolean
@@ -67,11 +68,12 @@ export default function CurrencySplitDialog({
             return (
               <li key={r.storagePath}>
                 <label
-                  className={`flex cursor-pointer items-center gap-3 rounded-lg border p-2 transition-colors ${
+                  className={cn(
+                    'flex cursor-pointer items-center gap-3 rounded-lg border p-2 transition-colors',
                     selected
                       ? 'border-finance-primary bg-finance-primary-surface'
                       : 'border-finance-border hover:bg-finance-surface'
-                  }`}
+                  )}
                 >
                   <Checkbox
                     className="shrink-0"

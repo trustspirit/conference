@@ -20,6 +20,7 @@ import {
   stageLink,
   stageRoles
 } from './guideCopy'
+import { cn } from '../../lib/cn'
 
 interface Props {
   role: GuideRole
@@ -88,9 +89,10 @@ export default function StageDetail({ role, stage, threshold, linksEnabled, onAs
                       <td
                         key={c.band}
                         data-allowed={String(c.allowed)}
-                        className={`px-3 py-2 text-center ${
+                        className={cn(
+                          'px-3 py-2 text-center',
                           c.allowed ? 'font-semibold text-finance-primary' : 'text-finance-muted'
-                        }`}
+                        )}
                       >
                         <span aria-hidden="true">{c.allowed ? '✓' : '–'}</span>
                         <span className="sr-only">

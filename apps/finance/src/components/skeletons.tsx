@@ -5,6 +5,7 @@ import { useLocation } from 'react-router-dom'
 import MastheadPlaceholder from './shell/MastheadPlaceholder'
 import { SHELL_MAIN } from './shell/masthead'
 import FinanceTable from './table/FinanceTable'
+import { cn } from '../lib/cn'
 
 // Each skeleton must occupy the same box as the UI it replaces, or the page shifts on load.
 
@@ -29,9 +30,9 @@ function PageHeaderSkeleton() {
 }
 
 /** Placeholder text: takes the line box real text would take in the same spot. */
-export function TextSkeleton({ w = 6, className = '' }: { w?: number; className?: string }) {
+export function TextSkeleton({ w = 6, className }: { w?: number; className?: string }) {
   return (
-    <span aria-hidden="true" className={`finance-text-skeleton ${className}`}>
+    <span aria-hidden="true" className={cn('finance-text-skeleton', className)}>
       {'\u3000'.repeat(w)}
     </span>
   )
@@ -146,7 +147,7 @@ export function TableSkeleton({
   return (
     <Busy>
       <div className={TABLE_FROM[from]}>{table}</div>
-      <div className={`${CARDS_UNTIL[from]} ${cardsClassName}`}>
+      <div className={cn(CARDS_UNTIL[from], cardsClassName)}>
         {Array.from({ length: cardCount }, (_, i) => (
           <Fragment key={i}>{card}</Fragment>
         ))}
@@ -207,7 +208,7 @@ export function FormSkeleton({ fields = 6, columns = 1 }: { fields?: number; col
   return (
     <Busy className="finance-panel rounded-lg p-4 sm:p-6">
       <Skeleton width={200} height={24} shape="rect" />
-      <div className={`mt-6 grid gap-5 ${columns === 2 ? 'sm:grid-cols-2' : ''}`}>
+      <div className={cn('mt-6 grid gap-5', columns === 2 && 'sm:grid-cols-2')}>
         {Array.from({ length: fields }, (_, i) => (
           <div key={i}>
             <Skeleton width={80} height={12} />

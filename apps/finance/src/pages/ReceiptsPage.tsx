@@ -27,6 +27,7 @@ import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
 import FinanceTable from '../components/table/FinanceTable'
 import ReceiptThumb from '../components/ReceiptThumb'
 import JSZip from 'jszip'
+import { cn } from '../lib/cn'
 
 interface ReceiptRow {
   receipt: Receipt
@@ -347,9 +348,10 @@ export default function ReceiptsPage() {
               return (
                 <div
                   key={key}
-                  className={`finance-panel flex cursor-pointer items-center gap-3 rounded-lg p-3 ${
-                    selected.has(key) ? 'bg-finance-primary-surface' : ''
-                  }`}
+                  className={cn(
+                    'finance-panel flex cursor-pointer items-center gap-3 rounded-lg p-3',
+                    selected.has(key) && 'bg-finance-primary-surface'
+                  )}
                   onClick={() => toggleOne(key)}
                 >
                   <Checkbox

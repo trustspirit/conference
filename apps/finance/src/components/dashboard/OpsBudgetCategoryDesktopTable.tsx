@@ -7,6 +7,7 @@ import { krw, usdOrDash } from './moneyFormat'
 import CategorySwatch from './CategorySwatch'
 import { inlineEditKeys, parseAmountInput, useBudgetCodeOptions } from './categoryForm'
 import type { CategoryDraft, OpsBudgetCategoryEditor } from './useOpsBudgetCategoryEditor'
+import { cn } from '../../lib/cn'
 
 const COLUMN_COUNT = 8
 
@@ -119,7 +120,10 @@ function FigureCells({
       <FinanceTable.Td
         size="compact"
         align="right"
-        className={`tabular-nums ${totals.remainingKrw < 0 ? 'font-semibold text-finance-danger' : ''}`}
+        className={cn(
+          'tabular-nums',
+          totals.remainingKrw < 0 && 'font-semibold text-finance-danger'
+        )}
       >
         {krw(totals.remainingKrw)}
       </FinanceTable.Td>
@@ -282,7 +286,10 @@ export default function OpsBudgetCategoryDesktopTable({ editor }: Props) {
             <FinanceTable.Td
               size="compact"
               align="right"
-              className={`font-semibold tabular-nums ${totals.grandRemainingKrw < 0 ? 'text-finance-danger' : ''}`}
+              className={cn(
+                'font-semibold tabular-nums',
+                totals.grandRemainingKrw < 0 && 'text-finance-danger'
+              )}
             >
               {krw(totals.grandRemainingKrw)}
             </FinanceTable.Td>

@@ -37,6 +37,7 @@ import StatusFilter from '../components/requestDetail/StatusFilter'
 import StageDoneNotice from '../components/requestDetail/StageDoneNotice'
 import { useDecider } from '../hooks/useDecider'
 import { canDecide, stageOf } from '../lib/decisionQueue'
+import { cn } from '../lib/cn'
 
 type SortKey = 'date' | 'payee' | 'totalAmount' | 'status'
 type SortDir = 'asc' | 'desc'
@@ -533,11 +534,12 @@ export default function AdminRequestsPage() {
                     <FinanceTable.Th
                       key={i}
                       align={col.align}
-                      className={`select-none ${
+                      className={cn(
+                        'select-none',
                         col.key && !corporateCardOnly
                           ? `finance-table-th-sortable ${sortKey === col.key ? 'finance-table-th-active' : ''}`
                           : ''
-                      }`}
+                      )}
                       onClick={
                         col.key && !corporateCardOnly ? () => handleSort(col.key!) : undefined
                       }
@@ -550,7 +552,7 @@ export default function AdminRequestsPage() {
                   ))}
                 </tr>
               </FinanceTable.Head>
-              <FinanceTable.Body className={`transition-opacity ${refetching ? 'opacity-40' : ''}`}>
+              <FinanceTable.Body className={cn('transition-opacity', refetching && 'opacity-40')}>
                 {accessible.map((req) => (
                   <FinanceTable.Row key={req.id}>
                     <FinanceTable.Td>
@@ -596,7 +598,7 @@ export default function AdminRequestsPage() {
               <Checkbox checked={allSelected} onChange={toggleAll} />
               {t('filter.selectAllLoaded', { count: accessible.length })}
             </label>
-            <div className={`space-y-3 transition-opacity ${refetching ? 'opacity-40' : ''}`}>
+            <div className={cn('space-y-3 transition-opacity', refetching && 'opacity-40')}>
               {accessible.map((req) => {
                 const remarks = renderRemarks(req)
                 return (

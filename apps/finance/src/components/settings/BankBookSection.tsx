@@ -7,6 +7,7 @@ import { queryKeys } from '../../hooks/queries/queryKeys'
 import { useUploadBankBook } from '../../hooks/queries/useCloudFunctions'
 import { fileToBase64, validateBankBookFile } from '../../lib/utils'
 import BankBookPreview from '../BankBookPreview'
+import { cn } from '../../lib/cn'
 
 const MAX_BANK_BOOK_BYTES = 750 * 1024
 
@@ -96,11 +97,12 @@ export default function BankBookSection({
           app locale, so it sits behind a localized label that opens the same picker. */}
       <div className="flex flex-wrap items-center gap-2">
         <label
-          className={`inline-flex h-[var(--tui-control-sm)] items-center rounded-md border border-finance-border-hover bg-white px-3 text-sm font-medium text-finance-primary focus-within:ring-2 focus-within:ring-finance-selected-ring ${
+          className={cn(
+            'inline-flex h-[var(--tui-control-sm)] items-center rounded-md border border-finance-border-hover bg-white px-3 text-sm font-medium text-finance-primary focus-within:ring-2 focus-within:ring-finance-selected-ring',
             uploading
               ? 'cursor-not-allowed opacity-60'
               : 'cursor-pointer hover:bg-finance-primary-subtle'
-          }`}
+          )}
         >
           <input
             type="file"

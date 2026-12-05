@@ -5,6 +5,7 @@ import AskAiButton from './AskAiButton'
 import { ChevronDownIcon } from '../Icons'
 import { roleScreens, type GuideRole, type GuideScreenId } from '../../lib/usageGuide'
 import { guideRoleName, screenName, sharedNames } from './guideCopy'
+import { cn } from '../../lib/cn'
 
 interface Props {
   role: GuideRole
@@ -38,9 +39,10 @@ export default function ScreenList({ role, linksEnabled, onAsk }: Props) {
             >
               {name}
               <ChevronDownIcon
-                className={`h-4 w-4 shrink-0 text-finance-muted transition-transform duration-200 motion-reduce:transition-none ${
-                  expanded ? 'rotate-180' : ''
-                }`}
+                className={cn(
+                  'h-4 w-4 shrink-0 text-finance-muted transition-transform duration-200 motion-reduce:transition-none',
+                  expanded && 'rotate-180'
+                )}
               />
             </button>
             {expanded && (

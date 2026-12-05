@@ -19,6 +19,7 @@ import {
 } from './budgetCodeItemSelectors'
 import type { PaymentRequest } from '../../types'
 import { DASHBOARD_PAGE_SIZE, LoadMoreButton } from './listPaging'
+import { cn } from '../../lib/cn'
 
 const PAGE_SIZE = DASHBOARD_PAGE_SIZE
 const ALL_CODES = 'all'
@@ -55,9 +56,10 @@ function SortableTh({
       <button
         type="button"
         onClick={() => onSort(sortKey)}
-        className={`inline-flex items-center gap-1 select-none hover:text-finance-primary ${
-          active ? 'text-finance-primary' : ''
-        }`}
+        className={cn(
+          'inline-flex items-center gap-1 select-none hover:text-finance-primary',
+          active && 'text-finance-primary'
+        )}
       >
         {label}
         {active && <span aria-hidden>{direction === 'asc' ? '▲' : '▼'}</span>}

@@ -55,6 +55,7 @@ import RequesterActions from '../components/requestDetail/RequesterActions'
 import RequestNotices from '../components/requestDetail/RequestNotices'
 import BankBookSection from '../components/requestDetail/BankBookSection'
 import ApprovalTrail from '../components/requestDetail/ApprovalTrail'
+import { cn } from '../lib/cn'
 
 const CORPORATE_CARD_SKIPPED_CHECKS = ['bankBookNameMatches', 'bankBookCorrect']
 
@@ -178,7 +179,7 @@ export default function RequestDetailPage() {
 
       <div className="flex justify-center gap-6">
         <div className="min-w-0 max-w-4xl flex-1 overflow-x-clip">
-          <div className={`finance-panel rounded-lg p-4 sm:p-6 ${slideClass[queue.slideState]}`}>
+          <div className={cn('finance-panel rounded-lg p-4 sm:p-6', slideClass[queue.slideState])}>
             <QueueNav
               backPath={backPath}
               stage={queue.stage}

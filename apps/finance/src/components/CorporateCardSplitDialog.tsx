@@ -5,6 +5,7 @@ import type { RequestItem, Receipt } from '../types'
 import { getItemCurrency, sumByCurrency, formatAmount, formatTotals } from '../lib/currency'
 import { isCarOnly } from '../lib/splitRequestByCurrency'
 import ReceiptThumb from './ReceiptThumb'
+import { cn } from '../lib/cn'
 
 interface CorporateCardSplitDialogProps {
   open: boolean
@@ -86,11 +87,12 @@ export default function CorporateCardSplitDialog({
             return (
               <li key={i}>
                 <label
-                  className={`flex cursor-pointer items-center gap-3 rounded-lg border p-2 transition-colors ${
+                  className={cn(
+                    'flex cursor-pointer items-center gap-3 rounded-lg border p-2 transition-colors',
                     selected
                       ? 'border-finance-primary bg-finance-primary-surface'
                       : 'border-finance-border hover:bg-finance-surface'
-                  }`}
+                  )}
                 >
                   <Checkbox
                     className="shrink-0"
@@ -119,11 +121,12 @@ export default function CorporateCardSplitDialog({
                 return (
                   <li key={r.storagePath}>
                     <label
-                      className={`flex cursor-pointer items-center gap-3 rounded-lg border p-2 transition-colors ${
+                      className={cn(
+                        'flex cursor-pointer items-center gap-3 rounded-lg border p-2 transition-colors',
                         selected
                           ? 'border-finance-primary bg-finance-primary-surface'
                           : 'border-finance-border hover:bg-finance-surface'
-                      }`}
+                      )}
                     >
                       <Checkbox
                         className="shrink-0"

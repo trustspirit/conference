@@ -5,6 +5,7 @@ import { Button, TextField } from 'trust-ui-react'
 import { defaultRoleName, roleNameValues, type RoleKey } from '../../lib/roleNames'
 import { screenName } from '../usageGuide/guideCopy'
 import { roleSummary, type CommitteeScope } from './permissionSummary'
+import { cn } from '../../lib/cn'
 
 export type Lang = 'ko' | 'en'
 
@@ -127,11 +128,12 @@ function PermissionSummary({ t, role, heading }: { t: TFunction; role: RoleKey; 
               key={stage}
               data-stage={stage}
               data-active={String(active)}
-              className={`rounded-sm border px-2 py-0.5 text-xs ${
+              className={cn(
+                'rounded-sm border px-2 py-0.5 text-xs',
                 active
                   ? 'border-finance-primary bg-finance-primary-surface font-medium text-finance-primary'
                   : 'border-dashed border-finance-border text-finance-muted'
-              }`}
+              )}
             >
               {t(`usageGuide.stages.${stage}.name`)}
               <span className="sr-only">

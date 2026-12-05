@@ -6,6 +6,7 @@ import { useUpdateProject } from '../../hooks/queries/useProjects'
 import FinanceTable from '../table/FinanceTable'
 import { krw } from './moneyFormat'
 import ConfirmActionDialog, { type ConfirmAction } from '../settings/ConfirmActionDialog'
+import { cn } from '../../lib/cn'
 
 interface BudgetConfig {
   totalBudget: number
@@ -227,7 +228,10 @@ export default function BudgetSettingsSection({
                 <FinanceTable.Td
                   size="compact"
                   align="right"
-                  className={`font-bold tabular-nums ${diff > 0 ? 'text-finance-danger' : 'text-finance-accent'}`}
+                  className={cn(
+                    'font-bold tabular-nums',
+                    diff > 0 ? 'text-finance-danger' : 'text-finance-accent'
+                  )}
                 >
                   {diff > 0 ? '+' : ''}
                   {krw(diff)}

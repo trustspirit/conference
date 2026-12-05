@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { cn } from '../lib/cn'
 
 const BOX = 'h-11 w-11 shrink-0 rounded border border-finance-border-soft bg-finance-surface'
 
@@ -9,7 +10,10 @@ export default function ReceiptThumb({ url, fileName }: { url: string; fileName:
   if (isPdf || failed) {
     return (
       <span
-        className={`${BOX} flex items-center justify-center text-[10px] font-semibold text-finance-muted`}
+        className={cn(
+          BOX,
+          'flex items-center justify-center text-[10px] font-semibold text-finance-muted'
+        )}
       >
         {isPdf ? 'PDF' : 'FILE'}
       </span>
@@ -24,7 +28,7 @@ export default function ReceiptThumb({ url, fileName }: { url: string; fileName:
       loading="lazy"
       decoding="async"
       onError={() => setFailed(true)}
-      className={`${BOX} object-cover`}
+      className={cn(BOX, 'object-cover')}
     />
   )
 }

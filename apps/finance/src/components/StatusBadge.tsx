@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { RequestStatus } from '../types'
+import { cn } from '../lib/cn'
 
 const statusClass: Record<RequestStatus, string> = {
   pending: 'border-finance-border bg-finance-surface text-finance-body',
@@ -15,7 +16,10 @@ export default function StatusBadge({ status }: { status: RequestStatus }) {
   const { t } = useTranslation()
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded border px-2 py-0.5 text-xs font-semibold ${statusClass[status]}`}
+      className={cn(
+        'inline-flex items-center whitespace-nowrap rounded border px-2 py-0.5 text-xs font-semibold',
+        statusClass[status]
+      )}
     >
       {t(`status.${status}`)}
     </span>

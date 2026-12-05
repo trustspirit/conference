@@ -3,6 +3,7 @@ import type { ProjectRole } from '../../types'
 import { ACTION_PERMISSIONS } from '../../lib/permissions'
 import { GUIDE_ROLES, TABLE_ACTIONS } from '../../lib/usageGuide'
 import { actionKey, sharedNames } from './guideCopy'
+import { cn } from '../../lib/cn'
 
 const allowedRoles = (action: (typeof TABLE_ACTIONS)[number]) =>
   GUIDE_ROLES.filter((role) => ACTION_PERMISSIONS[action].includes(role))
@@ -36,11 +37,12 @@ export default function PermissionTable({ selected }: { selected: ProjectRole })
                     <li
                       key={role}
                       data-selected={String(role === selected)}
-                      className={`rounded-full border px-2 py-0.5 text-xs transition-colors duration-200 motion-reduce:transition-none ${
+                      className={cn(
+                        'rounded-full border px-2 py-0.5 text-xs transition-colors duration-200 motion-reduce:transition-none',
                         role === selected
                           ? 'border-finance-primary bg-finance-primary text-white'
                           : 'border-finance-border text-finance-body'
-                      }`}
+                      )}
                     >
                       {t(`role.${role}`)}
                     </li>
@@ -69,9 +71,11 @@ export default function PermissionTable({ selected }: { selected: ProjectRole })
                 key={role}
                 scope="col"
                 data-selected={String(role === selected)}
-                className={`break-keep hyphens-auto px-1 py-2 text-center align-bottom tracking-tight [overflow-wrap:anywhere] font-medium transition-colors duration-200 motion-reduce:transition-none ${highlight(role)} ${
-                  role === selected ? 'text-finance-primary' : ''
-                }`}
+                className={cn(
+                  'break-keep hyphens-auto px-1 py-2 text-center align-bottom tracking-tight [overflow-wrap:anywhere] font-medium transition-colors duration-200 motion-reduce:transition-none',
+                  highlight(role),
+                  role === selected && 'text-finance-primary'
+                )}
               >
                 {t(`role.${role}`)}
               </th>
@@ -91,9 +95,11 @@ export default function PermissionTable({ selected }: { selected: ProjectRole })
                     key={role}
                     data-selected={String(role === selected)}
                     data-allowed={String(allowed)}
-                    className={`relative px-1 py-2 text-center transition-colors duration-200 motion-reduce:transition-none ${highlight(role)} ${
+                    className={cn(
+                      'relative px-1 py-2 text-center transition-colors duration-200 motion-reduce:transition-none',
+                      highlight(role),
                       allowed ? 'font-semibold text-finance-primary' : 'text-finance-muted'
-                    }`}
+                    )}
                   >
                     <span aria-hidden="true">{allowed ? '✓' : '–'}</span>
                     <span className="sr-only">

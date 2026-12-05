@@ -15,6 +15,7 @@ import { isProjectClosed } from '../lib/projectClosed'
 import { GLOBAL_PATHS } from '../lib/globalPaths'
 import type { Project } from '../types'
 import { createPortal } from 'react-dom'
+import { cn } from '../lib/cn'
 
 const MENU_ITEM_CLASS =
   'flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-finance-primary-subtle focus-visible:bg-finance-primary-subtle focus-visible:outline-none'
@@ -94,9 +95,10 @@ export default function ProjectSelector({ onMasthead = false }: { onMasthead?: b
   if (GLOBAL_PATHS.includes(location.pathname)) {
     return (
       <span
-        className={`flex h-8 items-center gap-1.5 px-1 text-sm font-semibold ${
+        className={cn(
+          'flex h-8 items-center gap-1.5 px-1 text-sm font-semibold',
           onMasthead ? 'text-white' : 'text-finance-primary'
-        }`}
+        )}
       >
         <FolderIcon className="h-4 w-4 shrink-0" />
         {t('project.allConferences')}
@@ -117,23 +119,27 @@ export default function ProjectSelector({ onMasthead = false }: { onMasthead?: b
           aria-haspopup="true"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className={`flex h-8 max-w-full items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors sm:max-w-[240px] ${
+          className={cn(
+            'flex h-8 max-w-full items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors sm:max-w-[240px]',
             onMasthead
               ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
               : 'border-finance-border bg-white text-finance-primary hover:bg-finance-primary-subtle'
-          }`}
+          )}
         >
           <FolderIcon className="h-4 w-4 shrink-0" />
           <span className="truncate">{currentProject?.name || t('project.select')}</span>
           {currentClosed && (
             <span
-              className={`shrink-0 text-xs font-normal ${onMasthead ? 'text-white/70' : 'text-finance-muted'}`}
+              className={cn(
+                'shrink-0 text-xs font-normal',
+                onMasthead ? 'text-white/70' : 'text-finance-muted'
+              )}
             >
               {t('project.closedBadge')}
             </span>
           )}
           <ChevronDownIcon
-            className={`h-3.5 w-3.5 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+            className={cn('h-3.5 w-3.5 shrink-0 transition-transform', open && 'rotate-180')}
           />
         </button>
 
@@ -152,7 +158,10 @@ export default function ProjectSelector({ onMasthead = false }: { onMasthead?: b
                       type="button"
                       aria-current={selected ? 'true' : undefined}
                       onClick={() => handleSelect(p)}
-                      className={`${MENU_ITEM_CLASS} ${selected ? 'font-semibold text-finance-primary' : 'text-finance-text'}`}
+                      className={cn(
+                        MENU_ITEM_CLASS,
+                        selected ? 'font-semibold text-finance-primary' : 'text-finance-text'
+                      )}
                     >
                       <span className="flex w-4 shrink-0 justify-center">
                         {selected && <CheckIcon className="h-3.5 w-3.5" />}
@@ -184,7 +193,7 @@ export default function ProjectSelector({ onMasthead = false }: { onMasthead?: b
                     setOpen(false)
                     setShowCreate(true)
                   }}
-                  className={`${MENU_ITEM_CLASS} text-finance-primary`}
+                  className={cn(MENU_ITEM_CLASS, 'text-finance-primary')}
                 >
                   <span className="flex w-4 shrink-0 justify-center">+</span>
                   {t('project.create')}

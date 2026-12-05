@@ -19,6 +19,7 @@ import {
   formatCompactAmount
 } from './chartTheme'
 import { krw } from './moneyFormat'
+import { cn } from '../../lib/cn'
 
 interface Props {
   totalBudget: number
@@ -60,10 +61,12 @@ function Figure({
 }) {
   return (
     <div className="flex min-w-0 items-start gap-2">
-      <span className={`mt-1 h-2 w-2 shrink-0 rounded-sm sm:mt-1.5 sm:h-2.5 sm:w-2.5 ${swatch}`} />
+      <span
+        className={cn('mt-1 h-2 w-2 shrink-0 rounded-sm sm:mt-1.5 sm:h-2.5 sm:w-2.5', swatch)}
+      />
       <div className="min-w-0">
         <p className="text-xs text-finance-muted">{label}</p>
-        <p className={`text-xs font-bold break-words tabular-nums sm:text-sm ${valueClassName}`}>
+        <p className={cn('text-xs font-bold break-words tabular-nums sm:text-sm', valueClassName)}>
           {value}
         </p>
         {percent !== undefined && <p className="text-xs text-finance-muted">{percent}%</p>}
@@ -159,7 +162,7 @@ export default function BudgetGauge({
           <div className="flex h-4 w-full overflow-hidden rounded-sm bg-finance-muted-surface">
             {usagePercent > 0 && (
               <div
-                className={`h-full ${usedSwatch}`}
+                className={cn('h-full', usedSwatch)}
                 style={{ width: `${Math.min(usagePercent, 100)}%` }}
               />
             )}
@@ -173,13 +176,13 @@ export default function BudgetGauge({
             )}
           </div>
           <div className="mt-1 flex justify-between text-xs">
-            <span className={`font-medium ${usedTone}`}>{combinedPercent}%</span>
+            <span className={cn('font-medium', usedTone)}>{combinedPercent}%</span>
             <span className="text-finance-muted">100%</span>
           </div>
         </div>
       )}
 
-      <div className={`grid grid-cols-3 gap-3 sm:gap-4 ${showChart ? 'mt-3' : ''}`}>
+      <div className={cn('grid grid-cols-3 gap-3 sm:gap-4', showChart && 'mt-3')}>
         <Figure
           swatch={usedSwatch}
           label={t('dashboard.used')}

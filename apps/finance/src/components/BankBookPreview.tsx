@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { cn } from '../lib/cn'
 
 interface Props {
   url: string
@@ -51,7 +52,12 @@ function PdfPreview({ url, alt, maxHeight, className }: Omit<Props, 'isPdf'>) {
   if (error) {
     return (
       <div
-        className={`flex items-center justify-center bg-finance-muted-surface text-finance-muted text-xs ${maxHeight} aspect-3/4 ${className}`}
+        className={cn(
+          'flex items-center justify-center bg-finance-muted-surface text-finance-muted text-xs',
+          maxHeight,
+          'aspect-3/4',
+          className
+        )}
       >
         PDF
       </div>
@@ -61,7 +67,12 @@ function PdfPreview({ url, alt, maxHeight, className }: Omit<Props, 'isPdf'>) {
   if (!blobUrl) {
     return (
       <div
-        className={`flex items-center justify-center bg-finance-surface text-finance-placeholder text-xs ${maxHeight} aspect-3/4 ${className}`}
+        className={cn(
+          'flex items-center justify-center bg-finance-surface text-finance-placeholder text-xs',
+          maxHeight,
+          'aspect-3/4',
+          className
+        )}
       >
         …
       </div>
@@ -69,7 +80,7 @@ function PdfPreview({ url, alt, maxHeight, className }: Omit<Props, 'isPdf'>) {
   }
 
   return (
-    <div className={`relative overflow-hidden ${maxHeight} aspect-3/4 ${className}`}>
+    <div className={cn('relative overflow-hidden', maxHeight, 'aspect-3/4', className)}>
       <iframe
         src={`${blobUrl}#toolbar=0&navpanes=0`}
         className="absolute top-0 left-0 border-none pointer-events-none"
@@ -89,7 +100,7 @@ export default function BankBookPreview({
   url,
   alt,
   maxHeight = 'max-h-32',
-  className = '',
+  className,
   isPdf
 }: Props) {
   if (isPdf ?? isPdfUrl(url)) {
@@ -106,7 +117,11 @@ function ImagePreview({ url, alt, maxHeight, className }: Omit<Props, 'isPdf'>) 
       <div
         role="img"
         aria-label={alt}
-        className={`flex items-center justify-center bg-finance-muted-surface text-xs text-finance-muted ${maxHeight} ${className}`}
+        className={cn(
+          'flex items-center justify-center bg-finance-muted-surface text-xs text-finance-muted',
+          maxHeight,
+          className
+        )}
       >
         {alt}
       </div>
@@ -117,7 +132,7 @@ function ImagePreview({ url, alt, maxHeight, className }: Omit<Props, 'isPdf'>) 
       src={url}
       alt={alt}
       onError={() => setFailedUrl(url)}
-      className={`${maxHeight} ${className}`}
+      className={cn(maxHeight, className)}
     />
   )
 }

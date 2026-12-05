@@ -12,6 +12,7 @@ import EmptyState from '../EmptyState'
 import { ControlSkeleton, IdentitySkeleton, TextSkeleton } from '../skeletons'
 import UserIdentity from '../settings/UserIdentity'
 import { isAwaitingAssignment, matchesUserSearch, userDisplayName } from '../settings/userHelpers'
+import { cn } from '../../lib/cn'
 
 interface Assignment {
   projectId: string
@@ -153,7 +154,10 @@ export default function UnassignedUsersTab() {
                 <div className="min-w-0 flex-1">
                   <UserIdentity user={u} pending />
                   <p
-                    className={`mt-0.5 truncate text-xs ${requested ? 'text-finance-text' : 'text-finance-muted'}`}
+                    className={cn(
+                      'mt-0.5 truncate text-xs',
+                      requested ? 'text-finance-text' : 'text-finance-muted'
+                    )}
                   >
                     {requested
                       ? t('superAdmin.requestedProject', { name: requested.name })

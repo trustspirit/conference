@@ -6,6 +6,7 @@ import type { DecisionDialog } from './useRequestDecisions'
 import { MoreIcon } from '../Icons'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import DecisionBar from '../DecisionBar'
+import { cn } from '../../lib/cn'
 
 interface Props {
   permissions: RequestPermissions
@@ -104,9 +105,10 @@ export default function RequestActionBar({
 
   return (
     <div
-      className={`${
-        hasStepAction ? 'sticky top-14 z-20' : ''
-      } -mx-4 mb-6 flex items-center gap-2 border-y border-finance-border bg-white px-4 py-2 sm:-mx-6 sm:px-6`}
+      className={cn(
+        hasStepAction && 'sticky top-14 z-20',
+        '-mx-4 mb-6 flex items-center gap-2 border-y border-finance-border bg-white px-4 py-2 sm:-mx-6 sm:px-6'
+      )}
     >
       <p className="min-w-0 flex-1 truncate text-sm text-finance-body">{`${payee} · ${amount}`}</p>
       {actions}

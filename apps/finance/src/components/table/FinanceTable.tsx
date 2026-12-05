@@ -1,4 +1,5 @@
 import type { HTMLAttributes, TableHTMLAttributes, TdHTMLAttributes, ThHTMLAttributes } from 'react'
+import { cn } from '../../lib/cn'
 
 type FinanceTableVariant = 'panel' | 'embedded' | 'plain'
 type FinanceTableTone = 'default' | 'soft'
@@ -23,10 +24,6 @@ interface FinanceTableRowProps extends HTMLAttributes<HTMLTableRowElement> {
 interface FinanceTableCellProps {
   align?: FinanceTableAlign
   size?: FinanceTableSize
-}
-
-function classNames(...classes: Array<string | false | null | undefined>) {
-  return classes.filter(Boolean).join(' ')
 }
 
 function wrapperClass(variant: FinanceTableVariant) {
@@ -54,8 +51,8 @@ function Root({
   ...props
 }: FinanceTableProps) {
   return (
-    <div className={classNames(wrapperClass(variant), wrapperClassName)}>
-      <table className={classNames('finance-table', minWidthClassName, className)} {...props}>
+    <div className={cn(wrapperClass(variant), wrapperClassName)}>
+      <table className={cn('finance-table', minWidthClassName, className)} {...props}>
         {children}
       </table>
     </div>
@@ -65,23 +62,20 @@ function Root({
 function Head({ className, tone = 'default', ...props }: FinanceTableSectionProps) {
   return (
     <thead
-      className={classNames(
-        tone === 'soft' ? 'finance-table-head-soft' : 'finance-table-head',
-        className
-      )}
+      className={cn(tone === 'soft' ? 'finance-table-head-soft' : 'finance-table-head', className)}
       {...props}
     />
   )
 }
 
 function Body({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className={classNames('finance-table-body', className)} {...props} />
+  return <tbody className={cn('finance-table-body', className)} {...props} />
 }
 
 function Footer({ className, tone = 'default', ...props }: FinanceTableSectionProps) {
   return (
     <tfoot
-      className={classNames(
+      className={cn(
         tone === 'soft' ? 'finance-table-footer-soft' : 'finance-table-footer',
         className
       )}
@@ -93,7 +87,7 @@ function Footer({ className, tone = 'default', ...props }: FinanceTableSectionPr
 function Row({ className, hover = true, selected, ...props }: FinanceTableRowProps) {
   return (
     <tr
-      className={classNames(
+      className={cn(
         hover && 'finance-table-row',
         selected && 'finance-table-row-selected',
         className
@@ -111,7 +105,7 @@ function Th({
 }: ThHTMLAttributes<HTMLTableCellElement> & FinanceTableCellProps) {
   return (
     <th
-      className={classNames('finance-table-th', cellSizeClass(size), alignClass(align), className)}
+      className={cn('finance-table-th', cellSizeClass(size), alignClass(align), className)}
       {...props}
     />
   )
@@ -125,7 +119,7 @@ function Td({
 }: TdHTMLAttributes<HTMLTableCellElement> & FinanceTableCellProps) {
   return (
     <td
-      className={classNames('finance-table-td', cellSizeClass(size), alignClass(align), className)}
+      className={cn('finance-table-td', cellSizeClass(size), alignClass(align), className)}
       {...props}
     />
   )

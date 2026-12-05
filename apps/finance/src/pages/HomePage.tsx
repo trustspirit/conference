@@ -32,6 +32,7 @@ import {
 import { STAGE_LIST_PATH } from '../lib/decisionQueue'
 import StageDoneNotice from '../components/requestDetail/StageDoneNotice'
 import type { PaymentRequest, RequestStatus } from '../types'
+import { cn } from '../lib/cn'
 
 const OPEN_STATUSES: readonly RequestStatus[] = ['pending', 'reviewed']
 
@@ -87,9 +88,10 @@ function Tasks({ counts }: { counts: Partial<Record<HomeTask, number>> }) {
                     </span>
                   </span>
                   <span
-                    className={`shrink-0 pr-1 text-3xl font-semibold tabular-nums ${
+                    className={cn(
+                      'shrink-0 pr-1 text-3xl font-semibold tabular-nums',
                       n > 0 ? 'text-finance-primary' : 'text-finance-muted'
-                    }`}
+                    )}
                   >
                     {n}
                   </span>
@@ -205,7 +207,7 @@ function Budget({ totalBudget }: { totalBudget: number }) {
             </p>
             <div aria-hidden="true" className="mt-3 h-1.5 w-full bg-finance-border-soft">
               <div
-                className={`h-full ${barColor}`}
+                className={cn('h-full', barColor)}
                 style={{ width: `${Math.min(Math.max(usage.percent, 0), 100)}%` }}
               />
             </div>

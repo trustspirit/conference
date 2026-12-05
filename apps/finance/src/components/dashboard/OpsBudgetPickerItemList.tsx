@@ -7,6 +7,7 @@ import { pickerItemId, submitterLabel, type PickerSortKey } from './opsBudgetPic
 import { krw, usd } from './moneyFormat'
 import type { OpsBudgetPickerList } from './useOpsBudgetPickerList'
 import { TextSkeleton } from '../skeletons'
+import { cn } from '../../lib/cn'
 
 const ROW_GRID =
   'grid grid-cols-[auto_1fr_auto] gap-x-3 sm:grid-cols-[auto_minmax(80px,140px)_1fr_auto_auto]'
@@ -26,9 +27,10 @@ function SortHeader({
       type="button"
       onClick={() => list.sortBy(sortKey)}
       aria-pressed={active}
-      className={`flex min-h-8 select-none items-center gap-0.5 text-xs font-semibold ${
+      className={cn(
+        'flex min-h-8 select-none items-center gap-0.5 text-xs font-semibold',
         active ? 'text-finance-primary' : 'text-finance-muted hover:text-finance-primary'
-      }`}
+      )}
     >
       {label}
       {active && <span aria-hidden>{list.sortDir === 'asc' ? '↑' : '↓'}</span>}
@@ -79,7 +81,7 @@ function ItemRow({
   const id = pickerItemId(item)
   const included = item.assignedCategoryId !== null
   return (
-    <li className={`${ROW_GRID} items-start px-1 py-2 text-sm ${included ? 'opacity-60' : ''}`}>
+    <li className={cn(ROW_GRID, 'items-start px-1 py-2 text-sm', included && 'opacity-60')}>
       {included ? (
         <span className="w-5" />
       ) : (
@@ -138,7 +140,7 @@ export function OpsBudgetPickerItemListSkeleton() {
       <p className="mb-2 text-xs">
         <TextSkeleton w={8} />
       </p>
-      <div className={`${ROW_GRID} mb-1 items-center border-b border-finance-border px-1 pb-1`}>
+      <div className={cn(ROW_GRID, 'mb-1 items-center border-b border-finance-border px-1 pb-1')}>
         <span className="w-5" />
         <span className="flex min-h-8 items-center text-xs">
           <TextSkeleton w={3} />
@@ -155,7 +157,7 @@ export function OpsBudgetPickerItemListSkeleton() {
       </div>
       <ul className="divide-y divide-finance-border-soft">
         {Array.from({ length: 5 }, (_, i) => (
-          <li key={i} className={`${ROW_GRID} items-start px-1 py-2 text-sm`}>
+          <li key={i} className={cn(ROW_GRID, 'items-start px-1 py-2 text-sm')}>
             <span className="w-5" />
             <div className="min-w-0">
               <TextSkeleton w={4} className="block w-fit font-medium" />
@@ -207,7 +209,7 @@ export default function OpsBudgetPickerItemList({
 
   return (
     <div>
-      <div className={`${ROW_GRID} mb-1 items-center border-b border-finance-border px-1 pb-1`}>
+      <div className={cn(ROW_GRID, 'mb-1 items-center border-b border-finance-border px-1 pb-1')}>
         <span className="w-5" />
         <SortHeader
           label={t('dashboard.opsBudget.sortSubmitter')}

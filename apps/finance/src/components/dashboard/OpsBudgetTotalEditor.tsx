@@ -3,6 +3,7 @@ import { Button, TextField } from 'trust-ui-react'
 import { krw } from './moneyFormat'
 import { parseAmountInput } from './categoryForm'
 import type { OpsBudgetCategoryEditor } from './useOpsBudgetCategoryEditor'
+import { cn } from '../../lib/cn'
 
 interface Props {
   editor: OpsBudgetCategoryEditor
@@ -57,7 +58,10 @@ export default function OpsBudgetTotalEditor({ editor }: Props) {
           )}
           {totalKrw > 0 && (
             <span
-              className={`text-xs ${overAllocated ? 'text-finance-danger' : 'text-finance-muted'}`}
+              className={cn(
+                'text-xs',
+                overAllocated ? 'text-finance-danger' : 'text-finance-muted'
+              )}
             >
               {t('dashboard.opsBudget.allocatedOfTotal', {
                 allocated: sumAllocated.toLocaleString('en-US'),

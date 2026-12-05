@@ -6,6 +6,7 @@ import { krw, usdOrDash } from './moneyFormat'
 import CategorySwatch from './CategorySwatch'
 import { parseAmountInput, useBudgetCodeOptions } from './categoryForm'
 import type { CategoryDraft, OpsBudgetCategoryEditor } from './useOpsBudgetCategoryEditor'
+import { cn } from '../../lib/cn'
 
 interface Props {
   editor: OpsBudgetCategoryEditor
@@ -85,9 +86,11 @@ function FigureList({
         <div key={row.label} className="flex justify-between gap-2">
           <dt className="text-finance-muted">{row.label}</dt>
           <dd
-            className={`tabular-nums ${row.strong ? 'font-semibold' : ''} ${
-              row.danger ? 'font-semibold text-finance-danger' : ''
-            }`}
+            className={cn(
+              'tabular-nums',
+              row.strong && 'font-semibold',
+              row.danger && 'font-semibold text-finance-danger'
+            )}
           >
             {row.value}
           </dd>

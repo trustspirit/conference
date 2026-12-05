@@ -21,6 +21,7 @@ import LoadErrorBanner from '../LoadErrorBanner'
 import FinanceTable from '../table/FinanceTable'
 import { MyRequestsSkeleton } from '../skeletons'
 import StatusFilter from '../requestDetail/StatusFilter'
+import { cn } from '../../lib/cn'
 
 type MyFilter = 'all' | 'pending' | 'reviewed' | 'approved' | 'rejected' | 'settled'
 
@@ -200,7 +201,7 @@ export default function MyRequestsList() {
                   </FinanceTable.Th>
                 </tr>
               </FinanceTable.Head>
-              <FinanceTable.Body className={`transition-opacity ${refetching ? 'opacity-40' : ''}`}>
+              <FinanceTable.Body className={cn('transition-opacity', refetching && 'opacity-40')}>
                 {requests.map((req) => (
                   <FinanceTable.Row key={req.id}>
                     <FinanceTable.Td className="whitespace-nowrap tabular-nums">
@@ -242,9 +243,7 @@ export default function MyRequestsList() {
             </FinanceTable>
           </div>
 
-          <ul
-            className={`space-y-3 transition-opacity lg:hidden ${refetching ? 'opacity-40' : ''}`}
-          >
+          <ul className={cn('space-y-3 transition-opacity lg:hidden', refetching && 'opacity-40')}>
             {requests.map((req) => {
               const action = rowAction(req)
               return (

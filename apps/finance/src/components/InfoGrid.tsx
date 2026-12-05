@@ -1,3 +1,5 @@
+import { cn } from '../lib/cn'
+
 interface InfoItem {
   label: string
   value: string | React.ReactNode
@@ -8,9 +10,9 @@ interface Props {
   className?: string
 }
 
-export default function InfoGrid({ items, className = '' }: Props) {
+export default function InfoGrid({ items, className }: Props) {
   return (
-    <dl className={`grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-3 ${className}`}>
+    <dl className={cn('grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-3', className)}>
       {items.map((item, i) => (
         <div key={i} className="min-w-0">
           <dt className="text-xs text-finance-muted">{item.label}</dt>
