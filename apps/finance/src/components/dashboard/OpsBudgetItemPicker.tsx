@@ -60,7 +60,10 @@ export default function OpsBudgetItemPicker({ project, currentUser, readOnly }: 
       <OpsBudgetPickerModals flow={flow} />
 
       {!readOnly && (
+        // The picker sits at the end of a long tab: on phones the fixed bar shows only once
+        // something is selected, not over the charts above.
         <DecisionBar
+          hideOnPhone={targets.length === 0}
           leading={
             targets.length > 0 && (
               <span aria-live="polite" className="tabular-nums">
@@ -142,7 +145,7 @@ export default function OpsBudgetItemPicker({ project, currentUser, readOnly }: 
           </>
         )}
       </section>
-      {!readOnly && <DecisionBarSpacer />}
+      {!readOnly && targets.length > 0 && <DecisionBarSpacer />}
     </>
   )
 }
