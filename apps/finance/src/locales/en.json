@@ -713,7 +713,7 @@
       "warning": {
         "title": "Budget warning threshold",
         "owner": "{{admin}}",
-        "body": "A warning is shown when budget usage reaches this percentage. The default is 85%; change it to suit how the conference is run.",
+        "body": "A warning is shown when spent plus in-progress amounts reach this percentage of the budget. The default is 85%; change it to suit how the conference is run.",
         "ask": "What is the budget warning threshold and where do I change it?"
       },
       "perKm": {
