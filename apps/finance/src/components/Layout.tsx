@@ -97,18 +97,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          {(nav.admin.length > 0 || nav.management.length > 0) && (
-            <div data-testid="staff-nav" className="hidden items-center gap-1 lg:flex">
-              <NavLinks items={nav.admin} isActive={nav.isActive} />
-              {nav.management.length > 0 && (
-                <NavMenu
-                  label={t('nav.management')}
-                  items={nav.management}
-                  isActive={nav.isActive}
-                />
-              )}
-            </div>
-          )}
+          <div data-testid="desktop-nav" className="hidden items-center gap-1 lg:flex">
+            <NavLinks items={[nav.home, ...nav.admin]} isActive={nav.isActive} />
+            {nav.management.length > 0 && (
+              <NavMenu label={t('nav.management')} items={nav.management} isActive={nav.isActive} />
+            )}
+          </div>
 
           <div className="flex shrink-0 items-center gap-2">
             <NewRequestAction />

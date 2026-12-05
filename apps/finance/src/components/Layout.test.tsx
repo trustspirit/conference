@@ -18,13 +18,18 @@ vi.mock('./chat/FloatingChatButton', () => ({ default: () => null }))
 vi.mock('./shell/UserMenu', () => ({ default: () => null }))
 vi.mock('./shell/MobileNavDrawer', () => ({ default: () => null }))
 
-function renderLayout(management: Navigation['management'], admin: Navigation['admin'] = []) {
+function renderLayout(
+  management: Navigation['management'],
+  admin: Navigation['admin'] = [],
+  activePath = ''
+) {
   state.nav = {
+    home: { to: '/', label: 'nav.home' },
     admin,
     management,
     userName: 'Ann',
     displayRole: 'admin',
-    isActive: () => false
+    isActive: (path) => path === activePath
   }
   return render(
     <MemoryRouter>
@@ -42,18 +47,32 @@ describe('Layout masthead', () => {
     expect(screen.getByRole('menuitem', { name: 'conference-settings' })).toBeInTheDocument()
   })
 
-  it('gives a plain member only the brand, linking home, and no staff nav', () => {
-    renderLayout([])
+  it('gives a plain member the brand and a 홈 link, both going home, and no staff pages', () => {
+    renderLayout([], [], '/')
     expect(screen.getByRole('link', { name: 'app.title' })).toHaveAttribute('href', '/')
+    const nav = screen.getByTestId('desktop-nav')
+    expect(within(nav).getAllByRole('link')).toHaveLength(1)
+    expect(within(nav).getByRole('link', { name: 'nav.home' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
     expect(document.querySelector('a[href="/my-requests"], a[href="/request/new"]')).toBeNull()
-    expect(screen.queryByTestId('staff-nav')).toBeNull()
   })
 
-  it('shows the staff pages without a leading divider', () => {
-    renderLayout([], [{ to: '/admin/requests', label: 'manage' }])
-    const staff = screen.getByTestId('staff-nav')
-    expect(staff.firstElementChild).toHaveAttribute('href', '/admin/requests')
-    expect(staff.querySelector('span[aria-hidden="true"].w-px')).toBeNull()
+  it('puts 홈 first, before the staff pages, active only on its own page', () => {
+    renderLayout([], [{ to: '/admin/requests', label: 'manage' }], '/admin/requests')
+    const links = within(screen.getByTestId('desktop-nav')).getAllByRole('link')
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/', '/admin/requests'])
+    expect(links[0]).not.toHaveAttribute('aria-current')
+  })
+
+  it('pins count badges out of flow so they move nothing when they arrive', () => {
+    renderLayout([{ to: '/admin/users', label: 'members', badge: 3 }])
+    const badges = screen.getAllByText('3')
+    expect(badges.length).toBeGreaterThan(0)
+    badges
+      .filter((b) => !b.closest('[role="menu"]'))
+      .forEach((b) => expect(b).toHaveClass('finance-count-badge--floating'))
   })
 
   it('sets the super admin pages apart with a divider', () => {
@@ -71,14 +90,5 @@ describe('Layout masthead', () => {
         .map((m) => m.textContent)
     ).toEqual(['members', 'conference-settings', 'signups', 'role-names'])
     expect(within(menu).getAllByRole('separator')).toHaveLength(1)
-  })
-
-  it('pins count badges out of flow so they move nothing when they arrive', () => {
-    renderLayout([{ to: '/admin/users', label: 'members', badge: 3 }])
-    const badges = screen.getAllByText('3')
-    expect(badges.length).toBeGreaterThan(0)
-    badges
-      .filter((b) => !b.closest('[role="menu"]'))
-      .forEach((b) => expect(b).toHaveClass('finance-count-badge--floating'))
   })
 })

@@ -17,6 +17,7 @@ export interface NavItem {
 }
 
 export interface Navigation {
+  home: NavItem
   admin: NavItem[]
   management: NavItem[]
   userName: string | undefined
@@ -61,6 +62,7 @@ export function useNavigation(): Navigation {
       }))
 
   return {
+    home: { to: '/', label: t('nav.home') },
     admin: section('admin'),
     management: section('management'),
     userName: appUser?.displayName || appUser?.name || appUser?.email,

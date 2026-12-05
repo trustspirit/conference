@@ -10,6 +10,7 @@ vi.mock('react-i18next', () => ({
 vi.mock('../ProjectSelector', () => ({ default: () => null }))
 
 const nav: Navigation = {
+  home: { to: '/', label: 'nav.home' },
   admin: [{ to: '/admin/requests', label: 'requests' }],
   management: [
     { to: '/admin/users', label: 'members' },
