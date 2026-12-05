@@ -10,6 +10,7 @@ interface ChatRequestData {
   messages: ChatMessage[]
   /** The project the user is working in; decides which role the answer is tailored to. */
   projectId?: string
+  lang?: unknown
 }
 
 async function resolveUserRole(uid: string, projectId: unknown): Promise<string> {
@@ -71,7 +72,8 @@ export async function handleChat(
   await consumeRateLimit(uid)
 
   const userRole = await resolveUserRole(uid, request.data.projectId)
-  const systemPrompt = await buildSystemPrompt(settings, userRole)
+  const lang = request.data.lang === 'en' ? 'en' : 'ko'
+  const systemPrompt = await buildSystemPrompt(settings, userRole, lang)
 
   const provider =
     settings.provider === 'claude'

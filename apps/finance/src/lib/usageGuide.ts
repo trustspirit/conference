@@ -150,8 +150,7 @@ export function roleNotes(guideRole: GuideRole, stage: GuideStage): GuideNote[] 
 
 export type GuideScreenId =
   | 'home'
-  | Exclude<NavItemId, 'dashboard'>
-  | 'dashboard'
+  | NavItemId
   | 'opsBudget'
   | 'setupGuide'
   | 'projects'
@@ -236,6 +235,8 @@ export function roleScreens(guideRole: GuideRole): GuideScreen[] {
       details: [
         'desc',
         ...(hasHomeTasks(role) ? ['tasks'] : []),
+        // homeTaskCounts counts join requests for the conference admin only.
+        ...(role === 'admin' ? ['joinRequests'] : []),
         ...(can(role, 'project.viewDashboard') ? ['budgetCard'] : [])
       ]
     },

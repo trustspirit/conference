@@ -112,6 +112,7 @@ describe('usageGuide', () => {
     expect(executive.find((x) => x.id === 'dashboard')?.details).toEqual(['desc', 'readOnly'])
     expect(executive.find((x) => x.id === 'settlements')?.details).toEqual(['desc', 'readOnly'])
     expect(executive.find((x) => x.id === 'home')?.details).toEqual(['desc', 'tasks', 'budgetCard'])
+    expect(roleScreens('admin')[0].details).toContain('joinRequests')
     expect(ids('admin')).not.toContain('archivedReports')
     const sa = roleScreens('system_admin')
     expect(sa.map((x) => x.id)).toEqual([

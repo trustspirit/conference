@@ -240,10 +240,14 @@ function roleAccess(role: string, n: (key: string) => string): string[] {
   }
 }
 
-function buildRoleGuidelines(userRole: string, shown: RoleNames): string {
-  const n = (key: string) => shown.ko[key] ?? key
+function buildRoleGuidelines(userRole: string, shown: RoleNames, lang: 'ko' | 'en'): string {
+  const n = (key: string) => shown[lang][key] ?? key
   const roleLabel =
-    userRole === 'system_admin' ? SYSTEM_ADMIN_NAME : (shown.ko[userRole] ?? n('user'))
+    userRole === 'system_admin'
+      ? lang === 'en'
+        ? 'System admin'
+        : SYSTEM_ADMIN_NAME
+      : (shown[lang][userRole] ?? n('user'))
   return [
     `The current user's role is "${roleLabel}".`,
     'Tailor your answers to this role — explain only what this role can do or see. When asked which screens they can open, list exactly these.',
@@ -258,11 +262,12 @@ function buildRoleGuidelines(userRole: string, shown: RoleNames): string {
 
 export async function buildSystemPrompt(
   settings: AiSettings,
-  userRole: string = 'user'
+  userRole: string = 'user',
+  lang: 'ko' | 'en' = 'ko'
 ): Promise<string> {
   const contextText = loadContextFiles(userRole)
   const shown = screenNames(await getRoleNames())
-  const roleGuidelines = buildRoleGuidelines(userRole, shown)
+  const roleGuidelines = buildRoleGuidelines(userRole, shown, lang)
   const roleNameBlock = buildRoleNameBlock(shown)
 
   return `[Role]

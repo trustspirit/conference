@@ -1096,7 +1096,8 @@
     "screens": {
       "home": {
         "desc": "See a summary of your requests (total filed; in progress, approved and settled totals; rejected count) and your request list. File new requests here, cancel pending ones and resubmit rejected or cancelled ones.",
-        "tasks": "Your tasks shows how many requests wait for this role to review, approve or settle, and how many join requests are open. Your own requests are not counted; select one to open that list.",
+        "tasks": "Your tasks shows how many requests wait for this role to review, approve or settle. Your own requests are not counted; select one to open that list.",
+        "joinRequests": "It also shows how many join requests this conference has.",
         "budgetCard": "The budget card shows how much of the conference budget is used, adding up reviewed, approved and settled amounts."
       },
       "adminRequests": {

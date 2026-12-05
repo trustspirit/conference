@@ -63,6 +63,9 @@ describe('buildSystemPrompt role names', () => {
     expect(sa).toContain(`The current user's role is "시스템 관리자".`)
     expect(sa).toContain('최고 관리자 only (not this user)')
     expect(await buildSystemPrompt(settings, 'approver_ops')).toContain('reject at any amount')
+    const en = await buildSystemPrompt(settings, 'session_director', 'en')
+    expect(en).toContain(`The current user's role is "Session Director".`)
+    expect(en).toContain('approved only by Executive or Admin')
   })
 
   it('uses the custom ko name for the user role', async () => {
