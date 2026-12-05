@@ -15,6 +15,46 @@
     <!-- Critical CSS: the first paint, before the app stylesheet, must already put the
          masthead and session check where React renders them (Layout's masthead box). -->
     <style>
+      /* Local stand-ins with Pretendard's advance widths (measured: Apple SD Gothic Neo
+         Hangul 99.9%, Arial Latin 98.9% / Bold 99.7%), so text doesn't reflow when the
+         webfont swaps in. */
+      @font-face {
+        font-family: 'Pretendard Fallback';
+        font-weight: 100 549;
+        src:
+          local('AppleSDGothicNeo-Regular'), local('Apple SD Gothic Neo'), local('Malgun Gothic');
+        unicode-range: U+1100-11FF, U+3000-303F, U+3130-318F, U+AC00-D7AF, U+FF00-FFEF;
+        ascent-override: 95.2%;
+        descent-override: 24.1%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: 'Pretendard Fallback';
+        font-weight: 550 900;
+        src: local('AppleSDGothicNeo-Bold'), local('Malgun Gothic Bold'), local('MalgunGothicBold');
+        unicode-range: U+1100-11FF, U+3000-303F, U+3130-318F, U+AC00-D7AF, U+FF00-FFEF;
+        ascent-override: 95.2%;
+        descent-override: 24.1%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: 'Pretendard Fallback';
+        font-weight: 100 549;
+        src: local('ArialMT'), local('Arial');
+        size-adjust: 98.9%;
+        ascent-override: 96.3%;
+        descent-override: 24.4%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: 'Pretendard Fallback';
+        font-weight: 550 900;
+        src: local('Arial-BoldMT'), local('Arial Bold');
+        size-adjust: 99.7%;
+        ascent-override: 95.5%;
+        descent-override: 24.2%;
+        line-gap-override: 0%;
+      }
       html {
         background-color: #f6f7f9;
         scrollbar-gutter: stable;
@@ -23,8 +63,14 @@
       body {
         margin: 0;
         font-family:
-          'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
-          'Apple SD Gothic Neo', system-ui, sans-serif;
+          'Pretendard Variable',
+          'Pretendard Fallback',
+          Pretendard,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Apple SD Gothic Neo',
+          system-ui,
+          sans-serif;
         line-height: 1.6;
         letter-spacing: -0.01em;
       }

@@ -18,6 +18,10 @@ html {
 
 /* Fix: Select dropdown (z-1000) renders behind Dialog (z-1050) on mobile Safari */
 :root {
+  /* 'Pretendard Fallback' (index.html) holds the webfont's widths until it loads. */
+  --tui-font-sans:
+    'Pretendard Variable', 'Pretendard Fallback', Pretendard, -apple-system, BlinkMacSystemFont,
+    'Apple SD Gothic Neo', system-ui, sans-serif;
   --tui-z-dropdown: 1100;
   --finance-primary: #002c5f;
   --finance-primary-hover: #001f43;
