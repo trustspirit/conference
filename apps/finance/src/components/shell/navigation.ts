@@ -2,7 +2,7 @@ import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../contexts/AuthContext'
 import { useProjectRole, effectiveSystemRole } from '../../hooks/useProjectRole'
-import { canOpenRoute, type GuardedRoute } from '../../lib/roles'
+import { NAV_ITEMS, navItemVisible, type NavSection } from '../../lib/navItems'
 import { useProject } from '../../contexts/ProjectContext'
 import { usePendingSignupCount } from '../../hooks/queries/useUsers'
 import { useJoinRequests } from '../../hooks/queries/useSignupRequest'
@@ -15,62 +15,6 @@ export interface NavItem {
   /** System-wide pages, set apart from the conference's own. */
   system?: boolean
 }
-
-type NavSection = 'admin' | 'management'
-
-interface NavItemDef {
-  to: string
-  labelKey: string
-  section: NavSection
-  route?: GuardedRoute
-  /** Guarded on the system role rather than the project role; the page itself redirects others. */
-  superAdminOnly?: boolean
-  systemAdminOnly?: boolean
-  /** Same gate as SettingsPage. */
-  conferenceAdminOnly?: boolean
-}
-
-const NAV_ITEMS: NavItemDef[] = [
-  {
-    to: '/admin/requests',
-    labelKey: 'nav.adminRequests',
-    section: 'admin',
-    route: 'adminRequests'
-  },
-  {
-    to: '/admin/settlements',
-    labelKey: 'nav.settlements',
-    section: 'admin',
-    route: 'settlements'
-  },
-  { to: '/admin/dashboard', labelKey: 'nav.dashboard', section: 'admin', route: 'dashboard' },
-  { to: '/admin/users', labelKey: 'nav.userManagement', section: 'management', route: 'users' },
-  {
-    to: '/settings',
-    labelKey: 'project.projectSettings',
-    section: 'management',
-    conferenceAdminOnly: true
-  },
-  { to: '/admin/receipts', labelKey: 'nav.receipts', section: 'management', route: 'receipts' },
-  {
-    to: '/admin/archived-reports',
-    labelKey: 'archive.title',
-    section: 'management',
-    systemAdminOnly: true
-  },
-  {
-    to: '/super-admin/users',
-    labelKey: 'nav.superAdminUsers',
-    section: 'management',
-    superAdminOnly: true
-  },
-  {
-    to: '/super-admin/roles',
-    labelKey: 'nav.roleLabels',
-    section: 'management',
-    superAdminOnly: true
-  }
-]
 
 export interface Navigation {
   admin: NavItem[]
@@ -105,12 +49,7 @@ export function useNavigation(): Navigation {
   const projectPending = (joinRequests ?? []).filter((u) => !(u.uid in members)).length
   const pendingSignups = isSuperAdmin ? globalPending : projectPending
 
-  const visible = NAV_ITEMS.filter((item) => {
-    if (item.superAdminOnly) return sys === 'super_admin'
-    if (item.systemAdminOnly) return sys === 'admin' || sys === 'super_admin'
-    if (item.conferenceAdminOnly) return projectRole === 'admin'
-    return !item.route || canOpenRoute(projectRole, item.route)
-  })
+  const visible = NAV_ITEMS.filter((item) => navItemVisible(item, sys, projectRole))
   const section = (name: NavSection) =>
     visible
       .filter((item) => item.section === name)
