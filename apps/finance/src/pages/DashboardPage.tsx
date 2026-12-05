@@ -74,7 +74,7 @@ function OverviewTab() {
   )
 
   if (isLoading) return <OverviewSkeleton />
-  if (error) return <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
+  if (error && !stats) return <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
   if (!stats) return <EmptyState title={t('common.noData')} />
 
   return (
