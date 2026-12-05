@@ -23,7 +23,8 @@ import {
   writeBatch,
   QueryDocumentSnapshot,
   DocumentData,
-  QueryConstraint
+  QueryConstraint,
+  type UpdateData
 } from 'firebase/firestore'
 import { db } from '@conference/firebase'
 import { DELETABLE_STATUSES } from '../../lib/roles'
@@ -307,27 +308,31 @@ export function useCreateRequests() {
   })
 }
 
-/** Review a pending request (pending → reviewed) */
-export function useReviewRequest() {
+interface TransitionParams {
+  requestId: string
+  projectId: string
+}
+
+type Actor = { uid: string; name: string; email: string }
+
+/**
+ * Moves a request out of one of `from` inside a transaction; if someone else moved it
+ * first the mutation fails with 'already_processed'.
+ */
+function useRequestTransition<P extends TransitionParams>(
+  from: readonly RequestStatus[],
+  update: (params: P, status: RequestStatus) => UpdateData<DocumentData>
+) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (params: {
-      requestId: string
-      projectId: string
-      reviewer: { uid: string; name: string; email: string }
-    }) => {
+    mutationFn: async (params: P) => {
       const ref = doc(db, 'requests', params.requestId)
       await runTransaction(db, async (tx) => {
         const snap = await tx.get(ref)
-        if (!snap.exists() || snap.data().status !== 'pending') {
-          throw new Error('already_processed')
-        }
-        tx.update(ref, {
-          status: 'reviewed',
-          reviewedBy: params.reviewer,
-          reviewedAt: serverTimestamp()
-        })
+        const status = snap.data()?.status as RequestStatus | undefined
+        if (!status || !from.includes(status)) throw new Error('already_processed')
+        tx.update(ref, update(params, status))
       })
     },
     onSuccess: (_data, variables) => {
@@ -336,142 +341,47 @@ export function useReviewRequest() {
   })
 }
 
-/** Approve a reviewed request (reviewed → approved) */
-export function useApproveRequest() {
-  const queryClient = useQueryClient()
+export const useReviewRequest = () =>
+  useRequestTransition<TransitionParams & { reviewer: Actor }>(['pending'], (p) => ({
+    status: 'reviewed',
+    reviewedBy: p.reviewer,
+    reviewedAt: serverTimestamp()
+  }))
 
-  return useMutation({
-    mutationFn: async (params: {
-      requestId: string
-      projectId: string
-      approver: { uid: string; name: string; email: string }
-      signature: string
-    }) => {
-      const ref = doc(db, 'requests', params.requestId)
-      await runTransaction(db, async (tx) => {
-        const snap = await tx.get(ref)
-        if (!snap.exists() || snap.data().status !== 'reviewed') {
-          throw new Error('already_processed')
-        }
-        tx.update(ref, {
-          status: 'approved',
-          approvedBy: params.approver,
-          approvalSignature: params.signature,
-          approvedAt: serverTimestamp()
-        })
-      })
-    },
-    onSuccess: (_data, variables) => {
-      invalidateRequestCaches(queryClient, variables.projectId, variables.requestId)
-    }
-  })
-}
+export const useApproveRequest = () =>
+  useRequestTransition<TransitionParams & { approver: Actor; signature: string }>(
+    ['reviewed'],
+    (p) => ({
+      status: 'approved',
+      approvedBy: p.approver,
+      approvalSignature: p.signature,
+      approvedAt: serverTimestamp()
+    })
+  )
 
-/** Reject a pending or reviewed request → rejected */
-export function useRejectRequest() {
-  const queryClient = useQueryClient()
+type RejectParams = TransitionParams & { approver: Actor; rejectionReason: string }
 
-  return useMutation({
-    mutationFn: async (params: {
-      requestId: string
-      projectId: string
-      approver: { uid: string; name: string; email: string }
-      rejectionReason: string
-    }) => {
-      const ref = doc(db, 'requests', params.requestId)
-      await runTransaction(db, async (tx) => {
-        const snap = await tx.get(ref)
-        if (!snap.exists()) throw new Error('not_found')
-        const status = snap.data().status
-        if (status !== 'pending' && status !== 'reviewed') {
-          throw new Error('already_processed')
-        }
-        tx.update(
-          ref,
-          buildRejectUpdate(status, params.approver, params.rejectionReason, serverTimestamp())
-        )
-      })
-    },
-    onSuccess: (_data, variables) => {
-      invalidateRequestCaches(queryClient, variables.projectId, variables.requestId)
-    }
-  })
-}
+export const useRejectRequest = () =>
+  useRequestTransition<RejectParams>(['pending', 'reviewed'], (p, status) =>
+    buildRejectUpdate(status, p.approver, p.rejectionReason, serverTimestamp())
+  )
 
-/** Force-reject an approved request (approved → force_rejected) */
-export function useForceRejectRequest() {
-  const queryClient = useQueryClient()
+export const useForceRejectRequest = () =>
+  useRequestTransition<RejectParams>(['approved'], (p) =>
+    buildForceRejectUpdate(p.approver, p.rejectionReason, serverTimestamp())
+  )
 
-  return useMutation({
-    mutationFn: async (params: {
-      requestId: string
-      projectId: string
-      approver: { uid: string; name: string; email: string }
-      rejectionReason: string
-    }) => {
-      const ref = doc(db, 'requests', params.requestId)
-      await runTransaction(db, async (tx) => {
-        const snap = await tx.get(ref)
-        if (!snap.exists() || snap.data().status !== 'approved') {
-          throw new Error('already_processed')
-        }
-        tx.update(
-          ref,
-          buildForceRejectUpdate(params.approver, params.rejectionReason, serverTimestamp())
-        )
-      })
-    },
-    onSuccess: (_data, variables) => {
-      invalidateRequestCaches(queryClient, variables.projectId, variables.requestId)
-    }
-  })
-}
-
-export function useCancelRequest() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async (params: { requestId: string; projectId: string }) => {
-      const ref = doc(db, 'requests', params.requestId)
-      await runTransaction(db, async (tx) => {
-        const snap = await tx.get(ref)
-        if (!snap.exists() || snap.data().status !== 'pending') {
-          throw new Error('already_processed')
-        }
-        tx.update(ref, { status: 'cancelled' })
-      })
-    },
-    onSuccess: (_data, variables) => {
-      invalidateRequestCaches(queryClient, variables.projectId, variables.requestId)
-    }
-  })
-}
+export const useCancelRequest = () =>
+  useRequestTransition<TransitionParams>(['pending'], () => ({ status: 'cancelled' }))
 
 /** Super-admin only: roll back an approved request to reviewed (clears approval fields) */
-export function useRollbackApproval() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async (params: { requestId: string; projectId: string }) => {
-      const ref = doc(db, 'requests', params.requestId)
-      await runTransaction(db, async (tx) => {
-        const snap = await tx.get(ref)
-        if (!snap.exists() || snap.data().status !== 'approved') {
-          throw new Error('already_processed')
-        }
-        tx.update(ref, {
-          status: 'reviewed',
-          approvedBy: null,
-          approvalSignature: null,
-          approvedAt: null
-        })
-      })
-    },
-    onSuccess: (_data, variables) => {
-      invalidateRequestCaches(queryClient, variables.projectId, variables.requestId)
-    }
-  })
-}
+export const useRollbackApproval = () =>
+  useRequestTransition<TransitionParams>(['approved'], () => ({
+    status: 'reviewed',
+    approvedBy: null,
+    approvalSignature: null,
+    approvedAt: null
+  }))
 
 /** Storage files stay: resubmissions reuse the original's receipt paths; the project purge removes them. */
 export function useDeleteRequest() {
