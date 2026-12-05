@@ -1,6 +1,8 @@
 import { Skeleton } from 'trust-ui-react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
+import MastheadPlaceholder from './shell/MastheadPlaceholder'
+import { SHELL_MAIN } from './shell/masthead'
 
 // Each skeleton must occupy the same box as the UI it replaces, or the page shifts on load.
 
@@ -216,13 +218,10 @@ export function PageSkeleton() {
   }
   return (
     <div className="min-h-screen finance-app-bg">
-      {/* Fixed like the real nav: iOS Safari tints its status bar only from a
-          fixed top bar, and blurs the page under it otherwise. */}
-      <div className="finance-masthead fixed inset-x-0 top-0 z-40 h-14 print:hidden" />
-      <div aria-hidden="true" className="h-14 print:hidden" />
-      <div className="mx-auto max-w-6xl px-3 pb-24 pt-4 sm:px-4 sm:pt-6">
+      <MastheadPlaceholder />
+      <main className={SHELL_MAIN}>
         <RouteBodySkeleton pathname={pathname} />
-      </div>
+      </main>
     </div>
   )
 }

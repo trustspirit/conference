@@ -15,6 +15,7 @@ import UserMenu from './shell/UserMenu'
 import MobileNavDrawer from './shell/MobileNavDrawer'
 import NewRequestAction from './shell/NewRequestAction'
 import { useNavigation, type NavItem } from './shell/navigation'
+import { MASTHEAD_BAR, MASTHEAD_ROW, MASTHEAD_TITLE, SHELL_MAIN } from './shell/masthead'
 
 function NavLinks({ items, isActive }: { items: NavItem[]; isActive: (path: string) => boolean }) {
   return items.map((item) => (
@@ -85,13 +86,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen finance-app-bg">
-      <nav className="finance-masthead fixed top-0 left-0 right-0 z-40 print:hidden">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-3 sm:px-4">
+      <nav className={MASTHEAD_BAR}>
+        <div className={MASTHEAD_ROW}>
           <div className="flex min-w-0 items-center gap-3">
-            <Link
-              to="/"
-              className="truncate text-[1.0625rem] font-bold tracking-[-0.01em] text-white"
-            >
+            <Link to="/" className={MASTHEAD_TITLE}>
               {t('app.title')}
             </Link>
             <div className="hidden sm:block">
@@ -139,7 +137,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         nav={nav}
         onLogout={logout}
       />
-      <main className="mx-auto mt-14 max-w-6xl px-3 pb-24 pt-4 sm:px-4 sm:pt-6 print:mt-0 print:pb-0">
+      <main className={SHELL_MAIN}>
         <DeletedProjectsBanner className="mb-4" />
         {isProjectClosed(currentProject) && <ProjectClosedNotice className="mb-4" />}
         {children}

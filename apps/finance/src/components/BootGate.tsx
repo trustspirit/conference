@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
 import SessionCheck from './SessionCheck'
+import MastheadPlaceholder from './shell/MastheadPlaceholder'
 import LoadErrorBanner from './LoadErrorBanner'
 import TextLink from './TextLink'
 
@@ -11,9 +12,7 @@ function UserDocError() {
   const { retryUserDoc, logout } = useAuth()
   return (
     <div className="finance-app-bg min-h-dvh">
-      <div className="finance-masthead fixed inset-x-0 top-0 z-40 flex h-14 items-center px-4 sm:px-6">
-        <span className="text-base font-bold text-white">{t('app.title')}</span>
-      </div>
+      <MastheadPlaceholder />
       <div className="mx-auto max-w-md space-y-4 px-4 pt-24">
         <LoadErrorBanner onRetry={retryUserDoc} retrying={false} />
         <TextLink onClick={() => void logout()}>{t('common.logout')}</TextLink>

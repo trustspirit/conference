@@ -1,18 +1,17 @@
 import { useTranslation } from 'react-i18next'
+import MastheadPlaceholder from './shell/MastheadPlaceholder'
 
 /**
  * Shown by BootGate only while the next screen is unknown (session, user doc or
  * projects still loading). Where the page is known, use its skeleton instead.
- * index.html carries a static copy of the same markup so nothing jumps when React
- * takes over.
+ * index.html carries a static copy of the same markup (and the session-check CSS)
+ * so nothing jumps when React takes over.
  */
 export default function SessionCheck() {
   const { t } = useTranslation()
   return (
     <div className="finance-app-bg min-h-dvh" role="status" aria-live="polite">
-      <div className="finance-masthead fixed inset-x-0 top-0 z-40 flex h-14 items-center px-4 sm:px-6">
-        <span className="text-base font-bold text-white">{t('app.title')}</span>
-      </div>
+      <MastheadPlaceholder />
       <div className="session-check">
         <svg className="session-check__mark" viewBox="0 0 40 52" aria-hidden="true">
           <path

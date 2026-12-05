@@ -12,26 +12,127 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Finance" />
     <title>Finance — 지불/환불 신청</title>
+    <!-- Critical CSS: the first paint, before the app stylesheet, must already put the
+         masthead and session check where React renders them (Layout's masthead box). -->
+    <style>
+      html {
+        background-color: #f6f7f9;
+        scrollbar-gutter: stable;
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        font-family:
+          'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+          'Apple SD Gothic Neo', system-ui, sans-serif;
+        line-height: 1.6;
+        letter-spacing: -0.01em;
+      }
+      .boot-shell {
+        min-height: 100dvh;
+        background-color: #f6f7f9;
+      }
+      .boot-masthead {
+        position: fixed;
+        inset: 0 0 auto 0;
+        z-index: 40;
+        background-color: #002c5f;
+      }
+      .boot-masthead__row {
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        max-width: 72rem;
+        height: 56px;
+        margin: 0 auto;
+        padding: 0 12px;
+      }
+      .boot-masthead__title {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-size: 1.0625rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: #ffffff;
+      }
+      @media (min-width: 640px) {
+        .boot-masthead__row {
+          padding: 0 16px;
+        }
+      }
+      .session-check {
+        box-sizing: border-box;
+        display: flex;
+        min-height: 100dvh;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        padding: 56px 24px 0;
+      }
+      .session-check__mark {
+        display: block;
+        width: 40px;
+        height: 52px;
+        fill: none;
+        stroke: #002c5f;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .session-check__paper {
+        fill: #ffffff;
+      }
+      .session-check__line {
+        stroke-dasharray: 18;
+        stroke-dashoffset: 18;
+        animation: sessionCheckWrite 1.8s ease-in-out infinite;
+      }
+      .session-check__line:nth-of-type(2) {
+        animation-delay: 0.25s;
+      }
+      .session-check__line:nth-of-type(3) {
+        animation-delay: 0.5s;
+      }
+      .session-check__text {
+        margin: 0;
+        font-size: 0.875rem;
+        color: #667085;
+      }
+      @keyframes sessionCheckWrite {
+        0% {
+          stroke-dashoffset: 18;
+          opacity: 1;
+        }
+        45%,
+        75% {
+          stroke-dashoffset: 0;
+          opacity: 1;
+        }
+        100% {
+          stroke-dashoffset: 0;
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .session-check__line {
+          animation: none;
+          stroke-dashoffset: 0;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="root">
       <!-- Static copy of SessionCheck so the first paint already says what is
            happening (and iOS Safari tints the status bar from the fixed navy bar).
-           React replaces it on first render. -->
-      <div class="finance-app-bg" style="min-height: 100dvh; background: #f6f7f9">
-        <div
-          class="finance-masthead"
-          style="
-            position: fixed;
-            inset: 0 0 auto 0;
-            height: 56px;
-            background: #002c5f;
-            display: flex;
-            align-items: center;
-            padding: 0 16px;
-          "
-        >
-          <span style="color: #fff; font-weight: 700; font-size: 1rem">지불/환불 신청</span>
+           React replaces it box for box on first render. -->
+      <div class="boot-shell">
+        <div class="boot-masthead">
+          <div class="boot-masthead__row">
+            <span class="boot-masthead__title">지불/환불 신청</span>
+          </div>
         </div>
         <div class="session-check">
           <svg class="session-check__mark" viewBox="0 0 40 52" aria-hidden="true">
