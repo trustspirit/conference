@@ -488,9 +488,9 @@ service cloud.firestore {
               || (canManageOpsBudget(projectId) && projectOpen(projectId) && diffOnlyTouches(['opsBudget']) && keepsOpsBudgetRate())
             )
             && addsOnlyAllowedMember(projectId)
-            // Soft delete and restore stay with system admins.
+            // Soft delete and restore (isActive, deletedAt) stay with system admins.
             && (
-              !('deletedAt' in request.resource.data.diff(resource.data).affectedKeys())
+              !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isActive', 'deletedAt'])
               || systemRole() in ['admin', 'super_admin']
             )
           )

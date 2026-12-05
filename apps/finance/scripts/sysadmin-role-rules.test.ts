@@ -103,6 +103,11 @@ describe('system admin acts as conference admin where assigned', () => {
     await assertFails(
       updateDoc(doc(fs('confAdmin'), 'projects/p1'), { isActive: true, deletedAt: deleteField() })
     )
+    await assertFails(updateDoc(doc(fs('confAdmin'), 'projects/p1'), { isActive: true }))
+    await assertSucceeds(
+      updateDoc(doc(fs('sysMember'), 'projects/p1'), { isActive: true, deletedAt: deleteField() })
+    )
+    await assertFails(updateDoc(doc(fs('confAdmin'), 'projects/p1'), { isActive: false }))
   })
 
   it('a closed conference takes only a reopen from its admin', async () => {
