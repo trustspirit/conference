@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Link, useParams, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Banner, Button, Dialog } from 'trust-ui-react'
+import { Banner } from 'trust-ui-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
 import { useRequest, useResubmissionCount } from '../hooks/queries/useRequests'
@@ -49,6 +49,8 @@ import {
 } from '../components/requestDetail/useApprovalQueue'
 import { useRequestDecisions } from '../components/requestDetail/useRequestDecisions'
 import RequestActionBar from '../components/requestDetail/RequestActionBar'
+import CancelRequestDialog from '../components/requestDetail/CancelRequestDialog'
+import ConfirmDialog from '../components/ConfirmDialog'
 import { DecisionBarSpacer } from '../components/DecisionBar'
 import QueueNav from '../components/requestDetail/QueueNav'
 import RequesterActions from '../components/requestDetail/RequesterActions'
@@ -305,42 +307,27 @@ export default function RequestDetailPage() {
         <DecisionBarSpacer />
       )}
 
-      <Dialog open={dialog === 'review'} onClose={close} size="md">
-        <Dialog.Title onClose={close} showClose>
-          {t('checklist.confirmReview')}
-        </Dialog.Title>
-        <Dialog.Content>
-          <p className="text-sm text-finance-muted">
-            {t('checklist.confirmReviewBody', {
-              payee: request.payee,
-              amount: formatTotals(request.totalAmount, request.totalAmountUsd || 0)
-            })}
-          </p>
-        </Dialog.Content>
-        <Dialog.Actions>
-          <Button variant="outline" onClick={close}>
-            {t('common.cancel')}
-          </Button>
-          <Button variant="primary" onClick={decisions.confirmReview} loading={pending.review}>
-            {t('approval.review')}
-          </Button>
-        </Dialog.Actions>
-      </Dialog>
+      <ConfirmDialog
+        size="md"
+        open={dialog === 'review'}
+        onClose={close}
+        title={t('checklist.confirmReview')}
+        confirmLabel={t('approval.review')}
+        onConfirm={decisions.confirmReview}
+        isPending={pending.review}
+      >
+        {t('checklist.confirmReviewBody', {
+          payee: request.payee,
+          amount: formatTotals(request.totalAmount, request.totalAmountUsd || 0)
+        })}
+      </ConfirmDialog>
 
-      <Dialog open={dialog === 'cancel'} onClose={close} size="sm">
-        <Dialog.Title onClose={close}>{t('approval.cancelRequest')}</Dialog.Title>
-        <Dialog.Content>
-          <p>{t('approval.cancelConfirm')}</p>
-        </Dialog.Content>
-        <Dialog.Actions>
-          <Button variant="outline" onClick={close}>
-            {t('common.goBack')}
-          </Button>
-          <Button variant="danger" onClick={decisions.confirmCancel}>
-            {t('approval.cancelRequest')}
-          </Button>
-        </Dialog.Actions>
-      </Dialog>
+      <CancelRequestDialog
+        open={dialog === 'cancel'}
+        onClose={close}
+        onConfirm={decisions.confirmCancel}
+        isPending={pending.cancel}
+      />
 
       <ApprovalModal
         key={dialog === 'approve' ? 'approval-open' : 'approval-closed'}

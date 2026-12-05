@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Checkbox, Dialog } from 'trust-ui-react'
+import { Button, Checkbox } from 'trust-ui-react'
+import ConfirmDialog from '../../ConfirmDialog'
 import TextLink from '../../TextLink'
 
 interface Props {
@@ -64,22 +65,17 @@ export default function ReportToolbar({
         )}
       </div>
 
-      <Dialog open={confirmOpen} onClose={() => !reverting && setConfirmOpen(false)} size="sm">
-        <Dialog.Title onClose={() => !reverting && setConfirmOpen(false)}>
-          {t('settlement.revert')}
-        </Dialog.Title>
-        <Dialog.Content>
-          <p className="whitespace-pre-line">{t('settlement.revertConfirm')}</p>
-        </Dialog.Content>
-        <Dialog.Actions>
-          <Button variant="outline" onClick={() => setConfirmOpen(false)} disabled={reverting}>
-            {t('common.cancel')}
-          </Button>
-          <Button variant="danger" onClick={confirmRevert} loading={reverting}>
-            {t('settlement.revert')}
-          </Button>
-        </Dialog.Actions>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        title={t('settlement.revert')}
+        confirmLabel={t('settlement.revert')}
+        tone="danger"
+        onConfirm={confirmRevert}
+        isPending={reverting}
+      >
+        {t('settlement.revertConfirm')}
+      </ConfirmDialog>
     </div>
   )
 }

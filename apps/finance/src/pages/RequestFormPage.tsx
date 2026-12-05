@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, useBlocker } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Banner, Button, Dialog, Select, TextArea, useToast } from 'trust-ui-react'
+import { Banner, Button, Select, TextArea, useToast } from 'trust-ui-react'
 import { queryKeys } from '../hooks/queries/queryKeys'
 import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
@@ -11,6 +11,7 @@ import { useUploadReceipts } from '../hooks/queries/useCloudFunctions'
 import { useProjectRole } from '../hooks/useProjectRole'
 import type { Committee, RequestItem } from '../types'
 import Layout from '../components/Layout'
+import ConfirmDialog from '../components/ConfirmDialog'
 import ProcessingOverlay from '../components/ProcessingOverlay'
 import FileUpload from '../components/FileUpload'
 import ConfirmModal from '../components/ConfirmModal'
@@ -550,45 +551,30 @@ export default function RequestFormPage() {
 
       <ProcessingOverlay open={submitting} text={t('common.processingMessage')} />
 
-      <Dialog open={duplicateWarning !== null} onClose={() => setDuplicateWarning(null)} size="sm">
-        <Dialog.Title onClose={() => setDuplicateWarning(null)}>
-          {t('validation.duplicateTitle')}
-        </Dialog.Title>
-        <Dialog.Content>
-          <p className="text-sm">{duplicateWarning}</p>
-        </Dialog.Content>
-        <Dialog.Actions>
-          <Button variant="outline" onClick={() => setDuplicateWarning(null)}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            variant="danger"
-            onClick={() => {
-              setDuplicateWarning(null)
-              setShowConfirm(true)
-            }}
-          >
-            {t('validation.duplicateProceed')}
-          </Button>
-        </Dialog.Actions>
-      </Dialog>
+      <ConfirmDialog
+        open={duplicateWarning !== null}
+        onClose={() => setDuplicateWarning(null)}
+        title={t('validation.duplicateTitle')}
+        confirmLabel={t('validation.duplicateProceed')}
+        tone="danger"
+        onConfirm={() => {
+          setDuplicateWarning(null)
+          setShowConfirm(true)
+        }}
+      >
+        {duplicateWarning ?? ''}
+      </ConfirmDialog>
 
-      <Dialog open={confirmClearDraft} onClose={() => setConfirmClearDraft(false)} size="sm">
-        <Dialog.Title onClose={() => setConfirmClearDraft(false)}>
-          {t('form.draftClear')}
-        </Dialog.Title>
-        <Dialog.Content>
-          <p className="text-sm">{t('form.draftClearConfirm')}</p>
-        </Dialog.Content>
-        <Dialog.Actions>
-          <Button variant="outline" onClick={() => setConfirmClearDraft(false)}>
-            {t('common.cancel')}
-          </Button>
-          <Button variant="danger" onClick={handleClearDraft}>
-            {t('form.draftClear')}
-          </Button>
-        </Dialog.Actions>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmClearDraft}
+        onClose={() => setConfirmClearDraft(false)}
+        title={t('form.draftClear')}
+        confirmLabel={t('form.draftClear')}
+        tone="danger"
+        onConfirm={handleClearDraft}
+      >
+        {t('form.draftClearConfirm')}
+      </ConfirmDialog>
 
       <CurrencySplitDialog {...splitDialogProps} />
 

@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useBlocker } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Button, Dialog } from 'trust-ui-react'
+import ConfirmDialog from '../ConfirmDialog'
 
 /** Asks before in-app navigation or a tab close would discard unsaved edits. */
 export default function UnsavedChangesGuard({
@@ -28,21 +28,16 @@ export default function UnsavedChangesGuard({
 
   if (blocker.state !== 'blocked') return null
   return (
-    <Dialog open onClose={() => blocker.reset()} size="sm">
-      <Dialog.Title onClose={() => blocker.reset()}>
-        {title ?? t('settings.unsavedTitle')}
-      </Dialog.Title>
-      <Dialog.Content>
-        <p className="text-sm text-finance-body">{message ?? t('settings.unsavedMessage')}</p>
-      </Dialog.Content>
-      <Dialog.Actions>
-        <Button variant="outline" onClick={() => blocker.reset()}>
-          {t('settings.keepEditing')}
-        </Button>
-        <Button variant="danger" onClick={() => blocker.proceed()}>
-          {t('settings.discardAndLeave')}
-        </Button>
-      </Dialog.Actions>
-    </Dialog>
+    <ConfirmDialog
+      open
+      onClose={() => blocker.reset?.()}
+      title={title ?? t('settings.unsavedTitle')}
+      confirmLabel={t('settings.discardAndLeave')}
+      cancelLabel={t('settings.keepEditing')}
+      tone="danger"
+      onConfirm={() => blocker.proceed?.()}
+    >
+      {message ?? t('settings.unsavedMessage')}
+    </ConfirmDialog>
   )
 }

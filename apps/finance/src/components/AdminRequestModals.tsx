@@ -1,61 +1,11 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Dialog, Button, Checkbox, TextArea } from 'trust-ui-react'
+import { Checkbox, TextArea } from 'trust-ui-react'
+import ConfirmDialog from './ConfirmDialog'
 import SignaturePad from './SignaturePad'
 import BudgetWarningBanner from './BudgetWarningBanner'
 import BankBookPreview from './BankBookPreview'
 import { useMediaQuery } from '../hooks/useMediaQuery'
-
-interface DecisionDialogProps {
-  open: boolean
-  onClose: () => void
-  isPending: boolean
-  title: string
-  confirmLabel: string
-  confirmVariant: 'primary' | 'danger'
-  confirmDisabled?: boolean
-  onConfirm: () => void
-  children: ReactNode
-}
-
-/** A dialog that cannot be dismissed while its action is in flight. */
-function DecisionDialog({
-  open,
-  onClose,
-  isPending,
-  title,
-  confirmLabel,
-  confirmVariant,
-  confirmDisabled = false,
-  onConfirm,
-  children
-}: DecisionDialogProps) {
-  const { t } = useTranslation()
-  const closeUnlessPending = () => {
-    if (!isPending) onClose()
-  }
-  return (
-    <Dialog open={open} onClose={closeUnlessPending} size="md">
-      <Dialog.Title onClose={closeUnlessPending} showClose>
-        {title}
-      </Dialog.Title>
-      <Dialog.Content>{children}</Dialog.Content>
-      <Dialog.Actions>
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
-          {t('common.cancel')}
-        </Button>
-        <Button
-          variant={confirmVariant}
-          onClick={onConfirm}
-          disabled={confirmDisabled}
-          loading={isPending}
-        >
-          {confirmLabel}
-        </Button>
-      </Dialog.Actions>
-    </Dialog>
-  )
-}
 
 interface ApprovalModalProps {
   open: boolean
@@ -88,13 +38,14 @@ export function ApprovalModal({
   const usingSaved = !!savedSignature && signatureData === savedSignature
 
   return (
-    <DecisionDialog
+    <ConfirmDialog
+      size="md"
       open={open}
       onClose={onClose}
       isPending={isPending}
       title={t('approval.signTitle')}
       confirmLabel={t('approval.signAndApprove')}
-      confirmVariant="primary"
+      tone="primary"
       confirmDisabled={!signatureData}
       onConfirm={() => onConfirm(signatureData)}
     >
@@ -156,7 +107,7 @@ export function ApprovalModal({
       {signatureData !== savedSignature && (
         <SignaturePad initialData={signatureData} onChange={setSignatureData} />
       )}
-    </DecisionDialog>
+    </ConfirmDialog>
   )
 }
 
@@ -186,13 +137,14 @@ function ReasonModal({
   // On touch devices the keyboard would open over the dialog before the reader sees it.
   const coarse = useMediaQuery('(pointer: coarse)')
   return (
-    <DecisionDialog
+    <ConfirmDialog
+      size="md"
       open={open}
       onClose={onClose}
       isPending={isPending}
       title={title}
       confirmLabel={confirmLabel}
-      confirmVariant="danger"
+      tone="danger"
       confirmDisabled={!reason.trim()}
       onConfirm={() => onConfirm(reason)}
     >
@@ -207,7 +159,7 @@ function ReasonModal({
         fullWidth
         autoFocus={!coarse}
       />
-    </DecisionDialog>
+    </ConfirmDialog>
   )
 }
 
@@ -257,20 +209,21 @@ export function RollbackConfirmModal({
 }: RollbackConfirmModalProps) {
   const { t } = useTranslation()
   return (
-    <DecisionDialog
+    <ConfirmDialog
+      size="md"
       open={open}
       onClose={onClose}
       isPending={isPending}
       title={t('admin.rollbackTitle')}
       confirmLabel={t('admin.rollbackConfirm')}
-      confirmVariant="danger"
+      tone="danger"
       onConfirm={onConfirm}
     >
       <div className="space-y-2 text-sm text-finance-muted">
         <p>{t('admin.rollbackWarning', { payee })}</p>
         <p>{t('admin.rollbackFieldsCleared')}</p>
       </div>
-    </DecisionDialog>
+    </ConfirmDialog>
   )
 }
 
@@ -297,13 +250,14 @@ export function DeleteConfirmModal({
 }: DeleteConfirmModalProps) {
   const { t } = useTranslation()
   return (
-    <DecisionDialog
+    <ConfirmDialog
+      size="md"
       open={open}
       onClose={onClose}
       isPending={isPending}
       title={t('admin.deleteTitle')}
       confirmLabel={t('admin.deleteConfirm')}
-      confirmVariant="danger"
+      tone="danger"
       onConfirm={onConfirm}
     >
       <div className="space-y-2 text-sm text-finance-muted">
@@ -315,6 +269,6 @@ export function DeleteConfirmModal({
         </ul>
         <p className="font-medium text-finance-danger">{t('admin.deleteIrreversible')}</p>
       </div>
-    </DecisionDialog>
+    </ConfirmDialog>
   )
 }

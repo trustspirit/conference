@@ -219,10 +219,15 @@ export function useRequestDecisions({
 
   const confirmCancel = () => {
     if (!request || !projectId) return
-    close()
     cancelMutation.mutate(
       { requestId: request.id, projectId },
-      { onSuccess: () => navigate('/'), onError: handleActionError }
+      {
+        onSuccess: () => navigate('/'),
+        onError: (err) => {
+          close()
+          handleActionError(err)
+        }
+      }
     )
   }
 

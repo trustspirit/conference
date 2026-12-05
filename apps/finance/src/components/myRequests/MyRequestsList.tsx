@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Button, Dialog, useToast } from 'trust-ui-react'
+import { Button, useToast } from 'trust-ui-react'
 import { useProject } from '../../contexts/ProjectContext'
 import { useAuth } from '../../contexts/AuthContext'
 import { formatFirestoreTime, requestPurpose } from '../../lib/utils'
@@ -22,6 +22,7 @@ import LoadErrorBanner from '../LoadErrorBanner'
 import FinanceTable from '../table/FinanceTable'
 import { MyRequestsSkeleton } from '../skeletons'
 import StatusFilter from '../requestDetail/StatusFilter'
+import CancelRequestDialog from '../requestDetail/CancelRequestDialog'
 import { cn } from '../../lib/cn'
 
 type MyFilter = 'all' | 'pending' | 'reviewed' | 'approved' | 'rejected' | 'settled'
@@ -143,12 +144,13 @@ export default function MyRequestsList() {
 
   const confirmCancel = () => {
     if (!cancelTargetId || !currentProject) return
-    const requestId = cancelTargetId
-    setCancelTargetId(null)
     cancelMutation.mutate(
-      { requestId, projectId: currentProject.id },
+      { requestId: cancelTargetId, projectId: currentProject.id },
       {
-        onSuccess: () => toast({ variant: 'success', message: t('approval.cancelSuccess') }),
+        onSuccess: () => {
+          setCancelTargetId(null)
+          toast({ variant: 'success', message: t('approval.cancelSuccess') })
+        },
         onError: () => toast({ variant: 'danger', message: t('approval.cancelFailed') })
       }
     )
@@ -291,22 +293,12 @@ export default function MyRequestsList() {
         </>
       )}
 
-      <Dialog open={!!cancelTargetId} onClose={() => setCancelTargetId(null)} size="sm">
-        <Dialog.Title onClose={() => setCancelTargetId(null)}>
-          {t('approval.cancelRequest')}
-        </Dialog.Title>
-        <Dialog.Content>
-          <p>{t('approval.cancelConfirm')}</p>
-        </Dialog.Content>
-        <Dialog.Actions>
-          <Button variant="outline" onClick={() => setCancelTargetId(null)}>
-            {t('common.goBack')}
-          </Button>
-          <Button variant="danger" onClick={confirmCancel}>
-            {t('approval.cancelRequest')}
-          </Button>
-        </Dialog.Actions>
-      </Dialog>
+      <CancelRequestDialog
+        open={!!cancelTargetId}
+        onClose={() => setCancelTargetId(null)}
+        onConfirm={confirmCancel}
+        isPending={cancelMutation.isPending}
+      />
     </>
   )
 }

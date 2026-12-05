@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { Button, Dialog } from 'trust-ui-react'
+import ConfirmDialog from '../ConfirmDialog'
 
 export interface ConfirmAction {
   title: string
@@ -22,12 +21,7 @@ export default function ConfirmActionDialog({
   action: ConfirmAction | null
   onClose: () => void
 }) {
-  const { t } = useTranslation()
   const [running, setRunning] = useState(false)
-
-  const close = () => {
-    if (!running) onClose()
-  }
 
   const confirm = async () => {
     if (!action) return
@@ -43,23 +37,16 @@ export default function ConfirmActionDialog({
   }
 
   return (
-    <Dialog open={!!action} onClose={close} size="sm" closeOnBackdrop={!running}>
-      <Dialog.Title onClose={close}>{action?.title}</Dialog.Title>
-      <Dialog.Content>
-        <p className="text-sm text-finance-body">{action?.message}</p>
-      </Dialog.Content>
-      <Dialog.Actions>
-        <Button variant="outline" onClick={close} disabled={running}>
-          {t('common.cancel')}
-        </Button>
-        <Button
-          variant={action?.tone === 'danger' ? 'danger' : 'primary'}
-          onClick={confirm}
-          loading={running}
-        >
-          {action?.confirmLabel}
-        </Button>
-      </Dialog.Actions>
-    </Dialog>
+    <ConfirmDialog
+      open={!!action}
+      onClose={onClose}
+      title={action?.title}
+      confirmLabel={action?.confirmLabel ?? ''}
+      tone={action?.tone}
+      onConfirm={confirm}
+      isPending={running}
+    >
+      {action?.message ?? ''}
+    </ConfirmDialog>
   )
 }

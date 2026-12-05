@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Button, Dialog } from 'trust-ui-react'
+import ConfirmDialog from '../ConfirmDialog'
 import type { Blocker } from 'react-router-dom'
 
 /** `discards`: the page keeps no draft, so leaving loses what was typed. */
@@ -18,29 +18,19 @@ export default function LeaveFormDialog({
   const stay = () => blocker.reset?.()
 
   return (
-    <Dialog open onClose={stay} size="sm">
-      <Dialog.Title onClose={stay} showClose>
-        {t(discards ? 'settings.unsavedTitle' : 'form.blockerTitle')}
-      </Dialog.Title>
-      <Dialog.Content>
-        <p className="text-sm text-finance-muted">
-          {t(discards ? 'settings.unsavedMessage' : 'form.blockerMessage')}
-        </p>
-      </Dialog.Content>
-      <Dialog.Actions>
-        <Button variant="outline" onClick={stay}>
-          {t(discards ? 'settings.keepEditing' : 'form.continueEditing')}
-        </Button>
-        <Button
-          variant={discards ? 'danger' : 'primary'}
-          onClick={() => {
-            onLeave?.()
-            blocker.proceed?.()
-          }}
-        >
-          {t(discards ? 'settings.discardAndLeave' : 'form.leavePage')}
-        </Button>
-      </Dialog.Actions>
-    </Dialog>
+    <ConfirmDialog
+      open
+      onClose={stay}
+      title={t(discards ? 'settings.unsavedTitle' : 'form.blockerTitle')}
+      confirmLabel={t(discards ? 'settings.discardAndLeave' : 'form.leavePage')}
+      cancelLabel={t(discards ? 'settings.keepEditing' : 'form.continueEditing')}
+      tone={discards ? 'danger' : 'primary'}
+      onConfirm={() => {
+        onLeave?.()
+        blocker.proceed?.()
+      }}
+    >
+      {t(discards ? 'settings.unsavedMessage' : 'form.blockerMessage')}
+    </ConfirmDialog>
   )
 }

@@ -13,8 +13,9 @@ import { useCreateSettlement } from '../hooks/queries/useSettlements'
 import { buildSettlementDocs } from '../lib/settlementBuilder'
 import { useUser } from '../hooks/queries/useUsers'
 import { useBudgetUsage } from '../hooks/useBudgetUsage'
-import { Dialog, Button, useToast } from 'trust-ui-react'
+import { useToast } from 'trust-ui-react'
 import Layout from '../components/Layout'
+import ConfirmDialog from '../components/ConfirmDialog'
 import { isProjectClosed } from '../lib/projectClosed'
 import EmptyState from '../components/EmptyState'
 import TextLink from '../components/TextLink'
@@ -357,23 +358,16 @@ export default function SettlementPage() {
         title={t('settlement.leaveTitle')}
         message={t('settlement.leaveMessage')}
       />
-      <Dialog open={confirmDialog.open} onClose={closeConfirm} size="sm">
-        <Dialog.Title onClose={closeConfirm}>{confirmDialog.title}</Dialog.Title>
-        <Dialog.Content>
-          <p className="whitespace-pre-line">{confirmDialog.message}</p>
-        </Dialog.Content>
-        <Dialog.Actions>
-          <Button variant="outline" onClick={closeConfirm}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            variant={confirmDialog.destructive ? 'danger' : 'primary'}
-            onClick={confirmDialog.onConfirm}
-          >
-            {confirmDialog.confirmLabel}
-          </Button>
-        </Dialog.Actions>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmDialog.open}
+        onClose={closeConfirm}
+        title={confirmDialog.title}
+        confirmLabel={confirmDialog.confirmLabel}
+        tone={confirmDialog.destructive ? 'danger' : 'primary'}
+        onConfirm={confirmDialog.onConfirm}
+      >
+        {confirmDialog.message}
+      </ConfirmDialog>
     </>
   )
 
