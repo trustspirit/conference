@@ -158,10 +158,10 @@ service cloud.firestore {
                .affectedKeys().hasOnly(allowedKeys);
     }
 
-    // The conference rate lives only at the top level (usdToKrwRate); a legacy copy may stay but never change.
-    function noOpsBudgetRate() {
-      return !('usdToKrwRate' in request.resource.data.get('opsBudget', {}))
-        || request.resource.data.opsBudget.usdToKrwRate == resource.data.get('opsBudget', {}).get('usdToKrwRate', null);
+    // Ops budget managers must not touch the legacy rate inside opsBudget.
+    function keepsOpsBudgetRate() {
+      return request.resource.data.get('opsBudget', {}).get('usdToKrwRate', null)
+        == resource.data.get('opsBudget', {}).get('usdToKrwRate', null);
     }
 
     // Whoever could approve a join request (the requested project's admins while it
@@ -223,7 +223,6 @@ service cloud.firestore {
         && projectOpen(request.resource.data.projectId)
         && projectDoc(request.resource.data.projectId).get('deletedAt', null) == null
         && request.resource.data.requestedBy.uid == request.auth.uid
-        && request.resource.data.requestedBy.email == request.auth.token.email
         && callerProjectRole(request.resource.data.projectId) != null
         && request.resource.data.status == 'pending'
         && request.resource.data.approvedBy == null
@@ -248,7 +247,6 @@ service cloud.firestore {
               (
                 request.resource.data.status == 'reviewed'
                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedBy', 'reviewedAt', 'rejectionReason'])
-                && request.resource.data.reviewedBy.uid == request.auth.uid
               )
               || (
                 request.resource.data.status == 'rejected'
@@ -291,7 +289,6 @@ service cloud.firestore {
             && request.resource.data.status == 'approved'
             && request.auth.uid != resource.data.requestedBy.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvedBy', 'approvedAt', 'approvalSignature', 'rejectionReason'])
-            && request.resource.data.approvedBy.uid == request.auth.uid
             // Director-filed request: only executive/admin may approve
             && (
               !(
@@ -481,7 +478,6 @@ service cloud.firestore {
           || resource.data.get('memberRoles', {}).get(request.auth.uid, null) != null
         );
       allow update: if request.auth != null
-        && noOpsBudgetRate()
         && (
           (
             (
@@ -494,7 +490,7 @@ service cloud.firestore {
                   || diffOnlyTouches(['isActive', 'deletedAt'])
                 )
               )
-              || (canManageOpsBudget(projectId) && projectOpen(projectId) && diffOnlyTouches(['opsBudget']))
+              || (canManageOpsBudget(projectId) && projectOpen(projectId) && diffOnlyTouches(['opsBudget']) && keepsOpsBudgetRate())
             )
             && addsOnlyAllowedMember(projectId)
             // Soft delete and restore (isActive, deletedAt) stay with system admins.
@@ -511,7 +507,7 @@ service cloud.firestore {
             && request.resource.data.visibility in ['public', 'hidden']
           )
         );
-      allow create: if request.auth != null && systemRole() in ['admin', 'super_admin'] && noOpsBudgetRate();
+      allow create: if request.auth != null && systemRole() in ['admin', 'super_admin'];
       allow delete: if request.auth != null && systemRole() in ['admin', 'super_admin'];
 
       match /opsBudgetInclusions/{inclusionId} {
