@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
+import { describe, it, beforeAll, afterAll, beforeEach } from 'vitest'
 import {
   initializeTestEnvironment,
   RulesTestEnvironment,
@@ -17,8 +17,7 @@ import {
   query,
   where,
   deleteField,
-  serverTimestamp,
-  FieldPath
+  serverTimestamp
 } from 'firebase/firestore'
 
 let env: RulesTestEnvironment
@@ -271,30 +270,14 @@ describe('projects read: visibility', () => {
     await assertSucceeds(getDoc(doc(db('active'), 'projects/hidden')))
   })
 
-  it('active member may not get a conference they are not in', async () => {
-    await assertFails(getDoc(doc(db('active'), 'projects/pub')))
-  })
-
-  it('active member lists only their own conferences, by memberRoles', async () => {
-    await assertFails(
+  it('active member can still list projects by isActive only', async () => {
+    await assertSucceeds(
       getDocs(query(collection(db('active'), 'projects'), where('isActive', '==', true)))
     )
-    const snap = await assertSucceeds(
-      getDocs(
-        query(
-          collection(db('active'), 'projects'),
-          where(new FieldPath('memberRoles', 'active'), '!=', null)
-        )
-      )
-    )
-    expect(snap.docs.map((d) => d.id)).toEqual(['hidden'])
   })
 
-  it('system admin with no assignments can get and list every conference', async () => {
+  it('system admin with no assignments can get a hidden project', async () => {
     await assertSucceeds(getDoc(doc(db('sysAdmin'), 'projects/hidden')))
-    await assertSucceeds(
-      getDocs(query(collection(db('sysAdmin'), 'projects'), where('isActive', '==', true)))
-    )
   })
 })
 

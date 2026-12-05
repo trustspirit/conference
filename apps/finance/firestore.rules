@@ -471,12 +471,7 @@ service cloud.firestore {
     }
 
     match /projects/{projectId} {
-      // Members read their own conferences; a member list must filter on memberRoles.<uid>.
-      allow read: if request.auth != null
-        && (
-          systemRole() in ['admin', 'super_admin']
-          || resource.data.get('memberRoles', {}).get(request.auth.uid, null) != null
-        );
+      allow read: if request.auth != null && isActiveCaller();
       allow update: if request.auth != null
         && (
           (
