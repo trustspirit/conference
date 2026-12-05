@@ -45,8 +45,8 @@ async function backfill() {
 
   if (!apply) return
 
-  for (const p of projects.docs) await syncPublicProject(db, p.id, p.data())
-  for (const id of orphans) await syncPublicProject(db, id, undefined)
+  for (const p of projects.docs) await syncPublicProject(db, p.id)
+  for (const id of orphans) await syncPublicProject(db, id)
   console.log(`Synced ${projects.size} project(s), removed ${orphans.length} orphan(s).`)
 }
 

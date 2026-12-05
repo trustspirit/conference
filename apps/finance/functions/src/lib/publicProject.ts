@@ -19,12 +19,14 @@ export function publicProjectOf(data: DocumentData | undefined): PublicProject |
   return { name: typeof data.name === 'string' ? data.name : '' }
 }
 
-export async function syncPublicProject(
-  db: Firestore,
-  projectId: string,
-  data: DocumentData | undefined
-): Promise<void> {
+// Reads the project and writes the projection in one transaction, so a late run
+// can't overwrite a newer projection with a stale one.
+export async function syncPublicProject(db: Firestore, projectId: string): Promise<void> {
+  const projectRef = db.doc(`projects/${projectId}`)
   const ref = db.doc(`publicProjects/${projectId}`)
-  const projection = publicProjectOf(data)
-  await (projection ? ref.set(projection) : ref.delete())
+  await db.runTransaction(async (tx) => {
+    const projection = publicProjectOf((await tx.get(projectRef)).data())
+    if (projection) tx.set(ref, projection)
+    else tx.delete(ref)
+  })
 }
