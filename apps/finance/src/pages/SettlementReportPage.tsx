@@ -9,6 +9,11 @@ import { formatFirestoreDate } from '../lib/utils'
 import { exportBatchSettlementPdf, openPrintWindow } from '../lib/pdfExport'
 import { batchCurrency } from '../lib/settlementBuilder'
 import {
+  needsIndividualForms as needsSeparateForms,
+  reportTotals,
+  uniquePayees
+} from '../lib/settlementReportModel'
+import {
   useSettlement,
   useSettlementBatch,
   useRequestsByIds,
@@ -186,24 +191,18 @@ export default function SettlementReportPage() {
   }
 
   const currency = batchCurrency(settlements)
-  const uniquePayees = [...new Set(settlements.map((s) => s.payee))]
-  const uniqueApprovers = settlements.some((s) => s.approvers?.length)
-    ? [...new Set(settlements.flatMap((s) => s.approvers?.map((a) => a.uid) || []))]
-    : originalRequests.length > 0
-      ? [...new Set(originalRequests.map((r) => r.approvedBy?.uid).filter(Boolean))]
-      : [...new Set(settlements.map((s) => s.approvedBy?.uid).filter(Boolean))]
-  const needsIndividualForms = uniquePayees.length > 1 || uniqueApprovers.length > 1
+  const payees = uniquePayees(settlements)
+  const needsIndividualForms = needsSeparateForms(settlements, originalRequests)
   const payeeDisplay = needsIndividualForms
-    ? `${t('settlement.multiPayee')} (${t('settlement.payeeCount', { count: uniquePayees.length })})`
-    : uniquePayees[0]
+    ? `${t('settlement.multiPayee')} (${t('settlement.payeeCount', { count: payees.length })})`
+    : payees[0]
   const bankDisplay = needsIndividualForms
     ? t('settlement.seeBelow')
     : `${settlements[0].bankName} ${settlements[0].bankAccount}`
   const committeeLabel = [...new Set(settlements.map((s) => s.committee))]
     .map((c) => t(`committee.${c}`))
     .join(' / ')
-  const totalAmount = settlements.reduce((sum, s) => sum + s.totalAmount, 0)
-  const totalAmountUsd = settlements.reduce((sum, s) => sum + (s.totalAmountUsd || 0), 0)
+  const totals = reportTotals(settlements)
   const allItems = settlements.flatMap((s) => s.items)
   const title = isCorporateCard
     ? corporateCardTitle
@@ -248,16 +247,16 @@ export default function SettlementReportPage() {
 
         <BudgetCodeSummaryTable
           items={allItems}
-          totalAmount={totalAmount}
-          totalAmountUsd={totalAmountUsd}
+          totalAmount={totals.krw}
+          totalAmountUsd={totals.usd}
         />
 
-        {uniquePayees.length > 1 && (
+        {payees.length > 1 && (
           <PayeeSummaryTable
             settlements={settlements}
             isCorporateCard={isCorporateCard}
-            totalAmount={totalAmount}
-            totalAmountUsd={totalAmountUsd}
+            totalAmount={totals.krw}
+            totalAmountUsd={totals.usd}
           />
         )}
 

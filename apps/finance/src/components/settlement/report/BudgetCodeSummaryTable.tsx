@@ -1,18 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import type { RequestItem } from '../../../types'
 import FinanceTable from '../../table/FinanceTable'
-import { formatTotals, getItemCurrency } from '../../../lib/currency'
-
-function summarizeByBudgetCode(items: RequestItem[]) {
-  const byCode = new Map<number, { totalKrw: number; totalUsd: number }>()
-  for (const item of items) {
-    const entry = byCode.get(item.budgetCode) || { totalKrw: 0, totalUsd: 0 }
-    if (getItemCurrency(item) === 'USD') entry.totalUsd += item.amount
-    else entry.totalKrw += item.amount
-    byCode.set(item.budgetCode, entry)
-  }
-  return [...byCode.entries()].sort((a, b) => a[0] - b[0])
-}
+import { formatTotals } from '../../../lib/currency'
+import { budgetSummaryByCode } from '../../../lib/settlementReportModel'
 
 interface Props {
   items: RequestItem[]
@@ -38,17 +28,19 @@ export default function BudgetCodeSummaryTable({ items, totalAmount, totalAmount
           </tr>
         </FinanceTable.Head>
         <FinanceTable.Body>
-          {summarizeByBudgetCode(items).map(([code, { totalKrw, totalUsd }]) => (
-            <FinanceTable.Row key={code} hover={false}>
-              <FinanceTable.Td size="compact">{code}</FinanceTable.Td>
-              <FinanceTable.Td size="compact" className="text-finance-muted">
-                {t(`budgetCode.${code}`)}
-              </FinanceTable.Td>
-              <FinanceTable.Td size="compact" align="right" className="font-medium tabular-nums">
-                {formatTotals(totalKrw, totalUsd)}
-              </FinanceTable.Td>
-            </FinanceTable.Row>
-          ))}
+          {[...budgetSummaryByCode(items)]
+            .sort((a, b) => a[0] - b[0])
+            .map(([code, { totalKrw, totalUsd }]) => (
+              <FinanceTable.Row key={code} hover={false}>
+                <FinanceTable.Td size="compact">{code}</FinanceTable.Td>
+                <FinanceTable.Td size="compact" className="text-finance-muted">
+                  {t(`budgetCode.${code}`)}
+                </FinanceTable.Td>
+                <FinanceTable.Td size="compact" align="right" className="font-medium tabular-nums">
+                  {formatTotals(totalKrw, totalUsd)}
+                </FinanceTable.Td>
+              </FinanceTable.Row>
+            ))}
         </FinanceTable.Body>
         <FinanceTable.Footer tone="soft">
           <tr>

@@ -9,7 +9,14 @@ import type {
 import { formatFirestoreDate } from './utils'
 import { UNIQUE_BUDGET_CODES } from '../constants/budgetCodes'
 import { DEFAULT_PER_KM_RATE } from '../components/ItemRow'
-import { formatAmount, formatTotals, getItemCurrency } from './currency'
+import { formatAmount, formatTotals, getItemCurrency, sumByCurrency } from './currency'
+import {
+  budgetSummaryByCode,
+  collectBankBooks,
+  needsIndividualForms as needsSeparateForms,
+  reportTotals,
+  uniquePayees
+} from './settlementReportModel'
 import { resolveReceiptDisplaySize } from './receiptDisplaySize'
 import { batchCurrency, itemsForCurrency } from './settlementBuilder'
 import {
@@ -50,57 +57,12 @@ function isRequestSource(source: FormSource): source is PaymentRequest {
   return 'approvalSignature' in source && 'requestedBy' in source && 'status' in source
 }
 
-function sumItems(items: RequestItem[]) {
-  let krw = 0
-  let usd = 0
-  for (const item of items) {
-    if (getItemCurrency(item) === 'USD') usd += item.amount
-    else krw += item.amount
-  }
-  return { krw, usd }
-}
-
-function budgetSummaryByCode(items: RequestItem[]) {
-  const summary = new Map<number, { totalKrw: number; totalUsd: number }>()
-  for (const item of items) {
-    const entry = summary.get(item.budgetCode) || { totalKrw: 0, totalUsd: 0 }
-    if (getItemCurrency(item) === 'USD') entry.totalUsd += item.amount
-    else entry.totalKrw += item.amount
-    summary.set(item.budgetCode, entry)
-  }
-  return summary
-}
-
-function uniqueApproverIds(settlements: Settlement[], originalRequests: PaymentRequest[]) {
-  if (settlements.some((s) => s.approvers?.length)) {
-    return [...new Set(settlements.flatMap((s) => s.approvers?.map((a) => a.uid) || []))]
-  }
-  const source = originalRequests.length > 0 ? originalRequests : settlements
-  return [...new Set(source.map((r) => r.approvedBy?.uid).filter(Boolean))]
-}
-
 async function preloadBankBooks(
   settlements: Settlement[],
   originalRequests: PaymentRequest[],
   payeeUsers: Map<string, AppUser> | undefined
 ) {
-  const seenPayees = new Set<string>()
-  const entries: { payee: string; url: string }[] = []
-  for (const s of settlements) {
-    const payeeKey = `${s.payee}-${s.bankAccount}`
-    if (seenPayees.has(payeeKey)) continue
-    seenPayees.add(payeeKey)
-    const req = originalRequests.find((r) => s.requestIds.includes(r.id))
-    let url: string | undefined
-    if (req?.isVendorRequest) {
-      url = req.vendorBankBookUrl || s.bankBookUrl
-    } else {
-      // 정산 시점 스냅샷 우선, 없으면 사용자 프로필 fallback
-      const profile = req ? payeeUsers?.get(req.requestedBy.uid) : undefined
-      url = s.bankBookUrl || profile?.bankBookUrl || profile?.bankBookDriveUrl
-    }
-    if (url) entries.push({ payee: s.payee, url })
-  }
+  const entries = collectBankBooks(settlements, originalRequests, payeeUsers)
   // Data URLs avoid CORS/auth failures inside the print window; a PDF bank book
   // expands into one image per page.
   const preloaded = await Promise.all(entries.map((bb) => preloadImageUrl(bb.url)))
@@ -124,7 +86,7 @@ function renderCover(params: {
   options: PdfExportOptions
 }) {
   const summary = budgetSummaryByCode(params.items)
-  const grand = sumItems(params.items)
+  const grand = sumByCurrency(params.items)
   const first = params.firstSettlement
   const budgetRows = UNIQUE_BUDGET_CODES.map((code) => {
     const entry = summary.get(code)
@@ -190,7 +152,7 @@ function renderCover(params: {
 }
 
 function renderPayeeSummary(settlements: Settlement[], isCorporateCard: boolean) {
-  const grand = sumItems(settlements.flatMap((s) => s.items))
+  const grand = reportTotals(settlements)
   const bankHeaders = isCorporateCard
     ? ''
     : `<th>${bilingual('field.bank')}</th><th>${bilingual('field.bankAccount')}</th>`
@@ -235,7 +197,7 @@ function renderIndividualForm(params: {
   perKmRate: number
 }) {
   const { source, items, isCorporateCard } = params
-  const total = sumItems(items)
+  const total = sumByCurrency(items)
   const request = isRequestSource(source) ? source : null
   const requesterSig = request
     ? params.settlements.find((s) => s.requestIds.includes(request.id))?.requestedBySignature
@@ -316,10 +278,9 @@ async function buildBatchSettlementHtml(
   const originalRequests = options.originalRequests || []
   const currency: Currency | undefined = batchCurrency(settlements)
 
-  const uniquePayees = [...new Set(settlements.map((s) => s.payee))]
-  const needsIndividualForms =
-    uniquePayees.length > 1 || uniqueApproverIds(settlements, originalRequests).length > 1
-  const payeeDisplay = needsIndividualForms ? 'Multi' : uniquePayees[0]
+  const payees = uniquePayees(settlements)
+  const needsIndividualForms = needsSeparateForms(settlements, originalRequests)
+  const payeeDisplay = needsIndividualForms ? 'Multi' : payees[0]
   const bankDisplay = needsIndividualForms
     ? t('settlement.seeBelow')
     : `${settlements[0].bankName} ${settlements[0].bankAccount}`
@@ -364,9 +325,7 @@ async function buildBatchSettlementHtml(
       documentNo,
       payeeDisplay,
       payeeCountSuffix:
-        settlements.length > 1
-          ? ` (${t('settlement.payeeCount', { count: uniquePayees.length })})`
-          : '',
+        settlements.length > 1 ? ` (${t('settlement.payeeCount', { count: payees.length })})` : '',
       bankDisplay: isCorporateCard ? null : bankDisplay,
       dateStr,
       committeeLabel,
@@ -378,7 +337,7 @@ async function buildBatchSettlementHtml(
     })
   ]
 
-  if (uniquePayees.length > 1) parts.push(renderPayeeSummary(settlements, isCorporateCard))
+  if (payees.length > 1) parts.push(renderPayeeSummary(settlements, isCorporateCard))
 
   if (needsIndividualForms) {
     formSources.forEach((source, formIdx) => {
