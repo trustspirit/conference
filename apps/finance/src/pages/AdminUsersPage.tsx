@@ -7,7 +7,9 @@ import { useProject } from '../contexts/ProjectContext'
 import { effectiveSystemRole, useProjectRole } from '../hooks/useProjectRole'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useProjectMembers, ProjectMember } from '../hooks/queries/useProjectMembers'
+import { useJoinRequests } from '../hooks/queries/useSignupRequest'
 import {
+  useUsers,
   useUpdateProjectMemberRole,
   useRemoveProjectMember,
   useDeleteUser
@@ -16,7 +18,12 @@ import { ProjectRole } from '../types'
 import Layout from '../components/Layout'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
-import { TableSkeleton } from '../components/skeletons'
+import {
+  ControlSkeleton,
+  IdentitySkeleton,
+  TableSkeleton,
+  TextSkeleton
+} from '../components/skeletons'
 import { MoreIcon } from '../components/Icons'
 import FinanceTable from '../components/table/FinanceTable'
 import AddMemberPanel from '../components/settings/AddMemberPanel'
@@ -135,6 +142,10 @@ export default function AdminUsersPage() {
   const { currentProject } = useProject()
   const projectRole = useProjectRole()
   const { data: members = [], isLoading, error } = useProjectMembers()
+  // The add panel above loads these too; the list waits for it so its growth pushes nothing.
+  const users = useUsers()
+  const joinRequests = useJoinRequests(currentProject?.id)
+  const panelSettled = !users.isLoading && !joinRequests.isLoading
   const updateRole = useUpdateProjectMemberRole()
   const removeMember = useRemoveProjectMember()
   const deleteUser = useDeleteUser()
@@ -230,7 +241,32 @@ export default function AdminUsersPage() {
   const isMe = (m: ProjectMember) => m.uid === currentUser?.uid
 
   const renderList = () => {
-    if (isLoading) return <TableSkeleton rows={5} columns={4} />
+    if (isLoading)
+      return (
+        <TableSkeleton
+          rows={5}
+          from="md"
+          columns={[
+            t('field.displayName'),
+            t('field.email'),
+            t('field.phone'),
+            { label: t('role.label'), className: 'w-[15rem]' }
+          ]}
+          cells={[
+            <TextSkeleton key="name" w={4} className="text-sm font-medium" />,
+            <TextSkeleton key="email" w={8} />,
+            <TextSkeleton key="phone" w={6} />,
+            <ControlSkeleton key="role" width="100%" />
+          ]}
+          cardsClassName="finance-panel divide-y divide-finance-border-soft rounded-lg"
+          card={
+            <div className="space-y-2 px-3 py-3">
+              <IdentitySkeleton />
+              <ControlSkeleton width="100%" />
+            </div>
+          }
+        />
+      )
     if (error) return <Banner status="danger" title={t('common.loadError')} />
     if (listedMembers.length === 0) {
       return (
@@ -315,37 +351,39 @@ export default function AdminUsersPage() {
         <AddMemberPanel project={currentProject} />
       </div>
 
-      <section>
-        <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h3 className="text-sm font-semibold text-finance-text">
-              {t('members.listTitle')}
-              {!isLoading && (
-                <span className="ml-1.5 font-normal text-finance-muted">
-                  {t('project.memberCount', { count: listedMembers.length })}
-                </span>
-              )}
-            </h3>
-            <p className="mt-0.5 text-xs text-finance-muted">
-              {t('members.adminsHiddenHint', roleNameValues(t))}
-            </p>
-          </div>
-          {listedMembers.length > 0 && (
-            <div className="sm:w-64">
-              <TextField
-                type="search"
-                size="sm"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t('members.searchPlaceholder')}
-                aria-label={t('members.searchPlaceholder')}
-                fullWidth
-              />
+      {panelSettled && (
+        <section>
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-finance-text">
+                {t('members.listTitle')}
+                {!isLoading && (
+                  <span className="ml-1.5 font-normal text-finance-muted">
+                    {t('project.memberCount', { count: listedMembers.length })}
+                  </span>
+                )}
+              </h3>
+              <p className="mt-0.5 text-xs text-finance-muted">
+                {t('members.adminsHiddenHint', roleNameValues(t))}
+              </p>
             </div>
-          )}
-        </div>
-        {renderList()}
-      </section>
+            {(isLoading || listedMembers.length > 0) && (
+              <div className="sm:w-64">
+                <TextField
+                  type="search"
+                  size="sm"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t('members.searchPlaceholder')}
+                  aria-label={t('members.searchPlaceholder')}
+                  fullWidth
+                />
+              </div>
+            )}
+          </div>
+          {renderList()}
+        </section>
+      )}
 
       <ConfirmActionDialog action={pendingAction} onClose={() => setPendingAction(null)} />
     </Layout>

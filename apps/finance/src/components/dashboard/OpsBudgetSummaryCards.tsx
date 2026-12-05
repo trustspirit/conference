@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Skeleton } from 'trust-ui-react'
+import { Button } from 'trust-ui-react'
+import { ControlSkeleton, TextSkeleton } from '../skeletons'
 import StatCard from '../StatCard'
 import { computeCategoryTotals } from './opsBudgetSelectors'
 import { krw, usd } from './moneyFormat'
@@ -20,10 +21,14 @@ export function OpsBudgetSummaryCardsSkeleton() {
   return (
     <div className={GRID} aria-hidden>
       {Array.from({ length: 4 }, (_, i) => (
-        <div key={i} className="finance-panel rounded-lg p-4">
-          <Skeleton width={72} height={12} />
-          <Skeleton className="mt-2" width="70%" height={22} />
-          <Skeleton className="mt-3" width="100%" height={2} shape="rect" />
+        <div key={i} className="finance-panel flex flex-col rounded-lg p-4">
+          <TextSkeleton w={5} className="mb-1 block w-fit text-xs" />
+          <TextSkeleton w={6} className="block w-fit text-lg font-bold" />
+          {i < 3 ? (
+            <div className="mt-3 h-0.5 w-full bg-finance-border-soft" />
+          ) : (
+            <ControlSkeleton width={88} className="mt-auto" />
+          )}
         </div>
       ))}
     </div>

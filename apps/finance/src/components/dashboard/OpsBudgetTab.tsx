@@ -13,7 +13,6 @@ import OpsBudgetCharts, { OPS_BUDGET_CHART_PANEL_HEIGHT } from './OpsBudgetChart
 import OpsBudgetCategoryTable from './OpsBudgetCategoryTable'
 import OpsBudgetItemPicker from './OpsBudgetItemPicker'
 import OpsBudgetIncludedList from './OpsBudgetIncludedList'
-import { TableSkeleton } from '../skeletons'
 import Tabs, { type TabDef } from '../Tabs'
 import { isProjectClosed } from '../../lib/projectClosed'
 
@@ -42,9 +41,7 @@ function OpsBudgetTabSkeleton() {
         shape="rect"
         className="mt-6 rounded-lg"
       />
-      <div className="mt-6">
-        <TableSkeleton rows={4} columns={6} />
-      </div>
+      <Skeleton width="100%" height={240} shape="rect" className="mt-6 rounded-lg" />
     </div>
   )
 }

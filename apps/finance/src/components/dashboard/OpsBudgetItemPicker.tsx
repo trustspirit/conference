@@ -3,9 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Button, Checkbox, Select, TextField } from 'trust-ui-react'
 import type { Project } from '../../types'
 import EmptyState from '../EmptyState'
-import { TableSkeleton } from '../skeletons'
 import OpsBudgetPickerModals from './OpsBudgetPickerModals'
-import OpsBudgetPickerItemList from './OpsBudgetPickerItemList'
+import OpsBudgetPickerItemList, { OpsBudgetPickerItemListSkeleton } from './OpsBudgetPickerItemList'
 import { ALL_SESSIONS, pickerItemId } from './opsBudgetPickerModel'
 import { useOpsBudgetPickerList } from './useOpsBudgetPickerList'
 import { useOpsBudgetAddFlow } from './useOpsBudgetAddFlow'
@@ -126,7 +125,7 @@ export default function OpsBudgetItemPicker({ project, currentUser, readOnly }: 
         </div>
 
         {list.isLoading ? (
-          <TableSkeleton rows={5} columns={4} />
+          <OpsBudgetPickerItemListSkeleton />
         ) : list.filtered.length === 0 ? (
           <EmptyState title={t('dashboard.opsBudget.noIncludableItems')} />
         ) : (

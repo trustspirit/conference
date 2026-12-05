@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Button, Dialog, Skeleton, useToast } from 'trust-ui-react'
+import { Button, Dialog, useToast } from 'trust-ui-react'
 import { useProject } from '../../contexts/ProjectContext'
 import { useAuth } from '../../contexts/AuthContext'
 import { formatFirestoreTime, requestPurpose } from '../../lib/utils'
@@ -19,7 +19,7 @@ import EmptyState from '../EmptyState'
 import InfiniteScrollSentinel from '../InfiniteScrollSentinel'
 import LoadErrorBanner from '../LoadErrorBanner'
 import FinanceTable from '../table/FinanceTable'
-import { TableSkeleton } from '../skeletons'
+import { MyRequestsSkeleton } from '../skeletons'
 import StatusFilter from '../requestDetail/StatusFilter'
 
 type MyFilter = 'all' | 'pending' | 'reviewed' | 'approved' | 'rejected' | 'settled'
@@ -36,10 +36,6 @@ function ResubmitAction({ requestId, uid }: { requestId: string; uid: string | u
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { data: resubmissionId, isLoading } = useOwnResubmission(requestId, uid)
-  if (isLoading)
-    return (
-      <Skeleton width={72} height="var(--tui-control-sm)" shape="rect" className="inline-block" />
-    )
   if (resubmissionId)
     return (
       <Link
@@ -50,7 +46,12 @@ function ResubmitAction({ requestId, uid }: { requestId: string; uid: string | u
       </Link>
     )
   return (
-    <Button variant="outline" size="sm" onClick={() => navigate(`/request/resubmit/${requestId}`)}>
+    <Button
+      variant="outline"
+      size="sm"
+      disabled={isLoading}
+      onClick={() => navigate(`/request/resubmit/${requestId}`)}
+    >
       {t('approval.resubmit')}
     </Button>
   )
@@ -173,7 +174,7 @@ export default function MyRequestsList() {
       />
 
       {loading ? (
-        <TableSkeleton rows={6} columns={6} />
+        <MyRequestsSkeleton />
       ) : error && !data ? (
         <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
       ) : requests.length === 0 && !hasNextPage ? (

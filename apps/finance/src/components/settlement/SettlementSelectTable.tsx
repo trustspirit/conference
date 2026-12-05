@@ -3,7 +3,7 @@ import { Button, Checkbox } from 'trust-ui-react'
 import { useTranslation } from 'react-i18next'
 import { PaymentRequest } from '../../types'
 import EmptyState from '../EmptyState'
-import { TableSkeleton } from '../skeletons'
+import { TableSkeleton, TextSkeleton } from '../skeletons'
 import { CheckIcon } from '../Icons'
 import CorporateCardBadge from './CorporateCardBadge'
 import BudgetWarningBanner from '../BudgetWarningBanner'
@@ -78,7 +78,40 @@ export default function SettlementSelectTable({
       )}
 
       {loading ? (
-        <TableSkeleton rows={6} columns={6} />
+        <TableSkeleton
+          columns={[
+            { label: '', className: 'w-10' },
+            t('field.date'),
+            t('field.payee'),
+            t('field.committee'),
+            t('field.items'),
+            { label: t('field.totalAmount'), align: 'right' }
+          ]}
+          cells={[
+            <TextSkeleton key="check" w={1} />,
+            <TextSkeleton key="date" w={5} />,
+            <TextSkeleton key="payee" w={3} />,
+            <TextSkeleton key="committee" w={2} />,
+            <TextSkeleton key="items" w={2} />,
+            <TextSkeleton key="amount" w={5} />
+          ]}
+          cardsClassName="space-y-2"
+          card={
+            <div className="finance-panel rounded-lg p-3 text-sm">
+              <div className="mb-1 flex items-start justify-between gap-2">
+                <TextSkeleton w={6} />
+                <TextSkeleton w={2} />
+              </div>
+              <div className="font-medium">
+                <TextSkeleton w={3} />
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-3">
+                <TextSkeleton w={2} />
+                <TextSkeleton w={5} />
+              </div>
+            </div>
+          }
+        />
       ) : loadError ? (
         loadError
       ) : requests.length === 0 ? (

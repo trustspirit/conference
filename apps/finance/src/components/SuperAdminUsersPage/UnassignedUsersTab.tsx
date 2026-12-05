@@ -9,7 +9,7 @@ import { isProjectClosed } from '../../lib/projectClosed'
 import { useAssignableRoleOptions } from '../../lib/roleOptions'
 import type { AppUser, ProjectRole } from '../../types'
 import EmptyState from '../EmptyState'
-import { CardListSkeleton } from '../skeletons'
+import { ControlSkeleton, IdentitySkeleton, TextSkeleton } from '../skeletons'
 import UserIdentity from '../settings/UserIdentity'
 import { isAwaitingAssignment, matchesUserSearch, userDisplayName } from '../settings/userHelpers'
 
@@ -82,8 +82,7 @@ export default function UnassignedUsersTab() {
     )
   }
 
-  if (isLoading) return <CardListSkeleton count={3} />
-  if (pendingUsers.length === 0) {
+  if (!isLoading && pendingUsers.length === 0) {
     return (
       <EmptyState title={t('superAdmin.noPending')} description={t('superAdmin.noPendingHint')} />
     )
@@ -93,7 +92,11 @@ export default function UnassignedUsersTab() {
     <section className="finance-panel rounded-lg p-3 sm:p-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <p className="text-xs text-finance-muted">
-          {t('superAdmin.pendingHint', { count: pendingUsers.length })}
+          {isLoading ? (
+            <TextSkeleton w={16} />
+          ) : (
+            t('superAdmin.pendingHint', { count: pendingUsers.length })
+          )}
         </p>
         <div className="sm:w-64">
           <TextField
@@ -107,7 +110,32 @@ export default function UnassignedUsersTab() {
           />
         </div>
       </div>
-      {visibleUsers.length === 0 ? (
+      {isLoading ? (
+        <ul
+          aria-busy="true"
+          className="mt-3 divide-y divide-finance-border-soft border-t border-finance-border-soft"
+        >
+          {Array.from({ length: 3 }, (_, i) => (
+            <li key={i} className="flex flex-col gap-2 py-2.5 lg:flex-row lg:items-center lg:gap-3">
+              <div className="min-w-0 flex-1">
+                <IdentitySkeleton />
+                <TextSkeleton w={8} className="mt-0.5 block w-fit text-xs" />
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+                <div className="min-w-0 sm:w-48">
+                  <ControlSkeleton width="100%" />
+                </div>
+                <div className="min-w-0 sm:w-40">
+                  <ControlSkeleton width="100%" />
+                </div>
+                <div className="col-span-2 justify-self-end">
+                  <ControlSkeleton width={56} />
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : visibleUsers.length === 0 ? (
         <p className="mt-4 text-sm text-finance-muted">{t('members.noMatch')}</p>
       ) : (
         <ul className="mt-3 divide-y divide-finance-border-soft border-t border-finance-border-soft">

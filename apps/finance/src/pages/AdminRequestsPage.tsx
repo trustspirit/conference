@@ -32,7 +32,7 @@ import CsvExportDialog from '../components/CsvExportDialog'
 import { formatTotals } from '../lib/currency'
 import EmptyState from '../components/EmptyState'
 import LoadErrorBanner from '../components/LoadErrorBanner'
-import { TableSkeleton } from '../components/skeletons'
+import { BadgeSkeleton, TableSkeleton, TextSkeleton } from '../components/skeletons'
 import StatusFilter from '../components/requestDetail/StatusFilter'
 import StageDoneNotice from '../components/requestDetail/StageDoneNotice'
 import { useDecider } from '../hooks/useDecider'
@@ -451,7 +451,50 @@ export default function AdminRequestsPage() {
       )}
 
       {isLoading ? (
-        <TableSkeleton rows={8} columns={7} />
+        <TableSkeleton
+          rows={8}
+          from="lg"
+          wrapperClassName="[&_td]:whitespace-nowrap [&_th]:whitespace-nowrap"
+          columns={[
+            { label: '', className: 'w-10' },
+            t('field.date'),
+            t('field.payee'),
+            t('field.committee'),
+            { label: t('field.totalAmount'), align: 'right' },
+            { label: t('status.label'), align: 'center' },
+            t('field.remarks')
+          ]}
+          cells={[
+            <TextSkeleton key="check" w={1} />,
+            <TextSkeleton key="date" w={5} />,
+            <TextSkeleton key="payee" w={3} />,
+            <TextSkeleton key="committee" w={2} />,
+            <TextSkeleton key="amount" w={5} />,
+            <BadgeSkeleton key="status" />,
+            null
+          ]}
+          card={
+            <div className="finance-panel flex items-start gap-3 rounded-lg p-4">
+              <TextSkeleton w={1} className="mt-0.5" />
+              <div className="min-w-0 flex-1">
+                <div className="mb-2 flex items-start justify-between gap-2">
+                  <TextSkeleton w={3} className="font-medium" />
+                  <BadgeSkeleton />
+                </div>
+                <div className="mb-1 text-sm">
+                  <TextSkeleton w={10} />
+                </div>
+                <div className="mb-1 flex items-start justify-between gap-3 text-sm">
+                  <TextSkeleton w={5} />
+                  <TextSkeleton w={2} />
+                </div>
+                <div className="text-right font-semibold">
+                  <TextSkeleton w={5} />
+                </div>
+              </div>
+            </div>
+          }
+        />
       ) : error && !data ? (
         <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
       ) : accessible.length === 0 && !hasNextPage ? (

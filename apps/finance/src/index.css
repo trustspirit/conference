@@ -247,6 +247,27 @@ input[type='radio'] {
   font-variant-numeric: tabular-nums;
 }
 
+/* Transparent placeholder glyphs keep real text's line box; see TextSkeleton. */
+.finance-text-skeleton {
+  color: transparent;
+  background-color: var(--tui-field);
+  border-radius: 4px;
+  user-select: none;
+  animation: financeSkeletonPulse 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes financeSkeletonPulse {
+  to {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finance-text-skeleton {
+    animation: none;
+  }
+}
+
 .finance-count-badge.finance-count-badge--floating {
   position: absolute;
   top: -4px;

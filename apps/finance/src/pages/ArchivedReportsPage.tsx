@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate } from 'react-router-dom'
+import { Skeleton } from 'trust-ui-react'
 import { useAuth } from '../contexts/AuthContext'
 import { effectiveSystemRole } from '../hooks/useProjectRole'
 import { useProjectSummaries, type ProjectSummary } from '../hooks/queries/useProjects'
@@ -9,7 +10,7 @@ import PageHeader from '../components/PageHeader'
 import StatCard from '../components/StatCard'
 import EmptyState from '../components/EmptyState'
 import LoadErrorBanner from '../components/LoadErrorBanner'
-import { StatGridSkeleton, TableSkeleton } from '../components/skeletons'
+import { ControlSkeleton, StatGridSkeleton, TextSkeleton } from '../components/skeletons'
 import FilterChips from '../components/dashboard/FilterChips'
 import BudgetGauge from '../components/dashboard/BudgetGauge'
 import TabbedCharts from '../components/dashboard/TabbedCharts'
@@ -108,8 +109,14 @@ export default function ArchivedReportsPage() {
 
       {isLoading ? (
         <div aria-busy="true">
+          <div className="mb-3 sm:w-64">
+            <ControlSkeleton width="100%" />
+          </div>
+          <p className="mb-4 text-xs">
+            <TextSkeleton w={10} />
+          </p>
           <StatGridSkeleton />
-          <TableSkeleton rows={5} columns={7} />
+          <Skeleton width="100%" height={168} shape="rect" className="mb-6 rounded-lg" />
         </div>
       ) : isLoadingError ? (
         <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />

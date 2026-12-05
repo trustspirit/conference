@@ -7,7 +7,7 @@ import { useInfiniteRequests } from '../hooks/queries/useRequests'
 import { Committee, Receipt } from '../types'
 import Layout from '../components/Layout'
 import { DownloadIcon } from '../components/Icons'
-import { TableSkeleton } from '../components/skeletons'
+import { TableSkeleton, TextSkeleton, ThumbSkeleton } from '../components/skeletons'
 import CommitteeFilter, {
   type CommitteeFilterValue
 } from '../components/settlement/CommitteeFilter'
@@ -228,7 +228,40 @@ export default function ReceiptsPage() {
       </p>
 
       {loading ? (
-        <TableSkeleton rows={8} columns={5} />
+        <TableSkeleton
+          rows={8}
+          columns={[
+            { label: '', className: 'w-10' },
+            t('field.receipts'),
+            t('field.payee'),
+            t('field.date'),
+            t('field.committee'),
+            ''
+          ]}
+          cells={[
+            <TextSkeleton key="check" w={1} />,
+            <div key="receipt" className="flex items-center gap-3">
+              <ThumbSkeleton />
+              <TextSkeleton w={8} className="text-xs" />
+            </div>,
+            <TextSkeleton key="payee" w={3} />,
+            <TextSkeleton key="date" w={5} />,
+            <TextSkeleton key="committee" w={2} />,
+            <TextSkeleton key="view" w={3} className="text-xs" />
+          ]}
+          cardsClassName="space-y-2"
+          card={
+            <div className="finance-panel flex items-center gap-3 rounded-lg p-3">
+              <TextSkeleton w={1} />
+              <ThumbSkeleton />
+              <div className="min-w-0 flex-1">
+                <TextSkeleton w={8} className="block w-fit text-sm font-medium" />
+                <TextSkeleton w={9} className="block w-fit text-xs" />
+                <TextSkeleton w={6} className="block w-fit text-xs" />
+              </div>
+            </div>
+          }
+        />
       ) : error && !data ? (
         <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
       ) : filtered.length === 0 ? (

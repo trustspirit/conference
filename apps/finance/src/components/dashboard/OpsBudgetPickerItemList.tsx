@@ -6,6 +6,7 @@ import { effectiveKrwForSnapshot } from './opsBudgetSelectors'
 import { pickerItemId, submitterLabel, type PickerSortKey } from './opsBudgetPickerModel'
 import { krw, usd } from './moneyFormat'
 import type { OpsBudgetPickerList } from './useOpsBudgetPickerList'
+import { TextSkeleton } from '../skeletons'
 
 const ROW_GRID =
   'grid grid-cols-[auto_1fr_auto] gap-x-3 sm:grid-cols-[auto_minmax(80px,140px)_1fr_auto_auto]'
@@ -127,6 +128,54 @@ function ItemRow({
         {item.snapshot.budgetCode}
       </span>
     </li>
+  )
+}
+
+/** The list's header and rows, shown with the "items shown" line while items load. */
+export function OpsBudgetPickerItemListSkeleton() {
+  return (
+    <div aria-busy="true">
+      <p className="mb-2 text-xs">
+        <TextSkeleton w={8} />
+      </p>
+      <div className={`${ROW_GRID} mb-1 items-center border-b border-finance-border px-1 pb-1`}>
+        <span className="w-5" />
+        <span className="flex min-h-8 items-center text-xs">
+          <TextSkeleton w={3} />
+        </span>
+        <span className="hidden text-xs sm:block">
+          <TextSkeleton w={3} />
+        </span>
+        <span className="flex min-h-8 items-center text-xs">
+          <TextSkeleton w={3} />
+        </span>
+        <span className="hidden min-h-8 items-center text-xs sm:flex">
+          <TextSkeleton w={3} />
+        </span>
+      </div>
+      <ul className="divide-y divide-finance-border-soft">
+        {Array.from({ length: 5 }, (_, i) => (
+          <li key={i} className={`${ROW_GRID} items-start px-1 py-2 text-sm`}>
+            <span className="w-5" />
+            <div className="min-w-0">
+              <TextSkeleton w={4} className="block w-fit font-medium" />
+              <TextSkeleton w={8} className="block w-fit text-xs" />
+              <TextSkeleton w={10} className="block w-fit text-xs sm:hidden" />
+            </div>
+            <div className="hidden min-w-0 sm:block">
+              <TextSkeleton w={10} />
+            </div>
+            <div className="text-right">
+              <TextSkeleton w={5} className="block w-fit ml-auto" />
+              <TextSkeleton w={3} className="ml-auto block w-fit text-xs sm:hidden" />
+            </div>
+            <span className="hidden text-xs sm:block">
+              <TextSkeleton w={3} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

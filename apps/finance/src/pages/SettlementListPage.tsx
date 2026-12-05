@@ -26,7 +26,7 @@ import LoadErrorBanner from '../components/LoadErrorBanner'
 import PageHeader from '../components/PageHeader'
 import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
 import FinanceTable from '../components/table/FinanceTable'
-import { TableSkeleton } from '../components/skeletons'
+import { TableSkeleton, TextSkeleton } from '../components/skeletons'
 import { formatTotals } from '../lib/currency'
 import CorporateCardBadge from '../components/settlement/CorporateCardBadge'
 import CommitteeFilter, {
@@ -170,7 +170,42 @@ export default function SettlementListPage() {
       <CommitteeFilter value={committeeFilter} onChange={changeCommitteeFilter} className="mb-4" />
 
       {loading ? (
-        <TableSkeleton rows={6} columns={6} />
+        <TableSkeleton
+          columns={[
+            { label: '', className: 'w-10' },
+            t('settlement.settlementDate'),
+            t('field.payee'),
+            t('field.committee'),
+            { label: t('field.totalAmount'), align: 'right' },
+            { label: t('settlement.requestCount'), align: 'center' },
+            ''
+          ]}
+          cells={[
+            <TextSkeleton key="check" w={1} />,
+            <TextSkeleton key="date" w={5} />,
+            <TextSkeleton key="payee" w={3} />,
+            <TextSkeleton key="committee" w={2} />,
+            <TextSkeleton key="amount" w={5} />,
+            <TextSkeleton key="count" w={2} />,
+            <TextSkeleton key="report" w={3} className="text-sm" />
+          ]}
+          cardsClassName="space-y-2"
+          card={
+            <div className="finance-panel flex items-start gap-3 rounded-lg p-3">
+              <TextSkeleton w={1} className="mt-0.5" />
+              <div className="min-w-0 flex-1">
+                <div className="mb-1 flex items-start justify-between gap-2">
+                  <TextSkeleton w={4} className="text-sm font-medium" />
+                  <TextSkeleton w={5} className="text-xs" />
+                </div>
+                <div className="flex items-start justify-between gap-3 text-sm">
+                  <TextSkeleton w={5} />
+                  <TextSkeleton w={5} />
+                </div>
+              </div>
+            </div>
+          }
+        />
       ) : error && !data ? (
         <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
       ) : batches.length === 0 ? (

@@ -6,7 +6,7 @@ import { useProject } from '../../contexts/ProjectContext'
 import { useAuth } from '../../contexts/AuthContext'
 import type { AppUser, ProjectRole } from '../../types'
 import EmptyState from '../EmptyState'
-import { TableSkeleton } from '../skeletons'
+import { ControlSkeleton, IdentitySkeleton, TableSkeleton, TextSkeleton } from '../skeletons'
 import { TrashIcon } from '../Icons'
 import FinanceTable from '../table/FinanceTable'
 import UserIdentity from '../settings/UserIdentity'
@@ -113,13 +113,15 @@ export default function AllUsersTab() {
     </div>
   )
 
-  if (isLoading) return <TableSkeleton rows={6} columns={3} />
-
   return (
     <section>
       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <p className="text-xs text-finance-muted">
-          {t('superAdmin.allHint', { count: listedUsers.length })}
+          {isLoading ? (
+            <TextSkeleton w={16} />
+          ) : (
+            t('superAdmin.allHint', { count: listedUsers.length })
+          )}
         </p>
         <div className="sm:w-64">
           <TextField
@@ -134,7 +136,28 @@ export default function AllUsersTab() {
         </div>
       </div>
 
-      {listedUsers.length === 0 ? (
+      {isLoading ? (
+        <TableSkeleton
+          columns={[
+            t('field.displayName'),
+            t('superAdmin.projectsColumn'),
+            { label: t('common.actions'), align: 'right' }
+          ]}
+          cells={[
+            <IdentitySkeleton key="name" />,
+            <TextSkeleton key="projects" w={8} className="text-xs" />,
+            <ControlSkeleton key="actions" width={120} className="ml-auto" />
+          ]}
+          cardsClassName="finance-panel divide-y divide-finance-border-soft rounded-lg"
+          card={
+            <div className="space-y-1.5 px-3 py-3">
+              <IdentitySkeleton />
+              <TextSkeleton w={8} className="block w-fit text-xs" />
+              <ControlSkeleton width={120} className="ml-auto" />
+            </div>
+          }
+        />
+      ) : listedUsers.length === 0 ? (
         <EmptyState title={t('superAdmin.noUsers')} />
       ) : visibleUsers.length === 0 ? (
         <EmptyState title={t('members.noMatch')} />

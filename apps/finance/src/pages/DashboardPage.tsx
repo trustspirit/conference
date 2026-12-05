@@ -9,7 +9,7 @@ import PageHeader from '../components/PageHeader'
 import StatCard from '../components/StatCard'
 import EmptyState from '../components/EmptyState'
 import LoadErrorBanner from '../components/LoadErrorBanner'
-import { StatGridSkeleton, TableSkeleton } from '../components/skeletons'
+import { StatGridSkeleton } from '../components/skeletons'
 import BudgetWarningBanner from '../components/BudgetWarningBanner'
 import Tabs, { type TabDef } from '../components/Tabs'
 import BudgetGauge from '../components/dashboard/BudgetGauge'
@@ -31,10 +31,10 @@ type DashboardTab = 'overview' | 'opsBudget'
 function OverviewSkeleton() {
   return (
     <div aria-busy="true">
-      <StatGridSkeleton />
+      <StatGridSkeleton withSub={[2]} />
       <Skeleton width="100%" height={168} shape="rect" className="mb-6 rounded-lg" />
       <Skeleton width="100%" height={386} shape="rect" className="mb-6 rounded-lg" />
-      <TableSkeleton rows={5} columns={6} />
+      <Skeleton width="100%" height={320} shape="rect" className="mb-6 rounded-lg" />
     </div>
   )
 }
@@ -53,7 +53,10 @@ function OverviewTab() {
     isFetching
   } = useDashboardStats(currentProject?.id)
   const budgetUsage = useBudgetUsage()
-  const { data: requests = [] } = useRequestsByStatus(currentProject?.id, BUDGET_COUNTED_STATUSES)
+  const { data: requests = [], isLoading: requestsLoading } = useRequestsByStatus(
+    currentProject?.id,
+    BUDGET_COUNTED_STATUSES
+  )
   const usdToKrwRate = resolveUsdToKrwRate(currentProject)
   // Only the project admin may write budgetConfig/documentNo (firestore.rules
   // `projects` update); other roles would hit a silent permission-denied on save.
@@ -73,7 +76,8 @@ function OverviewTab() {
     [requests, usdToKrwRate]
   )
 
-  if (isLoading) return <OverviewSkeleton />
+  // The item list grows with requests; holding the skeleton keeps it from pushing what follows.
+  if (isLoading || requestsLoading) return <OverviewSkeleton />
   if (error && !stats) return <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
   if (!stats) return <EmptyState title={t('common.noData')} />
 

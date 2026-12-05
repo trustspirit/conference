@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Select, Skeleton, TextField, useToast } from 'trust-ui-react'
+import { Button, Select, TextField, useToast } from 'trust-ui-react'
+import { ControlSkeleton, IdentitySkeleton } from '../skeletons'
 import { useAuth } from '../../contexts/AuthContext'
 import { effectiveSystemRole } from '../../hooks/useProjectRole'
 import { useUsers } from '../../hooks/queries/useUsers'
@@ -20,7 +21,9 @@ export default function AddMemberPanel({ project }: { project: Project }) {
   const { appUser } = useAuth()
   const isSuperAdmin = effectiveSystemRole(appUser) === 'super_admin'
   const { data: users = [], isLoading } = useUsers()
-  const { data: joinRequestUsers = [] } = useJoinRequests(project.id)
+  const { data: joinRequestUsers = [], isLoading: joinRequestsLoading } = useJoinRequests(
+    project.id
+  )
   const addMember = useAddProjectMember()
   const declineRequest = useDeclineJoinRequest()
   const [confirm, setConfirm] = useState<ConfirmAction | null>(null)
@@ -154,18 +157,25 @@ export default function AddMemberPanel({ project }: { project: Project }) {
           {t('members.otherAccountsTitle')}
         </h4>
       )}
-      {isLoading ? (
-        <div aria-busy="true" className="mt-4 space-y-3 border-t border-finance-border-soft pt-3">
-          {Array.from({ length: 3 }, (_, i) => (
-            <div key={i} className="flex items-center justify-between gap-3">
-              <div className="space-y-1.5">
-                <Skeleton width={120} height={14} />
-                <Skeleton width={180} height={12} />
+      {isLoading || joinRequestsLoading ? (
+        <ul
+          aria-busy="true"
+          className="mt-4 max-h-80 divide-y divide-finance-border-soft overflow-hidden border-t border-finance-border-soft"
+        >
+          {Array.from({ length: 6 }, (_, i) => (
+            <li key={i} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:gap-3">
+              <div className="min-w-0 flex-1">
+                <IdentitySkeleton />
               </div>
-              <Skeleton width={200} height="var(--tui-control-sm)" shape="rect" />
-            </div>
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1 sm:w-44 sm:flex-none">
+                  <ControlSkeleton width="100%" />
+                </div>
+                <ControlSkeleton width={56} />
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : candidates.length === 0 ? (
         <p data-testid="add-candidates" className="mt-4 text-sm text-finance-muted">
           {search ? t('members.noMatch') : t('members.everyoneAdded')}
