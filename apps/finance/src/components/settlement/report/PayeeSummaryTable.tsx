@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { Settlement } from '../../../types'
 import FinanceTable from '../../table/FinanceTable'
-import { formatTotals } from '../../../lib/currency'
+import { formatTotals, formatRequestTotal } from '../../../lib/currency'
 
 interface Props {
   settlements: Settlement[]
@@ -56,7 +56,7 @@ export default function PayeeSummaryTable({
                 </>
               )}
               <FinanceTable.Td size="compact" align="right" className="font-medium tabular-nums">
-                {formatTotals(s.totalAmount, s.totalAmountUsd || 0)}
+                {formatRequestTotal(s)}
               </FinanceTable.Td>
             </FinanceTable.Row>
           ))}

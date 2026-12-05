@@ -9,7 +9,7 @@ import CorporateCardBadge from './CorporateCardBadge'
 import BudgetWarningBanner from '../BudgetWarningBanner'
 import { BudgetUsage } from '../../hooks/useBudgetUsage'
 import FinanceTable from '../table/FinanceTable'
-import { formatTotals } from '../../lib/currency'
+import { formatRequestTotal } from '../../lib/currency'
 import DecisionBar, { DecisionBarSpacer } from '../DecisionBar'
 import { cn } from '../../lib/cn'
 
@@ -167,9 +167,7 @@ export default function SettlementSelectTable({
                       <span className="text-finance-muted">
                         {t('form.itemCount', { count: req.items.length })}
                       </span>
-                      <span className="font-medium tabular-nums">
-                        {formatTotals(req.totalAmount, req.totalAmountUsd || 0)}
-                      </span>
+                      <span className="font-medium tabular-nums">{formatRequestTotal(req)}</span>
                     </div>
                   </button>
                 )
@@ -227,7 +225,7 @@ export default function SettlementSelectTable({
                       {t('form.itemCount', { count: req.items.length })}
                     </FinanceTable.Td>
                     <FinanceTable.Td align="right" className="tabular-nums">
-                      {formatTotals(req.totalAmount, req.totalAmountUsd || 0)}
+                      {formatRequestTotal(req)}
                     </FinanceTable.Td>
                   </FinanceTable.Row>
                 ))}

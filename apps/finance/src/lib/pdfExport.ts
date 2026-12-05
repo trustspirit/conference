@@ -9,7 +9,13 @@ import type {
 import { formatFirestoreDate } from './utils'
 import { UNIQUE_BUDGET_CODES } from '../constants/budgetCodes'
 import { DEFAULT_PER_KM_RATE } from '../components/ItemRow'
-import { formatAmount, formatTotals, getItemCurrency, sumByCurrency } from './currency'
+import {
+  formatAmount,
+  formatTotals,
+  getItemCurrency,
+  sumByCurrency,
+  formatRequestTotal
+} from './currency'
 import {
   budgetSummaryByCode,
   collectBankBooks,
@@ -163,7 +169,7 @@ function renderPayeeSummary(settlements: Settlement[], isCorporateCard: boolean)
               <td>${i + 1}</td>
               <td>${escapeHtml(s.payee)}</td>
               ${isCorporateCard ? '' : `<td>${escapeHtml(s.bankName || '')}</td><td>${escapeHtml(s.bankAccount || '')}</td>`}
-              <td class="text-right">${formatTotals(s.totalAmount, s.totalAmountUsd || 0)}</td>
+              <td class="text-right">${formatRequestTotal(s)}</td>
             </tr>`
     )
     .join('')

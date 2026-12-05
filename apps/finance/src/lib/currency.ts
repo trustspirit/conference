@@ -50,3 +50,7 @@ export function formatTotals(krw: number, usd: number, separator = ' + '): strin
   if (parts.length === 0) return formatAmount(0, 'KRW')
   return parts.join(separator)
 }
+
+export function formatRequestTotal(r: { totalAmount: number; totalAmountUsd?: number }): string {
+  return formatTotals(r.totalAmount, r.totalAmountUsd || 0)
+}

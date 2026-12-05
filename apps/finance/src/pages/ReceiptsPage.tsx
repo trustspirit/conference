@@ -8,9 +8,7 @@ import { Committee, Receipt } from '../types'
 import Layout from '../components/Layout'
 import { DownloadIcon } from '../components/Icons'
 import { TableSkeleton, TextSkeleton, ThumbSkeleton } from '../components/skeletons'
-import CommitteeFilter, {
-  type CommitteeFilterValue
-} from '../components/settlement/CommitteeFilter'
+import CommitteeFilter, { type CommitteeFilterValue } from '../components/CommitteeFilter'
 import {
   RECEIPT_DOWNLOAD_CONCURRENCY,
   base64ToBytes,

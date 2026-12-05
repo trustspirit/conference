@@ -4,14 +4,16 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useProject } from '../contexts/ProjectContext'
 import { useProjectRole } from '../hooks/useProjectRole'
 import type { Committee, RequestStatus, PaymentRequest } from '../types'
-import { formatFirestoreTime, requestPurpose } from '../lib/utils'
+import { requestPurpose } from '../lib/utils'
+import CreatedAtTime from '../components/CreatedAtTime'
+import CommitteeFilter from '../components/CommitteeFilter'
 import Layout from '../components/Layout'
 import StatusBadge from '../components/StatusBadge'
 import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
 import Tooltip from '../components/Tooltip'
 import FinanceTable from '../components/table/FinanceTable'
 import { useTranslation } from 'react-i18next'
-import { Badge, Button, Checkbox, SegmentedControl, Select, useToast } from 'trust-ui-react'
+import { Badge, Button, Checkbox, Select, useToast } from 'trust-ui-react'
 import {
   approvalUsdRate,
   isDirectorRole,
@@ -30,7 +32,7 @@ import {
   type CsvColumnKey
 } from '../lib/csvExport'
 import CsvExportDialog from '../components/CsvExportDialog'
-import { formatTotals } from '../lib/currency'
+import { formatRequestTotal } from '../lib/currency'
 import EmptyState from '../components/EmptyState'
 import LoadErrorBanner from '../components/LoadErrorBanner'
 import { BadgeSkeleton, TableSkeleton, TextSkeleton } from '../components/skeletons'
@@ -394,18 +396,12 @@ export default function AdminRequestsPage() {
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {showCommitteeFilter && (
-          <SegmentedControl<Committee | 'all'>
-            aria-label={t('committee.label')}
+          <CommitteeFilter
             value={committeeFilter}
             onChange={(c) => {
               setCommitteeFilter(c)
               clearSelection()
             }}
-            options={[
-              { value: 'all', label: t('status.all') },
-              { value: 'operations', label: t('committee.operationsShort') },
-              { value: 'preparation', label: t('committee.preparationShort') }
-            ]}
           />
         )}
         <Button
@@ -572,17 +568,11 @@ export default function AdminRequestsPage() {
                       >
                         {req.date}
                       </Link>
-                      {formatFirestoreTime(req.createdAt) && (
-                        <span className="ml-1.5 text-xs text-finance-muted">
-                          {formatFirestoreTime(req.createdAt)}
-                        </span>
-                      )}
+                      <CreatedAtTime value={req.createdAt} />
                     </FinanceTable.Td>
                     <FinanceTable.Td>{req.payee}</FinanceTable.Td>
                     <FinanceTable.Td>{t(`committee.${req.committee}Short`)}</FinanceTable.Td>
-                    <FinanceTable.Td align="right">
-                      {formatTotals(req.totalAmount, req.totalAmountUsd || 0)}
-                    </FinanceTable.Td>
+                    <FinanceTable.Td align="right">{formatRequestTotal(req)}</FinanceTable.Td>
                     <FinanceTable.Td align="center">
                       <StatusBadge status={req.status} />
                     </FinanceTable.Td>
@@ -625,16 +615,12 @@ export default function AdminRequestsPage() {
                         <div className="flex items-start justify-between gap-3 text-sm text-finance-muted mb-1">
                           <span className="min-w-0">
                             {req.date}
-                            {formatFirestoreTime(req.createdAt) && (
-                              <span className="ml-1 text-xs text-finance-muted">
-                                {formatFirestoreTime(req.createdAt)}
-                              </span>
-                            )}
+                            <CreatedAtTime value={req.createdAt} />
                           </span>
                           <span className="shrink-0">{t(`committee.${req.committee}Short`)}</span>
                         </div>
                         <div className="text-right font-semibold text-finance-text">
-                          {formatTotals(req.totalAmount, req.totalAmountUsd || 0)}
+                          {formatRequestTotal(req)}
                         </div>
                       </Link>
                       {remarks && (

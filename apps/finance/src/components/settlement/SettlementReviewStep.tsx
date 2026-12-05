@@ -9,7 +9,7 @@ import BankBookPreview from '../BankBookPreview'
 import { ForceRejectionModal } from '../AdminRequestModals'
 import ReviewChecklist from '../ReviewChecklist'
 import DecisionBar, { DecisionBarSpacer } from '../DecisionBar'
-import { formatTotals } from '../../lib/currency'
+import { formatRequestTotal } from '../../lib/currency'
 import { SETTLEMENT_CHECKLIST } from '../../constants/reviewChecklist'
 
 interface Props {
@@ -80,9 +80,7 @@ export default function SettlementReviewStep({
                 </span>
                 <span className="hidden sm:inline"> · {req.payee}</span>
                 {' · '}
-                <span className="whitespace-nowrap">
-                  {formatTotals(req.totalAmount, req.totalAmountUsd || 0)}
-                </span>
+                <span className="whitespace-nowrap">{formatRequestTotal(req)}</span>
               </p>
             }
           >

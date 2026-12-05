@@ -19,7 +19,7 @@ import {
   krwEquivalent,
   DEFAULT_APPROVAL_THRESHOLD
 } from '../lib/roles'
-import { formatAmount, formatTotals } from '../lib/currency'
+import { formatAmount, formatRequestTotal } from '../lib/currency'
 import { REVIEW_CHECKLIST, APPROVAL_CHECKLIST } from '../constants/reviewChecklist'
 import Layout from '../components/Layout'
 import LoadErrorBanner from '../components/LoadErrorBanner'
@@ -203,7 +203,7 @@ export default function RequestDetailPage() {
               <div className="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-1.5">
                 <StatusBadge status={request.status} />
                 <p className="text-2xl font-bold tabular-nums tracking-[-0.01em] text-finance-primary sm:text-[1.75rem]">
-                  {formatTotals(request.totalAmount, request.totalAmountUsd || 0)}
+                  {formatRequestTotal(request)}
                 </p>
                 {(request.totalAmountUsd || 0) > 0 && convertedKrw !== null && (
                   <p className="text-xs tabular-nums text-finance-muted">
@@ -221,7 +221,7 @@ export default function RequestDetailPage() {
             <RequestActionBar
               permissions={permissions}
               payee={request.payee}
-              amount={formatTotals(request.totalAmount, request.totalAmountUsd || 0)}
+              amount={formatRequestTotal(request)}
               onReview={decisions.openReview}
               onApprove={decisions.openApprove}
               onReject={decisions.openReject}
@@ -318,7 +318,7 @@ export default function RequestDetailPage() {
       >
         {t('checklist.confirmReviewBody', {
           payee: request.payee,
-          amount: formatTotals(request.totalAmount, request.totalAmountUsd || 0)
+          amount: formatRequestTotal(request)
         })}
       </ConfirmDialog>
 

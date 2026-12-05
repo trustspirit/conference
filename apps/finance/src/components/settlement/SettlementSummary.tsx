@@ -2,7 +2,7 @@ import { Button } from 'trust-ui-react'
 import { useTranslation } from 'react-i18next'
 import { PaymentRequest } from '../../types'
 import ProcessingOverlay from '../ProcessingOverlay'
-import { formatTotals } from '../../lib/currency'
+import { formatTotals, formatRequestTotal } from '../../lib/currency'
 import DecisionBar, { DecisionBarSpacer } from '../DecisionBar'
 
 interface Props {
@@ -93,9 +93,7 @@ export default function SettlementSummary({
                     <span className="min-w-0">
                       {r.date} — {t('form.itemCount', { count: r.items.length })}
                     </span>
-                    <span className="shrink-0 tabular-nums">
-                      {formatTotals(r.totalAmount, r.totalAmountUsd || 0)}
-                    </span>
+                    <span className="shrink-0 tabular-nums">{formatRequestTotal(r)}</span>
                   </li>
                 ))}
               </ul>

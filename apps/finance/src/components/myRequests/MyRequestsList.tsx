@@ -4,8 +4,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, useToast } from 'trust-ui-react'
 import { useProject } from '../../contexts/ProjectContext'
 import { useAuth } from '../../contexts/AuthContext'
-import { formatFirestoreTime, requestPurpose } from '../../lib/utils'
-import { formatTotals } from '../../lib/currency'
+import { requestPurpose } from '../../lib/utils'
+import CreatedAtTime from '../CreatedAtTime'
+import { formatRequestTotal } from '../../lib/currency'
 import { isProjectClosed } from '../../lib/projectClosed'
 import { RESUBMITTABLE_STATUSES } from '../../lib/roles'
 import {
@@ -90,12 +91,6 @@ function RowAction({
 
 function budgetCodes(req: PaymentRequest): string {
   return [...new Set(req.items.map((i) => i.budgetCode))].join(', ')
-}
-
-function CreatedAt({ value }: { value: unknown }) {
-  const time = formatFirestoreTime(value)
-  if (!time) return null
-  return <span className="ml-1.5 text-xs font-normal text-finance-muted">{time}</span>
 }
 
 export default function MyRequestsList() {
@@ -221,7 +216,7 @@ export default function MyRequestsList() {
                       </span>
                     </FinanceTable.Td>
                     <FinanceTable.Td align="right" className="whitespace-nowrap tabular-nums">
-                      {formatTotals(req.totalAmount, req.totalAmountUsd || 0)}
+                      {formatRequestTotal(req)}
                     </FinanceTable.Td>
                     <FinanceTable.Td align="center">
                       <StatusBadge status={req.status} />
@@ -254,7 +249,7 @@ export default function MyRequestsList() {
                     <div className="mb-2 flex items-start justify-between gap-2">
                       <span className="text-sm font-medium text-finance-primary">
                         {req.date}
-                        <CreatedAt value={req.createdAt} />
+                        <CreatedAtTime value={req.createdAt} />
                       </span>
                       <StatusBadge status={req.status} />
                     </div>
@@ -268,9 +263,7 @@ export default function MyRequestsList() {
                       <span className="text-finance-muted">
                         {t('form.itemCount', { count: req.items.length })}
                       </span>
-                      <span className="font-medium tabular-nums">
-                        {formatTotals(req.totalAmount, req.totalAmountUsd || 0)}
-                      </span>
+                      <span className="font-medium tabular-nums">{formatRequestTotal(req)}</span>
                     </div>
                   </Link>
                   {action &&

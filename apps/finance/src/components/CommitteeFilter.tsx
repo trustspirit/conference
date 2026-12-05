@@ -1,6 +1,6 @@
 import { SegmentedControl } from 'trust-ui-react'
 import { useTranslation } from 'react-i18next'
-import type { Committee } from '../../types'
+import type { Committee } from '../types'
 
 export type CommitteeFilterValue = 'all' | Committee
 

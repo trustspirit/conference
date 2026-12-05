@@ -29,9 +29,7 @@ import FinanceTable from '../components/table/FinanceTable'
 import { TableSkeleton, TextSkeleton } from '../components/skeletons'
 import { formatTotals } from '../lib/currency'
 import CorporateCardBadge from '../components/settlement/CorporateCardBadge'
-import CommitteeFilter, {
-  type CommitteeFilterValue
-} from '../components/settlement/CommitteeFilter'
+import CommitteeFilter, { type CommitteeFilterValue } from '../components/CommitteeFilter'
 import { groupByBatch, type BatchGroup } from '../components/settlement/groupByBatch'
 import { cn } from '../lib/cn'
 
