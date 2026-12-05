@@ -1,4 +1,4 @@
-import { FieldValue } from 'firebase-admin/firestore'
+import { FieldValue, type Firestore } from 'firebase-admin/firestore'
 
 /** uid 가 멤버로 들어 있는 프로젝트 수. 삭제 대기(soft delete) 프로젝트도 센다. */
 export function countAssignedProjects(
@@ -32,4 +32,23 @@ export function assignmentPatch(count: number): Record<string, unknown> {
     }
   }
   return { assignedProjectCount: 0 }
+}
+
+// One transaction reads every membership and the user docs, so two triggers racing on
+// the same uid serialize and the later one counts the newer state. A missing user doc
+// is skipped: a deleted account must not come back as a doc holding only a counter.
+export async function syncAssignedProjectCounts(db: Firestore, uids: string[]): Promise<void> {
+  const refs = uids.map((uid) => db.doc(`users/${uid}`))
+  await db.runTransaction(async (tx) => {
+    const projects = await tx.get(db.collection('projects').select('memberRoles'))
+    const users = await tx.getAll(...refs)
+    const allMemberRoles = projects.docs.map(
+      (d) => d.data().memberRoles as Record<string, unknown> | undefined
+    )
+    users.forEach((user, i) => {
+      if (user.exists) {
+        tx.update(refs[i], assignmentPatch(countAssignedProjects(allMemberRoles, uids[i])))
+      }
+    })
+  })
 }

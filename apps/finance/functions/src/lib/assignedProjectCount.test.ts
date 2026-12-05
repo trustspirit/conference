@@ -1,6 +1,11 @@
-import { describe, it, expect } from 'vitest'
-import { FieldValue } from 'firebase-admin/firestore'
-import { countAssignedProjects, changedMemberUids, assignmentPatch } from './assignedProjectCount'
+import { describe, it, expect, vi } from 'vitest'
+import { FieldValue, type Firestore } from 'firebase-admin/firestore'
+import {
+  countAssignedProjects,
+  changedMemberUids,
+  assignmentPatch,
+  syncAssignedProjectCounts
+} from './assignedProjectCount'
 
 describe('countAssignedProjects', () => {
   it('counts every project that lists the uid', () => {
@@ -39,5 +44,32 @@ describe('assignmentPatch', () => {
 
   it('only sets the count when the user has no project', () => {
     expect(assignmentPatch(0)).toEqual({ assignedProjectCount: 0 })
+  })
+})
+
+describe('syncAssignedProjectCounts', () => {
+  it('counts from reads inside the transaction and skips deleted users', async () => {
+    const tx = {
+      get: vi.fn(async () => ({
+        docs: [{ u1: 'user' }, { u1: 'admin', u2: 'user' }].map((m) => ({
+          data: () => ({ memberRoles: m })
+        }))
+      })),
+      getAll: vi.fn(async () => [{ exists: true }, { exists: false }]),
+      update: vi.fn()
+    }
+    const db = {
+      doc: (path: string) => path,
+      collection: () => ({ select: () => 'projects' }),
+      runTransaction: (fn: (t: typeof tx) => Promise<void>) => fn(tx)
+    } as unknown as Firestore
+
+    await syncAssignedProjectCounts(db, ['u1', 'gone'])
+
+    expect(tx.update).toHaveBeenCalledTimes(1)
+    expect(tx.update.mock.calls[0][0]).toBe('users/u1')
+    expect(
+      (tx.update.mock.calls[0][1] as { assignedProjectCount: number }).assignedProjectCount
+    ).toBe(2)
   })
 })
