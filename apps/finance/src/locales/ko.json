@@ -1213,7 +1213,7 @@
       "settled": "정산완료",
       "rejected": "반려"
     },
-    "inProgressHint": "{{pending}} + {{reviewed}}",
+    "inProgressHint": "{{count}} ({{pending}}·{{reviewed}})",
     "budgetTitle": "예산",
     "budgetUsed": "사용 (승인·정산완료)",
     "budgetNotSet": "아직 총 예산이 정해지지 않았습니다.",

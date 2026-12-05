@@ -1212,7 +1212,7 @@
       "settled": "Settled",
       "rejected": "Rejected"
     },
-    "inProgressHint": "{{pending}} + {{reviewed}}",
+    "inProgressHint": "{{count}} ({{pending}}, {{reviewed}})",
     "budgetTitle": "Budget",
     "budgetUsed": "spent (approved, settled)",
     "budgetNotSet": "No total budget has been set yet.",
