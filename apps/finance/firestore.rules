@@ -320,7 +320,7 @@ service cloud.firestore {
           || (
             resource.data.status == 'approved'
             && request.resource.data.status == 'settled'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'settlementId'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
             && callerProjectRole(resource.data.projectId) in ['finance_prep', 'admin']
           )
           // --- Force reject: approved → force_rejected (finance_prep, admin) ---
@@ -349,7 +349,7 @@ service cloud.firestore {
             && request.resource.data.approvalSignature == null
             && isSuperAdmin()
           )
-          // --- Super admin settlement revert: settled → approved (clears settlementId) ---
+          // --- Super admin settlement revert: settled → approved (clears legacy settlementId) ---
           // Paired with settlement doc deletion in useRevertSettlementBatch.
           || (
             resource.data.status == 'settled'
