@@ -72,4 +72,13 @@ describe('Layout masthead', () => {
     ).toEqual(['members', 'conference-settings', 'signups', 'role-names'])
     expect(within(menu).getAllByRole('separator')).toHaveLength(1)
   })
+
+  it('pins count badges out of flow so they move nothing when they arrive', () => {
+    renderLayout([{ to: '/admin/users', label: 'members', badge: 3 }])
+    const badges = screen.getAllByText('3')
+    expect(badges.length).toBeGreaterThan(0)
+    badges
+      .filter((b) => !b.closest('[role="menu"]'))
+      .forEach((b) => expect(b).toHaveClass('finance-count-badge--floating'))
+  })
 })

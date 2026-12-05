@@ -243,6 +243,13 @@ input[type='radio'] {
   font-variant-numeric: tabular-nums;
 }
 
+.finance-count-badge.finance-count-badge--floating {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  pointer-events: none;
+}
+
 /* Destructive outline: red text and border, so it never reads as a neutral action. */
 .finance-danger-outline {
   --tui-ink: var(--finance-danger);

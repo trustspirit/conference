@@ -26,7 +26,7 @@ function NavLinks({ items, isActive }: { items: NavItem[]; isActive: (path: stri
       className="finance-masthead-link flex items-center whitespace-nowrap rounded-md px-3 py-1.5 text-sm"
     >
       {item.label}
-      <CountBadge count={item.badge} className="ml-1.5" />
+      <CountBadge count={item.badge} floating />
     </Link>
   ))
 }
@@ -54,7 +54,7 @@ function NavMenu({
           endIcon={<ChevronDownIcon className="h-3.5 w-3.5" />}
         >
           {label}
-          <CountBadge count={pending} className="ml-1.5" />
+          <CountBadge count={pending} floating />
         </Button>
       </Menu.Trigger>
       <Menu.Content>
@@ -116,16 +116,17 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <UserMenu userName={nav.userName} role={nav.displayRole} onLogout={logout} />
             </div>
 
-            <div className="flex items-center gap-1 lg:hidden">
-              <CountBadge
-                count={[...nav.admin, ...nav.management].reduce((n, i) => n + (i.badge ?? 0), 0)}
-              />
+            <div className="relative lg:hidden">
               <IconButton
                 shape="pill"
                 label={t('nav.menu')}
                 icon={<MenuIcon className="h-5 w-5" />}
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen(true)}
+              />
+              <CountBadge
+                count={[...nav.admin, ...nav.management].reduce((n, i) => n + (i.badge ?? 0), 0)}
+                floating
               />
             </div>
           </div>
