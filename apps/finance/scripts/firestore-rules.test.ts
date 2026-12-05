@@ -9,6 +9,7 @@ import {
 import { readFileSync } from 'fs'
 import {
   setDoc,
+  deleteField,
   doc,
   updateDoc,
   getDoc,
@@ -856,5 +857,37 @@ describe('requests — amount guards', () => {
         totalAmount: '1000'
       })
     )
+  })
+})
+
+describe('firestore.rules — settlement status', () => {
+  beforeEach(async () => {
+    await seed(env, async (db) => {
+      await setDoc(doc(db, 'users/fin'), { systemRole: 'member' })
+      await setDoc(doc(db, 'users/su'), { systemRole: 'super_admin' })
+      await setDoc(doc(db, 'projects/p1'), { memberRoles: { fin: 'finance_prep' } })
+      await setDoc(doc(db, 'requests/approved'), {
+        projectId: 'p1',
+        status: 'approved',
+        requestedBy: { uid: 'someone' }
+      })
+      await setDoc(doc(db, 'requests/legacy'), {
+        projectId: 'p1',
+        status: 'settled',
+        settlementId: 's1',
+        requestedBy: { uid: 'someone' }
+      })
+    })
+  })
+
+  it('settle may change only status', async () => {
+    const ref = doc(env.authenticatedContext('fin').firestore(), 'requests/approved')
+    await assertFails(updateDoc(ref, { status: 'settled', settlementId: 's1' }))
+    await assertSucceeds(updateDoc(ref, { status: 'settled' }))
+  })
+
+  it('revert clears a legacy settlementId', async () => {
+    const ref = doc(env.authenticatedContext('su').firestore(), 'requests/legacy')
+    await assertSucceeds(updateDoc(ref, { status: 'approved', settlementId: deleteField() }))
   })
 })
