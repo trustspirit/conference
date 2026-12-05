@@ -15,7 +15,7 @@ import { useBudgetUsage } from '../hooks/useBudgetUsage'
 import Layout from '../components/Layout'
 import TextLink from '../components/TextLink'
 import MyRequestsList from '../components/myRequests/MyRequestsList'
-import { HomeSkeleton } from '../components/skeletons'
+import { HomeSkeleton, TextSkeleton } from '../components/skeletons'
 import { can } from '../lib/permissions'
 import { approvalUsdRate, DEFAULT_APPROVAL_THRESHOLD } from '../lib/roles'
 import { isProjectClosed } from '../lib/projectClosed'
@@ -218,9 +218,14 @@ function Budget({ totalBudget }: { totalBudget: number }) {
           </>
         ) : totalBudget > 0 ? (
           <div aria-busy="true">
-            <Skeleton width={72} height={30} shape="rect" />
+            <p className="flex items-baseline gap-2">
+              <TextSkeleton w={2} className="text-3xl font-semibold" />
+              <TextSkeleton w={4} className="text-sm" />
+            </p>
             <Skeleton className="mt-3" width="100%" height={6} shape="rect" />
-            <Skeleton className="mt-2" width={160} height={12} />
+            <p className="mt-2 text-xs">
+              <TextSkeleton w={14} />
+            </p>
           </div>
         ) : (
           <p className="text-sm text-finance-muted">{t('home.budgetNotSet')}</p>

@@ -135,7 +135,11 @@ function ProjectManagement({ project }: { project: Project }) {
   return (
     <div className="space-y-4">
       <section className="finance-panel rounded-lg p-4 sm:p-6">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div
+          className={`mb-5 flex flex-wrap items-center justify-between gap-3 ${
+            isSystemAdmin ? 'min-h-[var(--tui-control-sm)]' : ''
+          }`}
+        >
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h3 className="min-w-0 break-words text-base font-semibold text-finance-text">
               {project.name}
