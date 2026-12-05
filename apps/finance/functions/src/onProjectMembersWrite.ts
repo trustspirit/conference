@@ -6,10 +6,13 @@ import { changedMemberUids, syncAssignedProjectCounts } from './lib/assignedProj
 // triggers are delivered at least once, and a replayed increment would leave
 // assignedProjectCount wrong — it gates both the assignment screen and the
 // "active caller" check in the security rules.
-export const onProjectMembersWrite = onDocumentWritten('projects/{projectId}', async (event) => {
-  const before = (event.data?.before.data()?.memberRoles ?? {}) as Record<string, unknown>
-  const after = (event.data?.after.data()?.memberRoles ?? {}) as Record<string, unknown>
-  const affected = changedMemberUids(before, after)
-  if (affected.length === 0) return
-  await syncAssignedProjectCounts(getFirestore(), affected)
-})
+export const onProjectMembersWrite = onDocumentWritten(
+  { document: 'projects/{projectId}', retry: true },
+  async (event) => {
+    const before = (event.data?.before.data()?.memberRoles ?? {}) as Record<string, unknown>
+    const after = (event.data?.after.data()?.memberRoles ?? {}) as Record<string, unknown>
+    const affected = changedMemberUids(before, after)
+    if (affected.length === 0) return
+    await syncAssignedProjectCounts(getFirestore(), affected)
+  }
+)

@@ -110,6 +110,19 @@ describe('opsBudget field update on projects/{pid}', () => {
     }
   })
 
+  it('a legacy rate inside opsBudget may stay but not change', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'users/uA'), { systemRole: 'member' })
+      await setDoc(doc(db, 'projects/p1'), {
+        ...projectShell({ uA: 'approver_ops' }),
+        opsBudget: { categories: [], usdToKrwRate: 1300 }
+      })
+    })
+    const ref = doc(env.authenticatedContext('uA').firestore(), 'projects/p1')
+    await assertSucceeds(setDoc(ref, { opsBudget: { categories: [] } }, { merge: true }))
+    await assertFails(setDoc(ref, { opsBudget: { usdToKrwRate: 1400 } }, { merge: true }))
+  })
+
   it('finance_prep cannot update opsBudget (not an ops role)', async () => {
     await seed(async (db) => {
       await setDoc(doc(db, 'users/uP'), { systemRole: 'member' })

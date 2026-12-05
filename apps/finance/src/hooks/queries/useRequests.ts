@@ -330,8 +330,9 @@ function useRequestTransition<P extends TransitionParams>(
       const ref = doc(db, 'requests', params.requestId)
       await runTransaction(db, async (tx) => {
         const snap = await tx.get(ref)
-        const status = snap.data()?.status as RequestStatus | undefined
-        if (!status || !from.includes(status)) throw new Error('already_processed')
+        if (!snap.exists()) throw new Error('not_found')
+        const status = snap.data().status as RequestStatus
+        if (!from.includes(status)) throw new Error('already_processed')
         tx.update(ref, update(params, status))
       })
     },
