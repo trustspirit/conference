@@ -172,16 +172,6 @@ export function CardSkeleton() {
   )
 }
 
-export function CardListSkeleton({ count = 4 }: { count?: number }) {
-  return (
-    <Busy className="space-y-3">
-      {Array.from({ length: count }, (_, i) => (
-        <CardSkeleton key={i} />
-      ))}
-    </Busy>
-  )
-}
-
 /** StatCard's box; `withSub` marks the cards that carry a sub line. */
 export function StatGridSkeleton({
   count = 4,
