@@ -97,10 +97,13 @@ function ItemRow({
         <div className="truncate text-xs text-finance-muted sm:hidden">
           {item.snapshot.description}
         </div>
+        {/* trust-ui's unlayered display beats sm:hidden on the Badge itself. */}
         {categoryName && (
-          <Badge size="sm" variant="subtle" color="success" className="mt-0.5 sm:hidden">
-            {t('dashboard.opsBudget.alreadyIncludedChip', { name: categoryName })}
-          </Badge>
+          <div className="mt-0.5 sm:hidden">
+            <Badge size="sm" variant="subtle" color="success">
+              {t('dashboard.opsBudget.alreadyIncludedChip', { name: categoryName })}
+            </Badge>
+          </div>
         )}
       </div>
 
