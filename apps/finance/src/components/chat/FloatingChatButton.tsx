@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { IconButton } from 'trust-ui-react'
 import ChatPanel from './ChatPanel'
 import { useChatContext } from '../../contexts/ChatContext'
+import { useTouchTyping } from '../../hooks/useTouchTyping'
 
 // Match the nav's md (768px) collapse point so chat and nav switch to their
 // mobile variants together.
@@ -74,6 +75,7 @@ export default function FloatingChatButton() {
   const { t } = useTranslation()
   const { chat, isOpen, setOpen } = useChatContext()
   const isMobile = useIsMobile()
+  const typing = useTouchTyping()
   const overlayRef = useRef<HTMLDivElement>(null)
   const restoreFocusRef = useRef(false)
 
@@ -111,7 +113,8 @@ export default function FloatingChatButton() {
             <ChatPanel onClose={close} chat={chat} />
           </div>
         )}
-        {!isOpen && (
+        {/* Hidden while touch-typing, where iOS would float it over the field. */}
+        {!isOpen && !typing && (
           <IconButton
             shape="pill"
             ref={focusAfterClose}
