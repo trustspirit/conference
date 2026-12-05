@@ -85,7 +85,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   return (
-    <div className="min-h-screen finance-app-bg">
+    <div className="flow-root min-h-screen finance-app-bg">
       <nav className={MASTHEAD_BAR}>
         <div className={MASTHEAD_ROW}>
           <div className="flex min-w-0 items-center gap-3">

@@ -409,7 +409,7 @@ export function PageSkeleton() {
     )
   }
   return (
-    <div className="min-h-screen finance-app-bg">
+    <div className="flow-root min-h-screen finance-app-bg">
       <MastheadPlaceholder />
       <main className={SHELL_MAIN}>
         <RouteBodySkeleton pathname={pathname} />

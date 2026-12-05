@@ -223,7 +223,9 @@ export default function MyRequestsList() {
                     <FinanceTable.Td align="center">
                       <StatusBadge status={req.status} />
                     </FinanceTable.Td>
-                    <FinanceTable.Td align="center">{rowAction(req)}</FinanceTable.Td>
+                    <FinanceTable.Td align="center" className="w-36 whitespace-nowrap">
+                      {rowAction(req)}
+                    </FinanceTable.Td>
                     <FinanceTable.Td>
                       <Link
                         to={`/request/${req.id}`}
