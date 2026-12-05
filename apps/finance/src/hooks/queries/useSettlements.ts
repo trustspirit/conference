@@ -334,7 +334,7 @@ export function useRevertSettlementBatch() {
         for (const snap of requestSnaps) {
           if (!snap.exists()) continue
           const data = snap.data()
-          if (data.status !== 'settled') continue
+          if (data.status !== 'settled' || data.projectId !== params.projectId) continue
           tx.update(snap.ref, {
             status: 'approved',
             ...('settlementId' in data && { settlementId: deleteField() })
