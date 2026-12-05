@@ -420,7 +420,12 @@ describe('firestore.rules — new-shape', () => {
         memberRoles: { fin: 'finance_ops', appr: 'approver_ops' },
         directorApprovalThreshold: 100000
       })
-      const base = { projectId: 'p1', committee: 'operations', totalAmount: 50000, requestedBy: { uid: 'someone' } }
+      const base = {
+        projectId: 'p1',
+        committee: 'operations',
+        totalAmount: 50000,
+        requestedBy: { uid: 'someone' }
+      }
       await setDoc(doc(db, 'requests/pending'), { ...base, status: 'pending' })
       await setDoc(doc(db, 'requests/reviewed'), { ...base, status: 'reviewed' })
     })
