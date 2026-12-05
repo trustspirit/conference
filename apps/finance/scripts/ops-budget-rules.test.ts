@@ -93,19 +93,21 @@ describe('opsBudget field update on projects/{pid}', () => {
     )
   })
 
-  it('approver_ops cannot change the legacy rate inside opsBudget', async () => {
+  it('nobody may write a rate inside opsBudget', async () => {
     await seed(async (db) => {
       await setDoc(doc(db, 'users/uA'), { systemRole: 'member' })
+      await setDoc(doc(db, 'users/su'), { systemRole: 'super_admin' })
       await setDoc(doc(db, 'projects/p1'), projectShell({ uA: 'approver_ops' }))
     })
-    const ctx = env.authenticatedContext('uA')
-    await assertFails(
-      setDoc(
-        doc(ctx.firestore(), 'projects/p1'),
-        { opsBudget: { categories: [], usdToKrwRate: 1 } },
-        { merge: true }
+    for (const uid of ['uA', 'su']) {
+      await assertFails(
+        setDoc(
+          doc(env.authenticatedContext(uid).firestore(), 'projects/p1'),
+          { opsBudget: { categories: [], usdToKrwRate: 1 } },
+          { merge: true }
+        )
       )
-    )
+    }
   })
 
   it('finance_prep cannot update opsBudget (not an ops role)', async () => {

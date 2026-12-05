@@ -31,7 +31,6 @@ export function canFinalApproveCommittee(role: ProjectRole, committee: Committee
   return false
 }
 
-/** Only the admin-set top-level rate, the one firestore.rules reads; opsBudget's legacy copy is editable by ops roles. */
 export function approvalUsdRate(project: Pick<Project, 'usdToKrwRate'> | null | undefined): number {
   const rate = project?.usdToKrwRate
   return typeof rate === 'number' && rate > 0 ? rate : 0

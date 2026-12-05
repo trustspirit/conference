@@ -158,10 +158,9 @@ service cloud.firestore {
                .affectedKeys().hasOnly(allowedKeys);
     }
 
-    // Ops budget managers must not touch the legacy rate inside opsBudget.
-    function keepsOpsBudgetRate() {
-      return request.resource.data.get('opsBudget', {}).get('usdToKrwRate', null)
-        == resource.data.get('opsBudget', {}).get('usdToKrwRate', null);
+    // The conference rate lives only at the top level (usdToKrwRate).
+    function noOpsBudgetRate() {
+      return !('usdToKrwRate' in request.resource.data.get('opsBudget', {}));
     }
 
     // Whoever could approve a join request (the requested project's admins while it
@@ -481,6 +480,7 @@ service cloud.firestore {
           || resource.data.get('memberRoles', {}).get(request.auth.uid, null) != null
         );
       allow update: if request.auth != null
+        && noOpsBudgetRate()
         && (
           (
             (
@@ -493,7 +493,7 @@ service cloud.firestore {
                   || diffOnlyTouches(['isActive', 'deletedAt'])
                 )
               )
-              || (canManageOpsBudget(projectId) && projectOpen(projectId) && diffOnlyTouches(['opsBudget']) && keepsOpsBudgetRate())
+              || (canManageOpsBudget(projectId) && projectOpen(projectId) && diffOnlyTouches(['opsBudget']))
             )
             && addsOnlyAllowedMember(projectId)
             // Soft delete and restore (isActive, deletedAt) stay with system admins.
@@ -510,7 +510,7 @@ service cloud.firestore {
             && request.resource.data.visibility in ['public', 'hidden']
           )
         );
-      allow create: if request.auth != null && systemRole() in ['admin', 'super_admin'];
+      allow create: if request.auth != null && systemRole() in ['admin', 'super_admin'] && noOpsBudgetRate();
       allow delete: if request.auth != null && systemRole() in ['admin', 'super_admin'];
 
       match /opsBudgetInclusions/{inclusionId} {

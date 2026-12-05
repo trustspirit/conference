@@ -8,9 +8,8 @@ import type {
   RequestStatus
 } from '../../types'
 
-/** Falls back to the legacy project.opsBudget.usdToKrwRate. */
 export function resolveUsdToKrwRate(project: Project | undefined | null): number {
-  return project?.usdToKrwRate ?? project?.opsBudget?.usdToKrwRate ?? 0
+  return project?.usdToKrwRate ?? 0
 }
 
 export interface CategoryTotals {

@@ -23,9 +23,8 @@ describe('canFinalApproveRequest with USD', () => {
 })
 
 describe('approvalUsdRate', () => {
-  it('uses only the top-level conference rate, never the opsBudget copy', () => {
-    const legacyOnly = { usdToKrwRate: undefined, opsBudget: { usdToKrwRate: 1 } }
+  it('uses the conference rate, 0 when unset', () => {
     expect(approvalUsdRate({ usdToKrwRate: 1_400 })).toBe(1_400)
-    expect(approvalUsdRate(legacyOnly)).toBe(0)
+    expect(approvalUsdRate({})).toBe(0)
   })
 })

@@ -28,8 +28,6 @@ export interface OpsBudgetCategory {
 export interface OpsBudget {
   categories: OpsBudgetCategory[]
   totalKrw?: number // undefined/0 means no constraint
-  /** @deprecated read fallback only — write to project.usdToKrwRate instead */
-  usdToKrwRate?: number
   updatedAt: Date
   updatedBy: { uid: string; name: string; email: string }
 }
