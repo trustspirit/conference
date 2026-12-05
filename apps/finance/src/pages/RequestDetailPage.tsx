@@ -233,12 +233,14 @@ export default function RequestDetailPage() {
               />
             )}
 
-            <RequesterActions
-              request={request}
-              uid={user?.uid}
-              cancelPending={pending.cancel}
-              onCancel={() => setDialog('cancel')}
-            />
+            {!closed && (
+              <RequesterActions
+                request={request}
+                uid={user?.uid}
+                cancelPending={pending.cancel}
+                onCancel={() => setDialog('cancel')}
+              />
+            )}
 
             <RequestNotices request={request} />
 

@@ -6,6 +6,7 @@ import { useProject } from '../../contexts/ProjectContext'
 import { useAuth } from '../../contexts/AuthContext'
 import { formatFirestoreTime, requestPurpose } from '../../lib/utils'
 import { formatTotals } from '../../lib/currency'
+import { isProjectClosed } from '../../lib/projectClosed'
 import {
   useInfiniteMyRequests,
   useCancelRequest,
@@ -133,6 +134,7 @@ export default function MyRequestsList() {
   )
   const requests = allRequests.filter((r) => !resubmittedIds.has(r.id))
   const refetching = isFetching && !isFetchingNextPage
+  const projectClosed = isProjectClosed(currentProject)
 
   const confirmCancel = () => {
     if (!cancelTargetId || !currentProject) return
@@ -147,14 +149,15 @@ export default function MyRequestsList() {
     )
   }
 
-  const rowAction = (req: PaymentRequest) => (
-    <RowAction
-      request={req}
-      uid={user?.uid}
-      cancelDisabled={cancelMutation.isPending}
-      onCancel={setCancelTargetId}
-    />
-  )
+  const rowAction = (req: PaymentRequest) =>
+    projectClosed ? null : (
+      <RowAction
+        request={req}
+        uid={user?.uid}
+        cancelDisabled={cancelMutation.isPending}
+        onCancel={setCancelTargetId}
+      />
+    )
 
   return (
     <>
@@ -263,7 +266,7 @@ export default function MyRequestsList() {
                       </span>
                     </div>
                   </Link>
-                  {(req.status === 'pending' || CLOSED_STATUSES.includes(req.status)) && (
+                  {action && (req.status === 'pending' || CLOSED_STATUSES.includes(req.status)) && (
                     <div className="flex justify-end border-t border-finance-border-soft px-4 py-2">
                       {action}
                     </div>
