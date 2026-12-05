@@ -8,7 +8,8 @@ import {
   query,
   where,
   serverTimestamp,
-  deleteField
+  deleteField,
+  FieldPath
 } from 'firebase/firestore'
 import { db } from '@conference/firebase'
 import { queryKeys } from './queryKeys'
@@ -18,17 +19,21 @@ import { effectiveSystemRole } from '../useProjectRole'
 
 async function fetchProjects(appUser: AppUser): Promise<Project[]> {
   const sys = effectiveSystemRole(appUser)
-  // Pending signups read publicProjects (see usePublicProjects); rules deny them
-  // every project read, so do not issue one.
+  // Pending signups read publicProjects (see usePublicProjects) instead.
   if (sys === 'member' && (appUser.assignedProjectCount ?? 0) === 0) return []
-  const q = query(collection(db, 'projects'), where('isActive', '==', true))
-  const snap = await getDocs(q)
+  const col = collection(db, 'projects')
+  const memberOnly = sys !== 'super_admin' && sys !== 'admin'
+  // Rules let members read only their own conferences, so their list must filter on
+  // memberRoles.<uid>. A second filter would need a per-uid composite index, so
+  // isActive is checked here.
+  const snap = await getDocs(
+    memberOnly
+      ? query(col, where(new FieldPath('memberRoles', appUser.uid), '!=', null))
+      : query(col, where('isActive', '==', true))
+  )
   const all = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Project)
-
   if (sys === 'super_admin') return all
-
-  // Firestore can't query by map key, so membership is filtered client-side.
-  return all.filter((p) => p.memberRoles && appUser.uid in p.memberRoles)
+  return all.filter((p) => p.isActive && p.memberRoles?.[appUser.uid] != null)
 }
 
 export function useProjects(appUser: AppUser | null) {
