@@ -1,25 +1,21 @@
 import { Badge } from 'trust-ui-react'
 import { cn } from '../lib/cn'
 
-/** `floating` pins it to the corner of its positioned parent, so appearing moves nothing. */
+/** `reserve` keeps a slot wide enough for "99+" even before the count arrives, so nothing moves or overlaps. */
 export default function CountBadge({
   count,
-  floating = false,
+  reserve = false,
   className
 }: {
   count?: number
-  floating?: boolean
+  reserve?: boolean
   className?: string
 }) {
-  if (!count) return null
-  return (
-    <Badge
-      variant="solid"
-      color="danger"
-      size="sm"
-      className={cn('finance-count-badge', floating && 'finance-count-badge--floating', className)}
-    >
+  const badge = count ? (
+    <Badge variant="solid" color="danger" size="sm" className="finance-count-badge">
       {count > 99 ? '99+' : count}
     </Badge>
-  )
+  ) : null
+  if (!reserve) return badge && <span className={className}>{badge}</span>
+  return <span className={cn('finance-count-slot', className)}>{badge}</span>
 }

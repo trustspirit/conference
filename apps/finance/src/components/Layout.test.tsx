@@ -66,13 +66,9 @@ describe('Layout masthead', () => {
     expect(links[0]).not.toHaveAttribute('aria-current')
   })
 
-  it('pins count badges out of flow so they move nothing when they arrive', () => {
-    renderLayout([{ to: '/admin/users', label: 'members', badge: 3 }])
-    const badges = screen.getAllByText('3')
-    expect(badges.length).toBeGreaterThan(0)
-    badges
-      .filter((b) => !b.closest('[role="menu"]'))
-      .forEach((b) => expect(b).toHaveClass('finance-count-badge--floating'))
+  it('keeps a slot for a count badge before the count arrives', () => {
+    renderLayout([{ to: '/admin/users', label: 'members', badgeable: true }])
+    expect(document.querySelectorAll('.finance-count-slot').length).toBeGreaterThan(0)
   })
 
   it('sets the super admin pages apart with a divider', () => {

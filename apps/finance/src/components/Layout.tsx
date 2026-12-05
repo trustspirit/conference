@@ -27,7 +27,7 @@ function NavLinks({ items, isActive }: { items: NavItem[]; isActive: (path: stri
       className="finance-masthead-link flex items-center whitespace-nowrap rounded-md px-3 py-1.5 text-sm"
     >
       {item.label}
-      <CountBadge count={item.badge} floating />
+      <CountBadge count={item.badge} reserve={item.badgeable} className="ml-1.5" />
     </Link>
   ))
 }
@@ -44,6 +44,7 @@ function NavMenu({
   const navigate = useNavigate()
   const hasActive = items.some((item) => isActive(item.to))
   const pending = items.reduce((sum, item) => sum + (item.badge ?? 0), 0)
+  const badgeable = items.some((item) => item.badgeable)
   return (
     <Menu>
       <Menu.Trigger>
@@ -55,7 +56,7 @@ function NavMenu({
           endIcon={<ChevronDownIcon className="h-3.5 w-3.5" />}
         >
           {label}
-          <CountBadge count={pending} floating />
+          <CountBadge count={pending} reserve={badgeable} className="ml-1.5" />
         </Button>
       </Menu.Trigger>
       <Menu.Content>
@@ -111,17 +112,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <UserMenu userName={nav.userName} role={nav.displayRole} onLogout={logout} />
             </div>
 
-            <div className="relative lg:hidden">
+            <div className="flex items-center lg:hidden">
+              <CountBadge
+                count={[...nav.admin, ...nav.management].reduce((n, i) => n + (i.badge ?? 0), 0)}
+                reserve={[...nav.admin, ...nav.management].some((i) => i.badgeable)}
+                className="justify-end"
+              />
               <IconButton
                 shape="pill"
                 label={t('nav.menu')}
                 icon={<MenuIcon className="h-5 w-5" />}
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen(true)}
-              />
-              <CountBadge
-                count={[...nav.admin, ...nav.management].reduce((n, i) => n + (i.badge ?? 0), 0)}
-                floating
               />
             </div>
           </div>

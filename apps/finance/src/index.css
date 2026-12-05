@@ -268,11 +268,9 @@ input[type='radio'] {
   }
 }
 
-.finance-count-badge.finance-count-badge--floating {
-  position: absolute;
-  top: -4px;
-  right: -6px;
-  pointer-events: none;
+.finance-count-slot {
+  display: inline-flex;
+  min-width: 1.75rem;
 }
 
 /* Destructive outline: red text and border, so it never reads as a neutral action. */

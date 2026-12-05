@@ -12,6 +12,7 @@ export interface NavItem {
   label: string
   /** Count of things waiting on the viewer at that page. */
   badge?: number
+  badgeable?: boolean
   /** System-wide pages, set apart from the conference's own. */
   system?: boolean
 }
@@ -58,6 +59,7 @@ export function useNavigation(): Navigation {
         to: item.to,
         label: t(item.labelKey),
         badge: item.to === signupApprovalPath && pendingSignups > 0 ? pendingSignups : undefined,
+        badgeable: item.to === signupApprovalPath,
         system: item.superAdminOnly || item.systemAdminOnly
       }))
 
