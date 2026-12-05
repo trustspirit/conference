@@ -54,6 +54,15 @@ interface ValidationInput {
   hasVendorBankBook: boolean
 }
 
+/** A regular request needs the requester's own bank book; vendor and corporate-card ones don't. */
+export function needsProfileBankBook(
+  appUser: AppUser | null,
+  isVendorRequest: boolean,
+  isCorporateCard: boolean
+): boolean {
+  return !isVendorRequest && !isCorporateCard && !appUser?.bankBookUrl && !appUser?.bankBookDriveUrl
+}
+
 export function validateRequestForm(input: ValidationInput, t: TFunction): FieldError[] {
   const { values, items, isVendorRequest, isCorporateCard, appUser } = input
   const errors: FieldError[] = []
@@ -104,9 +113,8 @@ export function validateRequestForm(input: ValidationInput, t: TFunction): Field
 
   if (isVendorRequest) {
     if (!input.hasVendorBankBook) add('vendorBankBook', 'validation.vendorBankBookRequired')
-  } else if (!isCorporateCard) {
-    if (!appUser?.bankBookUrl && !appUser?.bankBookDriveUrl && !input.hasInlineBankBook)
-      add('bankBook', 'validation.bankBookRequired')
+  } else if (needsProfileBankBook(appUser, isVendorRequest, isCorporateCard)) {
+    if (!input.hasInlineBankBook) add('bankBook', 'validation.bankBookRequired')
   }
   return errors
 }

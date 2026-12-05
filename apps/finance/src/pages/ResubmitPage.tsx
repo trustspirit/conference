@@ -1,15 +1,12 @@
 import { useState, useRef, useCallback } from 'react'
 import { useNavigate, useParams, Link, useBlocker } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Banner, Checkbox, TextArea, useToast } from 'trust-ui-react'
 import { httpsCallable } from 'firebase/functions'
 import { functions } from '@conference/firebase'
-import { queryKeys } from '../hooks/queries/queryKeys'
 import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
 import { useRequest, useOwnResubmission } from '../hooks/queries/useRequests'
-import { useUploadReceipts } from '../hooks/queries/useCloudFunctions'
 import type { PaymentRequest } from '../types'
 import Layout from '../components/Layout'
 import EmptyState from '../components/EmptyState'
@@ -31,17 +28,12 @@ import {
   DEFAULT_SESSION,
   isOnlyCarTransport,
   isValidItem,
+  needsProfileBankBook,
   itemsDiffer,
   validateRequestForm,
   type RequesterValues
 } from '../components/requestForm/requestFormModel'
-import {
-  attachRouteMaps,
-  buildRequestPayload,
-  collectProfileUpdates,
-  uploadReceiptFiles,
-  uploadVendorBankBook
-} from '../components/requestForm/submitRequest'
+import { usePrepareRequest } from '../components/requestForm/usePrepareRequest'
 import { useBeforeUnloadGuard } from '../components/requestForm/useBeforeUnloadGuard'
 import { useFieldErrors } from '../components/requestForm/useFieldErrors'
 import { useRequestItems, type ItemUpdate } from '../components/requestForm/useRequestItems'
@@ -104,11 +96,9 @@ export default function ResubmitPage() {
 function ResubmitForm({ original }: { original: PaymentRequest }) {
   const { t } = useTranslation()
   const { toast } = useToast()
-  const { user, appUser, updateAppUser } = useAuth()
+  const { appUser } = useAuth()
   const { currentProject } = useProject()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const uploadReceiptsMutation = useUploadReceipts()
 
   const [values, setValues] = useState<RequesterValues>({
     payee: original.payee,
@@ -149,14 +139,14 @@ function ResubmitForm({ original }: { original: PaymentRequest }) {
     deleteFiles({ requestId: original.id, paths }).catch(() => {})
   }
 
+  const prepare = usePrepareRequest()
   const { submitting, submit, splitDialogProps } = useRequestSubmission(() => {
     cleanupStaleRouteMaps()
     toast({ variant: 'success', message: t('approval.resubmitSuccess') })
     navigate('/')
   })
 
-  const needsBankBook =
-    !isVendorRequest && !isCorporateCard && !appUser?.bankBookUrl && !appUser?.bankBookDriveUrl
+  const needsBankBook = needsProfileBankBook(appUser, isVendorRequest, isCorporateCard)
   const needsSignature = !isVendorRequest && !appUser?.signature
 
   const validItems = items.filter(isValidItem)
@@ -234,69 +224,25 @@ function ResubmitForm({ original }: { original: PaymentRequest }) {
   }
 
   const handleSubmit = () => {
-    if (!user || !appUser || !currentProject) return
+    if (!currentProject) return
     setShowConfirm(false)
-    const projectId = currentProject.id
-
     void submit(async () => {
-      const receipts =
-        files.length > 0
-          ? await uploadReceiptFiles(
-              uploadReceiptsMutation.mutateAsync,
-              files,
-              values.committee,
-              projectId
-            )
-          : onlyCarTransport
-            ? []
-            : original.receipts
-
-      const { items: finalItems, failedCount } = await attachRouteMaps(
-        items,
-        routePathsRef.current,
-        values.committee,
-        projectId
-      )
-      if (failedCount > 0) {
-        toast({ variant: 'info', message: t('form.routeMapCaptureFailed', { count: failedCount }) })
-      }
-      staleMapPathsRef.current = staleRouteMapPaths(original.items, finalItems)
-
-      const vendorBankBook =
-        isVendorRequest && vendorBankBookFile
-          ? await uploadVendorBankBook(vendorBankBookFile)
-          : { storagePath: original.vendorBankBookPath, url: original.vendorBankBookUrl }
-
-      if (!isVendorRequest) {
-        const profileUpdates = await collectProfileUpdates({
-          appUser,
-          values,
-          isCorporateCard,
-          inlineBankBookFile,
-          inlineSignature
-        })
-        if (Object.keys(profileUpdates).length > 0) {
-          await updateAppUser(profileUpdates)
-          queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
-        }
-      }
-
-      const payload = buildRequestPayload({
-        projectId,
+      const prepared = await prepare({
+        projectId: currentProject.id,
         values,
-        session: DEFAULT_SESSION,
-        items: finalItems,
-        receipts,
-        requester: user,
-        appUser,
-        inlineSignature,
+        items,
+        routePaths: routePathsRef.current,
+        files,
         comments,
-        originalRequestId: original.id,
         isVendorRequest,
         isCorporateCard,
-        vendorBankBook: { path: vendorBankBook.storagePath, url: vendorBankBook.url }
+        vendorBankBookFile,
+        inlineBankBookFile,
+        inlineSignature,
+        original
       })
-      return { payload, items: finalItems, receipts }
+      staleMapPathsRef.current = staleRouteMapPaths(original.items, prepared.items)
+      return prepared
     })
   }
 
