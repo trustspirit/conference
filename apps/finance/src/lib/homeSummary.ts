@@ -77,7 +77,7 @@ export interface MyRequestTotals {
 
 const zero = (): AmountTotal => ({ krw: 0, usd: 0, count: 0 })
 
-/** Leaves out cancelled requests and originals a resubmission replaced, as the list hides them. */
+/** Leaves out cancelled requests and originals a resubmission replaced, as the list hides them; the total also leaves out rejected ones. */
 export function myRequestTotals(requests: PaymentRequest[]): MyRequestTotals {
   const replaced = new Set(requests.map((r) => r.originalRequestId).filter(Boolean))
   const totals: MyRequestTotals = {
@@ -94,11 +94,14 @@ export function myRequestTotals(requests: PaymentRequest[]): MyRequestTotals {
   }
   for (const r of requests) {
     if (r.status === 'cancelled' || replaced.has(r.id)) continue
+    if (r.status === 'rejected' || r.status === 'force_rejected') {
+      add(totals.rejected, r)
+      continue
+    }
     add(totals.total, r)
     if (r.status === 'pending' || r.status === 'reviewed') add(totals.inProgress, r)
     else if (r.status === 'approved') add(totals.approved, r)
     else if (r.status === 'settled') add(totals.settled, r)
-    else add(totals.rejected, r)
   }
   return totals
 }

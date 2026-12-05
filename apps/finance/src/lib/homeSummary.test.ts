@@ -108,7 +108,7 @@ describe('homeTaskCounts', () => {
 })
 
 describe('myRequestTotals', () => {
-  it('sums by stage, skips cancelled and replaced originals, keeps USD apart', () => {
+  it('sums by stage, skips cancelled and replaced originals, leaves rejected out of the total, keeps USD apart', () => {
     const rejectedThenResubmitted = req({ status: 'rejected', totalAmount: 7_000 })
     const totals = myRequestTotals([
       req({ status: 'pending', totalAmount: 1_000 }),
@@ -122,7 +122,7 @@ describe('myRequestTotals', () => {
       rejectedThenResubmitted,
       req({ status: 'pending', totalAmount: 7_000, originalRequestId: rejectedThenResubmitted.id })
     ])
-    expect(totals.total).toEqual({ krw: 70_000, usd: 13.5, count: 8 })
+    expect(totals.total).toEqual({ krw: 22_000, usd: 13.5, count: 6 })
     expect(totals.inProgress).toEqual({ krw: 10_000, usd: 3, count: 3 })
     expect(totals.approved).toEqual({ krw: 4_000, usd: 0, count: 1 })
     expect(totals.settled).toEqual({ krw: 8_000, usd: 10.5, count: 2 })
