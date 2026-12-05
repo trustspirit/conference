@@ -5,7 +5,7 @@ export function krw(value: unknown): string {
 }
 
 export function usd(value: number): string {
-  return `$${value.toLocaleString('en-US')}`
+  return formatAmount(value, 'USD')
 }
 
 export function usdOrDash(value: number): string {

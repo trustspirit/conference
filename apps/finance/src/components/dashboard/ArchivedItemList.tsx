@@ -39,7 +39,7 @@ export default function ArchivedItemList({ items, truncated, usdToKrwRate }: Pro
 
   const renderAmount = (i: ArchivedSummaryItem) => {
     if (i.currency !== 'USD') return krw(i.amount)
-    const usdLabel = `${usd(i.amount)} USD`
+    const usdLabel = usd(i.amount)
     return usdToKrwRate > 0 ? `${krw(Math.round(i.amount * usdToKrwRate))} (${usdLabel})` : usdLabel
   }
 

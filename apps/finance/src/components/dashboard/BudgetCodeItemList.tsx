@@ -76,13 +76,11 @@ function CodeTag({ children }: { children: ReactNode }) {
 }
 
 function RowAmount({ amountKrw, amountUsd }: { amountKrw: number; amountUsd: number }) {
-  if (amountUsd > 0 && amountKrw === 0) return <>{usd(amountUsd)} USD</>
+  if (amountUsd > 0 && amountKrw === 0) return <>{usd(amountUsd)}</>
   return (
     <>
       {krw(amountKrw)}
-      {amountUsd > 0 && (
-        <div className="text-[11px] text-finance-muted">({usd(amountUsd)} USD)</div>
-      )}
+      {amountUsd > 0 && <div className="text-[11px] text-finance-muted">({usd(amountUsd)})</div>}
     </>
   )
 }
@@ -264,7 +262,7 @@ export default function BudgetCodeItemList({ requests, usdToKrwRate }: Props) {
                       </CodeTag>
                       <span className="text-sm font-semibold whitespace-nowrap tabular-nums">
                         {row.amountUsd > 0 && row.amountKrw === 0
-                          ? `${usd(row.amountUsd)} USD`
+                          ? usd(row.amountUsd)
                           : krw(row.amountKrw)}
                       </span>
                     </div>
