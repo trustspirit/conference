@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from 'trust-ui-react'
 import { useOwnResubmission } from '../../hooks/queries/useRequests'
 import type { PaymentRequest } from '../../types'
-
-const CLOSED_STATUSES: PaymentRequest['status'][] = ['rejected', 'cancelled', 'force_rejected']
+import { RESUBMITTABLE_STATUSES } from '../../lib/roles'
 
 interface Props {
   request: PaymentRequest
@@ -18,7 +17,7 @@ export default function RequesterActions({ request, uid, cancelPending, onCancel
   const { t } = useTranslation()
   const navigate = useNavigate()
   const isOwner = !!uid && uid === request.requestedBy.uid
-  const isClosed = CLOSED_STATUSES.includes(request.status)
+  const isClosed = RESUBMITTABLE_STATUSES.includes(request.status)
   const { data: ownResubmissionId, isLoading: resubmissionLoading } = useOwnResubmission(
     isOwner && isClosed ? request.id : undefined,
     uid

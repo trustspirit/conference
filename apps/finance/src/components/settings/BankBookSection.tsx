@@ -5,11 +5,10 @@ import { useToast } from 'trust-ui-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { queryKeys } from '../../hooks/queries/queryKeys'
 import { useUploadBankBook } from '../../hooks/queries/useCloudFunctions'
-import { fileToBase64, validateBankBookFile } from '../../lib/utils'
+import { fileToBase64 } from '../../lib/utils'
+import { UPLOAD_ACCEPT, uploadFileError } from '../../lib/uploadLimits'
 import BankBookPreview from '../BankBookPreview'
 import { cn } from '../../lib/cn'
-
-const MAX_BANK_BOOK_BYTES = 750 * 1024
 
 export default function BankBookSection({
   onPendingChange
@@ -30,15 +29,9 @@ export default function BankBookSection({
     const picked = e.target.files?.[0] ?? null
     e.target.value = ''
     if (!picked) return
-    if (validateBankBookFile(picked)) {
-      setError(
-        picked.size > MAX_BANK_BOOK_BYTES
-          ? t('settings.bankBookTooLarge', {
-              name: picked.name,
-              size: (picked.size / 1024).toFixed(0)
-            })
-          : t('validation.invalidFileType', { name: picked.name })
-      )
+    const validationError = uploadFileError(picked, t)
+    if (validationError) {
+      setError(validationError)
       return
     }
     setError(null)
@@ -106,7 +99,7 @@ export default function BankBookSection({
         >
           <input
             type="file"
-            accept=".png,.jpg,.jpeg,.pdf"
+            accept={UPLOAD_ACCEPT}
             onChange={handleChange}
             disabled={uploading}
             className="sr-only"

@@ -268,7 +268,7 @@
     "committeeRequired": "Please select a committee.",
     "displayNameRequired": "Preferred name is required.",
     "invalidFileType": "\"{{name}}\" - Invalid format (PNG, JPG, PDF only)",
-    "fileTooLarge": "\"{{name}}\" - Exceeds 750KB ({{size}}KB)",
+    "fileTooLarge": "\"{{name}}\" - Exceeds {{max}}KB ({{size}}KB)",
     "consentRequired": "You must agree to the data handling terms.",
     "vendorBankBookRequired": "Please attach the vendor's bank book."
   },
@@ -578,7 +578,6 @@
     "bankBookUploadFailed": "Upload failed.",
     "bankBookUploadSuccess": "Bank book copy uploaded.",
     "bankBookFileHint": "PNG, JPG or PDF (max 750KB).",
-    "bankBookTooLarge": "{{name}} is too large ({{size}}). Upload a file under 750KB.",
     "discardAndLeave": "Leave without saving",
     "keepEditing": "Keep editing",
     "language": "Language",

@@ -7,6 +7,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { formatFirestoreTime, requestPurpose } from '../../lib/utils'
 import { formatTotals } from '../../lib/currency'
 import { isProjectClosed } from '../../lib/projectClosed'
+import { RESUBMITTABLE_STATUSES } from '../../lib/roles'
 import {
   useInfiniteMyRequests,
   useCancelRequest,
@@ -26,7 +27,6 @@ import { cn } from '../../lib/cn'
 type MyFilter = 'all' | 'pending' | 'reviewed' | 'approved' | 'rejected' | 'settled'
 
 const FILTERS: MyFilter[] = ['all', 'pending', 'reviewed', 'approved', 'settled', 'rejected']
-const CLOSED_STATUSES: RequestStatus[] = ['cancelled', 'rejected', 'force_rejected']
 
 /**
  * Resubmit entry for a closed request. The list only sees loaded pages, so it asks
@@ -82,7 +82,7 @@ function RowAction({
         {t('approval.cancelRequest')}
       </Button>
     )
-  if (CLOSED_STATUSES.includes(request.status))
+  if (RESUBMITTABLE_STATUSES.includes(request.status))
     return <ResubmitAction requestId={request.id} uid={uid} />
   return null
 }
@@ -271,11 +271,12 @@ export default function MyRequestsList() {
                       </span>
                     </div>
                   </Link>
-                  {action && (req.status === 'pending' || CLOSED_STATUSES.includes(req.status)) && (
-                    <div className="flex justify-end border-t border-finance-border-soft px-4 py-2">
-                      {action}
-                    </div>
-                  )}
+                  {action &&
+                    (req.status === 'pending' || RESUBMITTABLE_STATUSES.includes(req.status)) && (
+                      <div className="flex justify-end border-t border-finance-border-soft px-4 py-2">
+                        {action}
+                      </div>
+                    )}
                 </li>
               )
             })}

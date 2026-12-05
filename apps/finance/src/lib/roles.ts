@@ -161,6 +161,13 @@ export function canCreateVendorRequest(role: ProjectRole, committee?: Committee)
   return false
 }
 
+/** Closed statuses the requester may resubmit from (mirrored in functions/src/index.ts). */
+export const RESUBMITTABLE_STATUSES: readonly RequestStatus[] = [
+  'rejected',
+  'cancelled',
+  'force_rejected'
+]
+
 /** Statuses a super_admin may permanently delete (initial/terminal states only) */
 export const DELETABLE_STATUSES: readonly RequestStatus[] = [
   'pending',

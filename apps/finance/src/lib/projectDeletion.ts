@@ -1,5 +1,5 @@
-// Keep equal to PROJECT_PURGE_GRACE_DAYS in functions/src/index.ts.
-const PROJECT_DELETION_GRACE_DAYS = 10
+// Mirrors PROJECT_PURGE_GRACE_DAYS in functions/src/index.ts (parity test).
+export const PROJECT_DELETION_GRACE_DAYS = 10
 
 export function getRemainingDeletionDays(deletedAt: unknown): number {
   if (!deletedAt) return 0

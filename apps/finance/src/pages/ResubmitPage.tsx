@@ -48,9 +48,8 @@ import { useRequestItems, type ItemUpdate } from '../components/requestForm/useR
 import { useRequestSubmission } from '../components/requestForm/useRequestSubmission'
 import { sumByCurrency } from '../lib/currency'
 import { staleRouteMapPaths } from '../lib/routePaths'
+import { RESUBMITTABLE_STATUSES } from '../lib/roles'
 import TextLink from '../components/TextLink'
-
-const RESUBMITTABLE_STATUSES = ['rejected', 'cancelled', 'force_rejected']
 
 export default function ResubmitPage() {
   const { t } = useTranslation()

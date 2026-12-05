@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconButton } from 'trust-ui-react'
-import { validateFiles } from '../lib/utils'
+import { validateFiles } from '../lib/uploadLimits'
 import { CloseIcon, DocumentIcon } from './Icons'
 import FilePickerButton from './requestForm/FilePickerButton'
 import { useObjectUrls } from './requestForm/useObjectUrls'

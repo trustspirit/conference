@@ -680,6 +680,24 @@ describe('requests — amount guards', () => {
     await assertSucceeds(updateDoc(doc(db, 'requests/r1'), approval('appr')))
   })
 
+  it('without a threshold field a basic approver approves up to the 600000 default', async () => {
+    await seedUsdRequest(undefined, 0)
+    await seed(env, async (db) => {
+      await setDoc(doc(db, 'projects/p1'), { memberRoles: { appr: 'approver_ops' } })
+      await updateDoc(doc(db, 'requests/r1'), { totalAmount: 600_000 })
+      await setDoc(doc(db, 'requests/r2'), {
+        projectId: 'p1',
+        status: 'reviewed',
+        committee: 'operations',
+        totalAmount: 600_001,
+        requestedBy: { uid: 'someone' }
+      })
+    })
+    const db = env.authenticatedContext('appr').firestore()
+    await assertSucceeds(updateDoc(doc(db, 'requests/r1'), approval('appr')))
+    await assertFails(updateDoc(doc(db, 'requests/r2'), approval('appr')))
+  })
+
   it('a director CAN approve a request carrying a USD amount', async () => {
     await seedUsdRequest()
     const db = env.authenticatedContext('dir').firestore()

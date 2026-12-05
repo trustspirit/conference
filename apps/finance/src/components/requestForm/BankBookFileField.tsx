@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { validateBankBookFile } from '../../lib/utils'
+import { UPLOAD_ACCEPT, uploadFileError } from '../../lib/uploadLimits'
 import BankBookPreview from '../BankBookPreview'
 import FilePickerButton from './FilePickerButton'
 import { useObjectUrl } from './useObjectUrls'
@@ -32,7 +32,7 @@ export default function BankBookFileField({
   const previewUrl = useObjectUrl(showPreview ? file : null)
 
   const handleFiles = ([picked]: File[]) => {
-    const validationError = validateBankBookFile(picked)
+    const validationError = uploadFileError(picked, t)
     if (validationError) {
       onErrorChange(validationError)
       onFileChange(null)
@@ -56,7 +56,7 @@ export default function BankBookFileField({
         <p className="finance-success-text mb-1 text-xs">{existingNotice}</p>
       )}
       <FilePickerButton
-        accept=".png,.jpg,.jpeg,.pdf"
+        accept={UPLOAD_ACCEPT}
         invalid={!!error}
         status={
           file ? `${file.name} (${(file.size / 1024).toFixed(0)}KB)` : t('form.noFilesSelected')

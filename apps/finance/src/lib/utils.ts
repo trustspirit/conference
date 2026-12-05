@@ -78,56 +78,6 @@ export function formatFirestoreTime(date: unknown): string {
   return ''
 }
 
-/** 파일 유효성 검증 (허용 형식 + 용량) */
-export function validateFiles(
-  files: File[],
-  t?: (key: string, opts?: Record<string, unknown>) => string
-): { valid: File[]; errors: string[] } {
-  const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'application/pdf']
-  const ALLOWED_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.pdf']
-  const MAX_FILE_SIZE = 750 * 1024 // 750KB
-
-  const errors: string[] = []
-  const valid: File[] = []
-
-  for (const f of files) {
-    const ext = '.' + f.name.split('.').pop()?.toLowerCase()
-    if (!ALLOWED_TYPES.includes(f.type) && !ALLOWED_EXTENSIONS.includes(ext)) {
-      errors.push(
-        t
-          ? t('validation.invalidFileType', { name: f.name })
-          : `"${f.name}" - Invalid format (PNG, JPG, PDF only)`
-      )
-    } else if (f.size > MAX_FILE_SIZE) {
-      errors.push(
-        t
-          ? t('validation.fileTooLarge', { name: f.name, size: (f.size / 1024).toFixed(0) })
-          : `"${f.name}" - Exceeds 750KB (${(f.size / 1024).toFixed(0)}KB)`
-      )
-    } else {
-      valid.push(f)
-    }
-  }
-
-  return { valid, errors }
-}
-
-/** 통장사본 파일 검증 (PNG/JPG/PDF, 750KB 이하) */
-export function validateBankBookFile(file: File): string | null {
-  const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'application/pdf']
-  const ALLOWED_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.pdf']
-  const MAX_SIZE = 750 * 1024 // 750KB, the server upload limit
-
-  const ext = '.' + file.name.split('.').pop()?.toLowerCase()
-  if (!ALLOWED_TYPES.includes(file.type) && !ALLOWED_EXTENSIONS.includes(ext)) {
-    return `PNG, JPG, PDF only`
-  }
-  if (file.size > MAX_SIZE) {
-    return `Max 750KB (${(file.size / 1024).toFixed(0)}KB)`
-  }
-  return null
-}
-
 /** First item's description, with the count of the rest. */
 export function requestPurpose(req: Pick<PaymentRequest, 'items'>): string {
   const first = req.items[0]?.description ?? ''
