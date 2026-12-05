@@ -120,7 +120,7 @@ export default function ProjectSelector({ onMasthead = false }: { onMasthead?: b
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
           className={cn(
-            'flex h-8 max-w-full items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors sm:max-w-[240px]',
+            'flex h-8 max-w-full items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors sm:max-w-[min(240px,100%)]',
             onMasthead
               ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
               : 'border-finance-border bg-white text-finance-primary hover:bg-finance-primary-subtle'

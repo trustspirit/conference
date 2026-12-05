@@ -91,10 +91,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <nav className={MASTHEAD_BAR}>
         <div className={MASTHEAD_ROW}>
           <div className="flex min-w-0 items-center gap-3">
-            <Link to="/" className={MASTHEAD_TITLE}>
+            <Link to="/" className={cn(MASTHEAD_TITLE, 'shrink-0')}>
               {t('app.title')}
             </Link>
-            <div className="hidden sm:block">
+            <div className="hidden min-w-0 sm:block">
               <ProjectSelector onMasthead />
             </div>
           </div>
