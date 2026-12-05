@@ -67,7 +67,7 @@ export function useRequestDecisions({
   const splitMutation = useSplitCorporateCardRequest(projectId)
 
   const isAlreadyProcessed = (err: unknown) =>
-    err instanceof Error && err.message === 'already_processed'
+    err instanceof Error && (err.message === 'already_processed' || err.message === 'not_found')
 
   // 'already_processed' means another staff member acted on this request first.
   const handleActionError = (err: unknown) => {

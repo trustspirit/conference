@@ -146,7 +146,10 @@ export default function MyRequestsList() {
           setCancelTargetId(null)
           toast({ variant: 'success', message: t('approval.cancelSuccess') })
         },
-        onError: () => toast({ variant: 'danger', message: t('approval.cancelFailed') })
+        onError: () => {
+          setCancelTargetId(null)
+          toast({ variant: 'danger', message: t('approval.cancelFailed') })
+        }
       }
     )
   }

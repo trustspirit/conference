@@ -336,7 +336,7 @@ function useRequestTransition<P extends TransitionParams>(
         tx.update(ref, update(params, status))
       })
     },
-    onSuccess: (_data, variables) => {
+    onSettled: (_data, _error, variables) => {
       invalidateRequestCaches(queryClient, variables.projectId, variables.requestId)
     }
   })
