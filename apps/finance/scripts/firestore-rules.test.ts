@@ -412,6 +412,35 @@ describe('firestore.rules — new-shape', () => {
     )
   })
 
+  it('reviewing or approving CANNOT record somebody else as the actor', async () => {
+    await seed(env, async (db) => {
+      await setDoc(doc(db, 'users/fin'), { systemRole: 'member' })
+      await setDoc(doc(db, 'users/appr'), { systemRole: 'member' })
+      await setDoc(doc(db, 'projects/p1'), {
+        memberRoles: { fin: 'finance_ops', appr: 'approver_ops' },
+        directorApprovalThreshold: 100000
+      })
+      const base = { projectId: 'p1', committee: 'operations', totalAmount: 50000, requestedBy: { uid: 'someone' } }
+      await setDoc(doc(db, 'requests/pending'), { ...base, status: 'pending' })
+      await setDoc(doc(db, 'requests/reviewed'), { ...base, status: 'reviewed' })
+    })
+    await assertFails(
+      updateDoc(doc(env.authenticatedContext('fin').firestore(), 'requests/pending'), {
+        status: 'reviewed',
+        reviewedBy: { uid: 'appr' },
+        reviewedAt: new Date()
+      })
+    )
+    await assertFails(
+      updateDoc(doc(env.authenticatedContext('appr').firestore(), 'requests/reviewed'), {
+        status: 'approved',
+        approvedBy: { uid: 'fin' },
+        approvedAt: new Date(),
+        approvalSignature: 'x'
+      })
+    )
+  })
+
   it("executive CAN approve a director's request", async () => {
     await seed(env, async (db) => {
       await setDoc(doc(db, 'users/dirA'), { systemRole: 'member' })
@@ -700,12 +729,12 @@ describe('requests — amount guards', () => {
         directorApprovalThreshold: 100000
       })
     })
-    const db = env.authenticatedContext('u1').firestore()
+    const db = env.authenticatedContext('u1', { email: 'u1@x.com' }).firestore()
     const base = {
       projectId: 'p1',
       status: 'pending',
       committee: 'operations',
-      requestedBy: { uid: 'u1' },
+      requestedBy: { uid: 'u1', email: 'u1@x.com' },
       approvedBy: null,
       approvalSignature: null,
       reviewedBy: null
@@ -781,6 +810,14 @@ describe('requests — amount guards', () => {
         ...base,
         items: [krw(1000)],
         totalAmount: 2000
+      })
+    )
+    await assertFails(
+      setDoc(doc(db, 'requests/forged-email'), {
+        ...base,
+        requestedBy: { uid: 'u1', email: 'victim@x.com' },
+        items: [krw(1000)],
+        totalAmount: 1000
       })
     )
     await assertFails(setDoc(doc(db, 'requests/no-items'), { ...base, totalAmount: 0 }))

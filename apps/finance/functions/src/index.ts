@@ -1358,9 +1358,16 @@ export const onRequestStatusChange = onDocumentUpdated(
 
     if (!shouldNotifyRequester) return
 
-    const requestedBy = after.requestedBy as { email: string; name: string } | undefined
-    if (!requestedBy?.email) {
-      console.warn('No requestedBy email found, skipping notification')
+    const requesterUid = (after.requestedBy as { uid?: string } | undefined)?.uid
+    const requesterEmail = requesterUid
+      ? await admin
+          .auth()
+          .getUser(requesterUid)
+          .then((u) => u.email)
+          .catch(() => undefined)
+      : undefined
+    if (!requesterEmail) {
+      console.warn('No requester auth email found, skipping notification')
       return
     }
 
@@ -1370,11 +1377,11 @@ export const onRequestStatusChange = onDocumentUpdated(
     try {
       await transporter.sendMail({
         from: `지불/환불 시스템 <${gmailUser.value()}>`,
-        to: requestedBy.email,
+        to: requesterEmail,
         subject,
         html
       })
-      console.log(`Status change email sent to ${requestedBy.email} (${oldStatus}→${newStatus})`)
+      console.log(`Status change email sent to ${requesterEmail} (${oldStatus}→${newStatus})`)
     } catch (error) {
       console.error('Failed to send status change email:', error)
     }

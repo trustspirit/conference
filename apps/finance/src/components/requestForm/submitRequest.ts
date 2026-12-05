@@ -122,7 +122,7 @@ export function buildRequestPayload({
   session: string
   items: RequestItem[]
   receipts: Receipt[]
-  requester: { uid: string }
+  requester: { uid: string; email: string | null }
   appUser: AppUser
   inlineSignature: string
   comments: string
@@ -149,7 +149,7 @@ export function buildRequestPayload({
     requestedBy: {
       uid: requester.uid,
       name: appUser.displayName || appUser.name,
-      email: appUser.email
+      email: requester.email ?? ''
     },
     requestedBySignature: isVendorRequest
       ? appUser.signature || null

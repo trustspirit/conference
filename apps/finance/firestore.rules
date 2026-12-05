@@ -223,6 +223,7 @@ service cloud.firestore {
         && projectOpen(request.resource.data.projectId)
         && projectDoc(request.resource.data.projectId).get('deletedAt', null) == null
         && request.resource.data.requestedBy.uid == request.auth.uid
+        && request.resource.data.requestedBy.email == request.auth.token.email
         && callerProjectRole(request.resource.data.projectId) != null
         && request.resource.data.status == 'pending'
         && request.resource.data.approvedBy == null
@@ -247,6 +248,7 @@ service cloud.firestore {
               (
                 request.resource.data.status == 'reviewed'
                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedBy', 'reviewedAt', 'rejectionReason'])
+                && request.resource.data.reviewedBy.uid == request.auth.uid
               )
               || (
                 request.resource.data.status == 'rejected'
@@ -289,6 +291,7 @@ service cloud.firestore {
             && request.resource.data.status == 'approved'
             && request.auth.uid != resource.data.requestedBy.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvedBy', 'approvedAt', 'approvalSignature', 'rejectionReason'])
+            && request.resource.data.approvedBy.uid == request.auth.uid
             // Director-filed request: only executive/admin may approve
             && (
               !(
