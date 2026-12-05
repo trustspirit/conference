@@ -14,7 +14,8 @@
     "menu": "메뉴",
     "superAdminUsers": "가입 승인·사용자",
     "roleLabels": "역할 이름",
-    "home": "홈"
+    "home": "홈",
+    "newRequest": "새 신청서"
   },
   "auth": {
     "loginTitle": "지불 / 환불 신청서",

@@ -13,6 +13,7 @@ import CountBadge from './CountBadge'
 import FloatingChatButton from './chat/FloatingChatButton'
 import UserMenu from './shell/UserMenu'
 import MobileNavDrawer from './shell/MobileNavDrawer'
+import NewRequestAction from './shell/NewRequestAction'
 import { useNavigation, type NavItem } from './shell/navigation'
 
 function NavLinks({ items, isActive }: { items: NavItem[]; isActive: (path: string) => boolean }) {
@@ -111,21 +112,24 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
           )}
 
-          <div className="hidden items-center gap-1 lg:flex">
-            <UserMenu userName={nav.userName} role={nav.displayRole} onLogout={logout} />
-          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <NewRequestAction />
+            <div className="hidden items-center gap-1 lg:flex">
+              <UserMenu userName={nav.userName} role={nav.displayRole} onLogout={logout} />
+            </div>
 
-          <div className="flex shrink-0 items-center gap-1 lg:hidden">
-            <CountBadge
-              count={[...nav.admin, ...nav.management].reduce((n, i) => n + (i.badge ?? 0), 0)}
-            />
-            <IconButton
-              shape="pill"
-              label={t('nav.menu')}
-              icon={<MenuIcon className="h-5 w-5" />}
-              aria-expanded={mobileMenuOpen}
-              onClick={() => setMobileMenuOpen(true)}
-            />
+            <div className="flex items-center gap-1 lg:hidden">
+              <CountBadge
+                count={[...nav.admin, ...nav.management].reduce((n, i) => n + (i.badge ?? 0), 0)}
+              />
+              <IconButton
+                shape="pill"
+                label={t('nav.menu')}
+                icon={<MenuIcon className="h-5 w-5" />}
+                aria-expanded={mobileMenuOpen}
+                onClick={() => setMobileMenuOpen(true)}
+              />
+            </div>
           </div>
         </div>
       </nav>

@@ -12,14 +12,12 @@ import { useDeletedProjects, useRestoreProject } from '../hooks/queries/useProje
 import { queryKeys } from '../hooks/queries/queryKeys'
 import { getRemainingDeletionDays } from '../lib/projectDeletion'
 import { isProjectClosed } from '../lib/projectClosed'
+import { GLOBAL_PATHS } from '../lib/globalPaths'
 import type { Project } from '../types'
 import { createPortal } from 'react-dom'
 
 const MENU_ITEM_CLASS =
   'flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-finance-primary-subtle focus-visible:bg-finance-primary-subtle focus-visible:outline-none'
-
-/** Pages that span every conference: the header names no current one there. */
-const GLOBAL_PATHS = ['/admin/archived-reports', '/super-admin/users', '/super-admin/roles']
 
 /** Detail routes belong to one project; after a switch they fall back to their list (a request's is the main page). */
 function listRouteAfterSwitch(pathname: string): string | null {

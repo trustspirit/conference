@@ -14,7 +14,8 @@
     "menu": "Menu",
     "superAdminUsers": "Signups & users",
     "roleLabels": "Role names",
-    "home": "Home"
+    "home": "Home",
+    "newRequest": "New request"
   },
   "auth": {
     "loginTitle": "Payment / Reimbursement Request",
