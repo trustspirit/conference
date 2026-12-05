@@ -140,7 +140,7 @@ function Stage({
           <dd className="mt-0.5 text-xs tabular-nums text-finance-muted">
             {stage === 'inProgress'
               ? t('home.inProgressHint', {
-                  count,
+                  countLabel: count,
                   pending: t('status.pending'),
                   reviewed: t('status.reviewed')
                 })
