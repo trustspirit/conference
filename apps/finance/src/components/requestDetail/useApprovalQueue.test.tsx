@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { useApprovalQueue } from './useApprovalQueue'
 
@@ -21,7 +21,7 @@ function Detail() {
     decider: { role: 'admin', uid: 'me', memberRoles: {}, threshold: 0, usdRate: 0 },
     backPath: '/admin/requests?status=pending'
   })
-  return <button onClick={() => queue.advance(queue.nextId, 'approval.reviewDone')}>decide</button>
+  return <button onClick={() => queue.advance('approval.reviewDone')}>decide</button>
 }
 
 function List() {
@@ -29,10 +29,16 @@ function List() {
   return <p>{`${search} ${JSON.stringify(state)}`}</p>
 }
 
+function Next() {
+  const { pathname, state } = useLocation()
+  return <p>{`${pathname} ${JSON.stringify(state)}`}</p>
+}
+
 const app = () => (
   <MemoryRouter initialEntries={['/request/r1']}>
     <Routes>
-      <Route path="/request/:id" element={<Detail />} />
+      <Route path="/request/r1" element={<Detail />} />
+      <Route path="/request/:id" element={<Next />} />
       <Route path="/admin/requests" element={<List />} />
     </Routes>
   </MemoryRouter>
@@ -62,5 +68,28 @@ describe('useApprovalQueue', () => {
     rerender(app())
     expect(toast).toHaveBeenCalledWith({ variant: 'success', message: 'approval.stageDone.review' })
     expect(screen.getByText('?status=pending {"stageDone":"review"}')).toBeTruthy()
+  })
+
+  it('skips the captured next when someone else processed it meanwhile', () => {
+    vi.useFakeTimers()
+    const pending = (id: string) => ({
+      id,
+      status: 'pending',
+      committee: 'operations',
+      totalAmount: 1000,
+      requestedBy: { uid: 'other' }
+    })
+    openQuery = { ...LOADED, data: ['r1', 'r2', 'r3'].map(pending) }
+    const { rerender } = render(app())
+    openQuery = { ...openQuery, isFetching: true }
+    rerender(app())
+    fireEvent.click(screen.getByText('decide'))
+    openQuery = { ...LOADED, data: [pending('r3')] }
+    status = 'reviewed'
+    rerender(app())
+    act(() => vi.advanceTimersByTime(300))
+    vi.useRealTimers()
+    expect(screen.getByText(/^\/request\/r3 .*"ids":\["r1","r2","r3"\]/)).toBeTruthy()
+    expect(toast).toHaveBeenCalledWith({ variant: 'success', message: 'approval.reviewDone' })
   })
 })

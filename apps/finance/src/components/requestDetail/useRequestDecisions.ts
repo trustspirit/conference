@@ -35,9 +35,8 @@ interface Options {
   threshold: number
   usdRate: number
   isSelf: boolean
-  nextId: string | null
   backPath: string
-  advance: (targetId: string | null, message?: string) => void
+  advance: (message?: string) => void
 }
 
 export function useRequestDecisions({
@@ -47,7 +46,6 @@ export function useRequestDecisions({
   threshold,
   usdRate,
   isSelf,
-  nextId,
   backPath,
   advance
 }: Options) {
@@ -81,16 +79,16 @@ export function useRequestDecisions({
   }
 
   // The dialog stays open (loading) while the decision is saved, then the queue moves on.
-  const decided = (capturedNext: string | null, doneKey: string) => ({
+  const decided = (doneKey: string) => ({
     onSuccess: () => {
       close()
-      advance(capturedNext, t(doneKey))
+      advance(t(doneKey))
     },
     onError: (err: unknown) => {
       handleActionError(err)
       if (!isAlreadyProcessed(err)) return
       close()
-      advance(capturedNext)
+      advance()
     }
   })
 
@@ -143,7 +141,7 @@ export function useRequestDecisions({
     if (!reviewer || !request || !projectId) return
     reviewMutation.mutate(
       { requestId: request.id, projectId, reviewer },
-      decided(nextId, 'approval.reviewDone')
+      decided('approval.reviewDone')
     )
   }
 
@@ -151,7 +149,7 @@ export function useRequestDecisions({
     const approver = actor()
     if (!approver || !request || !projectId) return
     const signatureChanged = !!signature && signature !== appUser?.signature
-    const handlers = decided(nextId, 'approval.approveDone')
+    const handlers = decided('approval.approveDone')
     approveMutation.mutate(
       { requestId: request.id, projectId, approver, signature },
       {
@@ -170,7 +168,7 @@ export function useRequestDecisions({
     if (!approver || !request || !projectId) return
     rejectMutation.mutate(
       { requestId: request.id, projectId, approver, rejectionReason },
-      decided(nextId, 'approval.rejectDone')
+      decided('approval.rejectDone')
     )
   }
 

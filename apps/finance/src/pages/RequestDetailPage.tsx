@@ -112,7 +112,6 @@ export default function RequestDetailPage() {
     threshold,
     usdRate,
     isSelf,
-    nextId: queue.nextId,
     backPath,
     advance: queue.advance
   })

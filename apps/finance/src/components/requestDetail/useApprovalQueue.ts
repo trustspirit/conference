@@ -102,18 +102,14 @@ export function useApprovalQueue({ requestId, status, projectId, decider, backPa
     [toast, t, navigate, backPath]
   )
 
-  // Callers pass the nextId they saw before the mutation: its success refetches the queue.
+  // Always pick the next from the refetched queue: someone may have decided the captured one meanwhile.
   const advance = useCallback(
-    (targetId: string | null, message?: string) => {
-      if (targetId) {
-        if (message) toast({ variant: 'success', message })
-        goTo(targetId)
-      } else if (run) {
-        setSlideState('out')
-        setSettling({ run, message })
-      }
+    (message?: string) => {
+      if (!run) return
+      setSlideState('out')
+      setSettling({ run, message })
     },
-    [toast, goTo, run]
+    [run]
   )
 
   useEffect(() => {
