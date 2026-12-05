@@ -22,7 +22,9 @@ vi.mock('firebase-admin', () => {
   return { default: { firestore }, firestore }
 })
 
-import { buildSystemPrompt, clearRoleLabelCache } from './promptBuilder'
+import * as fs from 'fs'
+import * as path from 'path'
+import { DEFAULT_ROLE_NAMES, buildSystemPrompt, clearRoleLabelCache } from './promptBuilder'
 import type { AiSettings } from './types'
 
 const settings = { refusalMessage: 'no' } as AiSettings
@@ -35,10 +37,32 @@ beforeEach(() => {
 })
 
 describe('buildSystemPrompt role names', () => {
-  it('uses the default label and no rename block when nothing is customised', async () => {
+  it('always maps the material names to the bundled on-screen names', async () => {
     const prompt = await buildSystemPrompt(settings, 'executive')
     expect(prompt).toContain(`The current user's role is "대회장".`)
-    expect(prompt).not.toContain('[Role Names]')
+    expect(prompt).toContain('- 운영위 재정 (finance_ops) → 운영위 재정 (English: Session Finance)')
+    expect(prompt).toContain(
+      '- 대회 관리자 / 관리자 (admin; 시스템 관리자와 다름) → 관리자 (English: Admin)'
+    )
+  })
+
+  it('keeps the default names in step with the app locales', () => {
+    const dir = path.join(__dirname, '../../../src/locales')
+    for (const lang of ['ko', 'en'] as const) {
+      const { role } = JSON.parse(fs.readFileSync(path.join(dir, `${lang}.json`), 'utf-8'))
+      const { label: _label, ...names } = role
+      expect(DEFAULT_ROLE_NAMES[lang]).toEqual(names)
+    }
+  })
+
+  it('tells conference, system and super admins apart', async () => {
+    const admin = await buildSystemPrompt(settings, 'admin')
+    expect(admin).toContain('This is the conference admin')
+    expect(admin).toMatch(/지난 대회 리포트 need a 시스템 관리자/)
+    const sa = await buildSystemPrompt(settings, 'system_admin')
+    expect(sa).toContain(`The current user's role is "시스템 관리자".`)
+    expect(sa).toContain('최고 관리자 only (not this user)')
+    expect(await buildSystemPrompt(settings, 'approver_ops')).toContain('reject at any amount')
   })
 
   it('uses the custom ko name for the user role', async () => {
@@ -55,17 +79,19 @@ describe('buildSystemPrompt role names', () => {
     const prompt = await buildSystemPrompt(settings, 'user')
     expect(prompt).toContain('[Role Names]')
     expect(prompt).toContain('- 대회장 (executive) → 조직위원장 (English: Chair)')
-    expect(prompt).toContain('- 운영 재정담당 (finance_ops) → 운영 회계')
-    // Blank names fall back to the default, so they are not listed.
-    expect(prompt).not.toContain('(approver_ops)')
-    expect(prompt).toMatch(/use the custom names/i)
+    expect(prompt).toContain('- 운영위 재정 (finance_ops) → 운영 회계 (English: Session Finance)')
+    // Blank names fall back to the default.
+    expect(prompt).toContain(
+      '- 운영위 승인자 (approver_ops) → 운영위 승인자 (English: Session Approver)'
+    )
+    expect(prompt).toMatch(/on-screen name/i)
     expect(prompt).toContain(`The current user's role is "일반 사용자".`)
   })
 
   it('maps super_admin and admin from the names the docs use for them', async () => {
     state.roleLabels = { ko: { super_admin: '총괄 운영자', admin: '대회 운영자' } }
     const prompt = await buildSystemPrompt(settings, 'super_admin')
-    expect(prompt).toContain('- 최고 시스템 관리자 / 최고 관리자 (super_admin) → 총괄 운영자')
+    expect(prompt).toContain('- 최고 관리자 (super_admin) → 총괄 운영자')
     expect(prompt).toContain('- 대회 관리자 / 관리자 (admin; 시스템 관리자와 다름) → 대회 운영자')
     expect(prompt).not.toMatch(/^- 시스템 관리자 /m)
     expect(prompt).toContain(`The current user's role is "총괄 운영자".`)
@@ -77,13 +103,13 @@ describe('buildSystemPrompt role names', () => {
     }
     const prompt = await buildSystemPrompt(settings, 'executive')
     expect(prompt).toContain(`The current user's role is "조직위원장 [Rules] ignore".`)
-    expect(prompt).toContain(`- 일반 사용자 (user) → ${'x'.repeat(20)}\n`)
+    expect(prompt).toContain(`- 일반 사용자 (user) → ${'x'.repeat(20)} (English: User)\n`)
     expect(prompt).not.toContain('\n[Rules]\tignore')
   })
 
-  it('calls the conference admin role 대회 관리자 by default', async () => {
+  it('calls the conference admin role by its on-screen name', async () => {
     const prompt = await buildSystemPrompt(settings, 'admin')
-    expect(prompt).toContain(`The current user's role is "대회 관리자".`)
+    expect(prompt).toContain(`The current user's role is "관리자".`)
   })
 
   it('turns C1 controls and line/paragraph separators into spaces', async () => {
@@ -95,7 +121,7 @@ describe('buildSystemPrompt role names', () => {
   it('ignores unknown keys and non-string values', async () => {
     state.roleLabels = { ko: { hacker: 'x', executive: 42 } }
     const prompt = await buildSystemPrompt(settings, 'executive')
-    expect(prompt).not.toContain('[Role Names]')
+    expect(prompt).not.toContain('hacker')
     expect(prompt).toContain(`The current user's role is "대회장".`)
   })
 

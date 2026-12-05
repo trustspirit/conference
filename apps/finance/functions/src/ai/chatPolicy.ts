@@ -40,10 +40,12 @@ export function validateMessages(messages: unknown): string | null {
  * The role the prompt is tailored to. Access in this app is granted per project
  * (`memberRoles`), so inside a conference the role is resolved by the same rule as
  * the security rules (resolveProjectRole): super_admin everywhere and a system
- * admin in their own conferences act as admin; a system admin outside the
- * conference gets the plain prompt. `memberRoles` null/undefined means no
- * conference is selected: a system admin then keeps the admin prompt (they create
- * conferences and manage accounts without belonging to one).
+ * admin in their own conferences act as admin, but keep their own prompt
+ * ('super_admin' / 'system_admin') so it can tell them apart from a conference
+ * admin; a system admin outside the conference gets the plain prompt.
+ * `memberRoles` null/undefined means no conference is selected: a system admin
+ * then keeps the system admin prompt (they create conferences and manage
+ * accounts without belonging to one).
  */
 export function resolveChatRole(
   systemRole: unknown,
@@ -51,8 +53,10 @@ export function resolveChatRole(
   uid: string
 ): string {
   if (systemRole === 'super_admin') return 'super_admin'
-  if (memberRoles == null) return systemRole === 'admin' ? 'admin' : 'user'
-  return resolveProjectRole(systemRole, memberRoles, uid) ?? 'user'
+  if (memberRoles == null) return systemRole === 'admin' ? 'system_admin' : 'user'
+  const role = resolveProjectRole(systemRole, memberRoles, uid)
+  if (role === 'admin' && systemRole === 'admin') return 'system_admin'
+  return role ?? 'user'
 }
 
 export interface ChatUsage {

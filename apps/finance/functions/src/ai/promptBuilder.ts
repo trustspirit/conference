@@ -16,6 +16,7 @@ export async function getAiSettings(): Promise<AiSettings> {
 /** Roles that can access admin-guide context */
 const ADMIN_GUIDE_ROLES = new Set([
   'admin',
+  'system_admin',
   'super_admin',
   'finance_ops',
   'finance_prep',
@@ -27,38 +28,54 @@ const ADMIN_GUIDE_ROLES = new Set([
 ])
 
 /**
- * Default Korean role names, as the context docs spell them. The organisation
- * can rename roles (config/roleLabels); see roleNameBlock.
+ * The app's bundled role names (src/locales/{ko,en}.json role.*), used when
+ * config/roleLabels has no custom name. promptBuilder.test.ts keeps them in step.
  */
-const ROLE_LABELS: Record<string, string> = {
-  user: '일반 사용자',
-  finance_ops: '운영 재정담당',
-  finance_prep: '준비 재정담당',
-  approver_ops: '운영 결재권자',
-  approver_prep: '준비 결재권자',
-  session_director: '운영 위원장',
-  logistic_admin: '준비 위원장',
-  executive: '대회장',
-  admin: '대회 관리자',
-  super_admin: '최고 관리자'
+export const DEFAULT_ROLE_NAMES: Record<'ko' | 'en', Record<string, string>> = {
+  ko: {
+    user: '일반 사용자',
+    finance_ops: '운영위 재정',
+    finance_prep: '준비위 재정(총괄)',
+    approver_ops: '운영위 승인자',
+    approver_prep: '준비위 승인자',
+    session_director: '운영 위원장',
+    logistic_admin: '준비 위원장',
+    executive: '대회장',
+    admin: '관리자',
+    super_admin: '최고 관리자'
+  },
+  en: {
+    user: 'User',
+    finance_ops: 'Session Finance',
+    finance_prep: 'Logistical Finance (Head)',
+    approver_ops: 'Session Approver',
+    approver_prep: 'Logistical Approver',
+    session_director: 'Session Director',
+    logistic_admin: 'Logistical Director',
+    executive: 'Executive',
+    admin: 'Admin',
+    super_admin: 'Super Admin'
+  }
 }
 
+const ROLE_KEYS = Object.keys(DEFAULT_ROLE_NAMES.ko)
+
 /**
- * How the context docs name each role, for the rename block. The docs say
- * 대회 관리자 for the conference admin role and 최고 (시스템) 관리자 for
- * super_admin; plain "시스템 관리자" means system admins, which are not renamable.
+ * How the context docs name each role: the bundled Korean name, except the
+ * conference admin, which the docs call 대회 관리자 to keep it apart from the
+ * (non-renamable) 시스템 관리자.
  */
 const DOC_ROLE_NAMES: Record<string, string[]> = {
-  ...Object.fromEntries(Object.entries(ROLE_LABELS).map(([key, name]) => [key, [name]])),
-  // Bare "관리자" in the docs is this role too.
-  admin: ['대회 관리자', '관리자'],
-  super_admin: ['최고 시스템 관리자', '최고 관리자']
+  ...Object.fromEntries(ROLE_KEYS.map((key) => [key, [DEFAULT_ROLE_NAMES.ko[key]]])),
+  admin: ['대회 관리자', '관리자']
 }
 
 /** Told apart from a similarly named, non-renamable role. */
 const DOC_ROLE_NOTES: Record<string, string> = {
   admin: '시스템 관리자와 다름'
 }
+
+const SYSTEM_ADMIN_NAME = '시스템 관리자'
 
 const ROLE_NAME_MAX_LENGTH = 20
 
@@ -80,7 +97,7 @@ export function clearRoleLabelCache() {
 function cleanNames(map: unknown): RoleNameMap {
   const out: RoleNameMap = {}
   if (!map || typeof map !== 'object') return out
-  for (const key of Object.keys(ROLE_LABELS)) {
+  for (const key of ROLE_KEYS) {
     const value = (map as Record<string, unknown>)[key]
     if (typeof value !== 'string') continue
     // The name goes into the system prompt: keep it to one short, unquoted line.
@@ -111,24 +128,25 @@ async function getRoleNames(): Promise<RoleNames> {
   return value
 }
 
-/**
- * The context docs use the default names; when roles are renamed, tell the
- * assistant which name each default now goes by.
- */
-function buildRoleNameBlock(names: RoleNames): string {
-  const lines = Object.keys(ROLE_LABELS)
-    .filter((key) => names.ko[key] || names.en[key])
-    .map((key) => {
-      const ko = names.ko[key] ?? ROLE_LABELS[key]
-      const en = names.en[key] ? ` (English: ${names.en[key]})` : ''
-      const id = DOC_ROLE_NOTES[key] ? `${key}; ${DOC_ROLE_NOTES[key]}` : key
-      return `- ${DOC_ROLE_NAMES[key].join(' / ')} (${id}) → ${ko}${en}`
-    })
-  if (lines.length === 0) return ''
+/** On-screen names: custom (config/roleLabels) or the bundled default. */
+function screenNames(names: RoleNames): RoleNames {
+  const pick = (lang: 'ko' | 'en') =>
+    Object.fromEntries(
+      ROLE_KEYS.map((key) => [key, names[lang][key] ?? DEFAULT_ROLE_NAMES[lang][key]])
+    )
+  return { ko: pick('ko'), en: pick('en') }
+}
+
+/** Always sent, so the assistant answers with the names users see on screen, renamed or not. */
+function buildRoleNameBlock(shown: RoleNames): string {
+  const lines = ROLE_KEYS.map((key) => {
+    const id = DOC_ROLE_NOTES[key] ? `${key}; ${DOC_ROLE_NOTES[key]}` : key
+    return `- ${DOC_ROLE_NAMES[key].join(' / ')} (${id}) → ${shown.ko[key]} (English: ${shown.en[key]})`
+  })
   return `[Role Names]
-This organisation has renamed some roles. The reference material uses the default names; each line shows a default name (role id) and the name used here (기본 이름 → 사용 이름):
+The reference material names roles as below; each line shows the name in the material (role id) and the name users see on screen (자료의 이름 → 화면의 이름):
 ${lines.join('\n')}
-Always use the custom names in your answers, never the default names of these roles.
+Always call a role by its on-screen name (the English one in English answers), never by the name in the material when they differ. ${SYSTEM_ADMIN_NAME} (system admin) is not renamable and keeps that name.
 
 `
 }
@@ -156,73 +174,86 @@ function loadContextFiles(userRole: string): string {
     .join('\n\n')
 }
 
-function buildRoleGuidelines(userRole: string, names: RoleNames): string {
-  const roleLabel = names.ko[userRole] ?? ROLE_LABELS[userRole] ?? names.ko.user ?? '일반 사용자'
+const BASIC =
+  'Every role has: 홈 (my request summary and list, new request, cancel a pending request, "수정 후 재신청" for rejected, force-rejected or cancelled requests), 대회 전환, 내 설정, 사용법, AI 도우미.'
 
-  const guidelines: string[] = [
-    `The current user's role is "${roleLabel}".`,
-    'Tailor your answers to this role — explain only what this role can do or see.'
-  ]
-
-  switch (userRole) {
+/** Screens and actions per role, matching the app's permission code; `n` gives on-screen role names. */
+function roleAccess(role: string, n: (key: string) => string): string[] {
+  const director = `Requests this user files can be approved only by ${n('executive')} or ${n('admin')}.`
+  const adminOnlyLater = `Not for this role: creating, restoring or deleting conferences, setting the default conference, deleting accounts and 지난 대회 리포트 need a ${SYSTEM_ADMIN_NAME}; 가입 승인·사용자, 역할 이름, deleting requests, 검토완료로 되돌리기 and 정산 되돌리기 are ${n('super_admin')} only.`
+  const conferenceAdmin = `In the conference: 신청 관리 (both committees; review, approve at any amount, reject, force-reject approved unsettled requests, split corporate-card items, CSV export), 정산 (new settlements, reports, CSV/PDF export), 대시보드 both tabs (전체 예산 with 예산 설정, and 운영위 예산 view/edit), 영수증 관리, 대회 멤버 (add, change role, remove, approve or decline join requests; the ${n('admin')} role itself cannot be assigned there), 대회 설정 (incl. closing and reopening), 대회 시작 가이드.`
+  switch (role) {
     case 'user':
-      guidelines.push(
-        'This user can ONLY: submit expense requests, view their own requests, manage their profile, and resubmit rejected requests.',
-        'Do NOT explain admin menus, review/approval workflows, dashboard, settlement, receipt management, user management, or conference settings.',
-        'If asked about admin features, say that they need to contact the administrator.'
-      )
-      break
+      return [
+        `Screens: only the basic ones. Vendor and corporate-card requests only when the committee chosen is 준비위원회.`,
+        "Do NOT explain 신청 관리, review/approval, 정산, 대시보드, 영수증 관리, 대회 멤버 or 대회 설정; if asked, say they need to contact their conference's " +
+          n('admin') +
+          '.'
+      ]
     case 'finance_ops':
-      guidelines.push(
-        'This user can: review operations committee requests (mark reviewed/reject), manage the 운영위 예산 tab on the dashboard, plus all basic user functions.',
-        'Do NOT explain preparation committee review, the 전체 예산 tab of the dashboard, settlement processing, receipt management, user management, or conference settings.'
-      )
-      break
-    case 'approver_ops':
-      guidelines.push(
-        'This user can: final-approve operations committee requests (up to threshold amount), manage the 운영위 예산 tab on the dashboard, view settlement reports (read-only), plus all basic user functions.',
-        'Do NOT explain preparation committee approval, the 전체 예산 tab of the dashboard, settlement processing, receipt management, user management, or conference settings.'
-      )
-      break
-    case 'approver_prep':
-      guidelines.push(
-        'This user can: final-approve preparation committee requests (up to threshold amount), view settlement reports (read-only), plus all basic user functions.',
-        'Do NOT explain operations committee approval, settlement processing, receipt management, user management, dashboard, or conference settings.'
-      )
-      break
+      return [
+        `Screens: 신청 관리 (운영위 requests only; mark reviewed or reject, split corporate-card items, CSV export) and the 대시보드 운영위 예산 tab (view and edit). Can file vendor and corporate-card requests. 홈 shows the review tasks.`,
+        'Cannot open: 정산 (not even reports), the 전체 예산 tab, 영수증 관리, 대회 멤버, 대회 설정.'
+      ]
     case 'finance_prep':
-      guidelines.push(
-        'This user can: review all committee requests, process settlements, manage receipts, view the 전체 예산 tab of the dashboard (read-only), force-reject approved requests, plus all basic user functions.',
-        'Do NOT explain member management, role changes, budget settings, conference creation/deletion or conference settings — those are conference admin only.'
-      )
-      break
+      return [
+        `Screens: 신청 관리 (both committees; mark reviewed or reject, split corporate-card items, CSV export), 정산 (new settlements, reports, CSV/PDF export), force-reject approved unsettled requests, 영수증 관리, the 대시보드 전체 예산 tab (read-only). Can file vendor and corporate-card requests. 홈 shows review/settle tasks and the budget card.`,
+        'Cannot open: the 운영위 예산 tab, 예산 설정, 대회 멤버, 대회 설정.'
+      ]
+    case 'approver_ops':
+    case 'approver_prep': {
+      const ops = role === 'approver_ops'
+      return [
+        `Screens: 신청 관리 (${ops ? '운영위' : '준비위'} requests only; approve up to the conference threshold, reject at any amount, split corporate-card items, CSV export), 정산 (read-only reports of both committees, CSV/PDF export)${ops ? ', the 대시보드 운영위 예산 tab (view and edit)' : ''}. Can file vendor and corporate-card requests. 홈 shows the approval tasks.`,
+        `Cannot open: ${ops ? 'the 전체 예산 tab' : '대시보드'}, settlement processing, 영수증 관리, 대회 멤버, 대회 설정.`
+      ]
+    }
     case 'session_director':
-      guidelines.push(
-        'This user can: final-approve operations committee requests (no amount limit), access dashboard, view settlement reports, plus all basic user functions.',
-        'Do NOT explain preparation committee approval, settlement processing, receipt management, user management, or conference settings.'
-      )
-      break
+      return [
+        `Screens: 신청 관리 (운영위 requests only; approve at any amount, reject, split corporate-card items, CSV export), 정산 (read-only, CSV/PDF), 대시보드 both tabs (전체 예산 read-only, 운영위 예산 view and edit). 홈 shows approval tasks and the budget card. ${director} Cannot file vendor or corporate-card requests.`,
+        'Cannot open: settlement processing, 영수증 관리, 대회 멤버, 대회 설정.'
+      ]
     case 'logistic_admin':
-      guidelines.push(
-        'This user can: final-approve preparation committee requests (no amount limit), access dashboard, view settlement reports, plus all basic user functions.',
-        'Do NOT explain operations committee approval, settlement processing, receipt management, user management, or conference settings.'
-      )
-      break
+      return [
+        `Screens: 신청 관리 (준비위 requests only; approve at any amount, reject, split corporate-card items, CSV export), 정산 (read-only, CSV/PDF), the 대시보드 전체 예산 tab (read-only). Can file vendor and corporate-card requests. 홈 shows approval tasks and the budget card. ${director}`,
+        'Cannot open: the 운영위 예산 tab, settlement processing, 영수증 관리, 대회 멤버, 대회 설정.'
+      ]
     case 'executive':
-      guidelines.push(
-        'This user can: final-approve all committee requests (no amount limit), access dashboard, view settlement reports, plus all basic user functions.',
-        'Do NOT explain settlement processing, receipt management, user management, or conference settings — those are finance_prep/admin functions.'
-      )
-      break
+      return [
+        `Screens: 신청 관리 (both committees; approve at any amount including requests filed by ${n('session_director')} or ${n('logistic_admin')}, reject, split corporate-card items, CSV export), 정산 (read-only, CSV/PDF), the 대시보드 전체 예산 tab (read-only). 홈 shows approval tasks and the budget card. Cannot file vendor or corporate-card requests.`,
+        'Cannot open: the 운영위 예산 tab, settlement processing, 영수증 관리, 대회 멤버, 대회 설정.'
+      ]
     case 'admin':
+      return [`This is the conference admin (대회 관리자). ${conferenceAdmin}`, adminOnlyLater]
+    case 'system_admin':
+      return [
+        `This is a ${SYSTEM_ADMIN_NAME}: the conference admin in every conference they are a member of, and no role in others. ${conferenceAdmin}`,
+        `Also: create conferences and restore deleted ones within 10 days (conference picker), set the default conference and delete a conference (대회 설정), delete accounts (대회 멤버), 지난 대회 리포트.`,
+        `${n('super_admin')} only (not this user): 가입 승인·사용자, 역할 이름, deleting requests, 검토완료로 되돌리기, 정산 되돌리기.`
+      ]
     case 'super_admin':
-      guidelines.push(
-        'This user has full access to all features. Answer any question about the app without restriction.'
-      )
-      break
+      return [
+        `Acts as the conference admin in every conference, with every ${SYSTEM_ADMIN_NAME} ability, plus 가입 승인·사용자 (assign signups, make system admins, delete accounts), 역할 이름, deleting pending/rejected/cancelled/force-rejected requests, 검토완료로 되돌리기 and 정산 되돌리기. Answer any question about the app.`
+      ]
+    default:
+      return []
   }
+}
 
-  return guidelines.join('\n')
+function buildRoleGuidelines(userRole: string, shown: RoleNames): string {
+  const n = (key: string) => shown.ko[key] ?? key
+  const roleLabel =
+    userRole === 'system_admin' ? SYSTEM_ADMIN_NAME : (shown.ko[userRole] ?? n('user'))
+  return [
+    `The current user's role is "${roleLabel}".`,
+    'Tailor your answers to this role — explain only what this role can do or see. When asked which screens they can open, list exactly these.',
+    BASIC,
+    ...roleAccess(
+      ROLE_KEYS.includes(userRole) || userRole === 'system_admin' ? userRole : 'user',
+      n
+    ),
+    'In a closed conference nobody can file, review, approve, reject or settle; everything is read-only until it is reopened.'
+  ].join('\n')
 }
 
 export async function buildSystemPrompt(
@@ -230,9 +261,9 @@ export async function buildSystemPrompt(
   userRole: string = 'user'
 ): Promise<string> {
   const contextText = loadContextFiles(userRole)
-  const roleNames = await getRoleNames()
-  const roleGuidelines = buildRoleGuidelines(userRole, roleNames)
-  const roleNameBlock = buildRoleNameBlock(roleNames)
+  const shown = screenNames(await getRoleNames())
+  const roleGuidelines = buildRoleGuidelines(userRole, shown)
+  const roleNameBlock = buildRoleNameBlock(shown)
 
   return `[Role]
 You are a helpful assistant for a conference expense management app.
