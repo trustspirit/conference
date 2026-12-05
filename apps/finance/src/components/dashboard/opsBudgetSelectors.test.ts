@@ -8,6 +8,7 @@ import {
   sortCategories,
   effectiveKrwForSnapshot,
   resolveUsdToKrwRate,
+  withLiveRequests,
   type CategoryTotals
 } from './opsBudgetSelectors'
 import type { OpsBudgetCategory, OpsBudgetInclusion, PaymentRequest } from '../../types'
@@ -210,6 +211,23 @@ describe('diffIncludableItems', () => {
     const out = diffIncludableItems(reqs, [])
     expect(out[0].requestId).toBe('newer')
     expect(out[1].requestId).toBe('older')
+  })
+
+  it('withLiveRequests: an included request later force-rejected stops counting and is flagged', () => {
+    const cats: OpsBudgetCategory[] = [
+      { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 500000, sortIndex: 0 }
+    ]
+    const inclusions = [
+      baseInclusion({ id: 'r1__0', requestId: 'r1' }),
+      baseInclusion({ id: 'r2__0', requestId: 'r2' })
+    ]
+    const live = [
+      mkReq('r1', 'approved', 'operations', [{ amount: 70000, budgetCode: 5862, description: 'a' }])
+    ]
+    const out = withLiveRequests(inclusions, live)
+    expect(out.map((i) => i.stale ?? false)).toEqual([false, true])
+    expect(out[1].snapshot.amount).toBe(100000)
+    expect(computeCategoryTotals(cats, out).grandTotalKrw).toBe(70000)
   })
 })
 

@@ -55,6 +55,8 @@ export interface OpsBudgetInclusion {
   snapshot: OpsBudgetInclusionSnapshot
   addedBy: { uid: string; name: string; email: string }
   addedAt: Date
+  /** Set client-side when the source request no longer counts. */
+  stale?: boolean
 }
 
 export interface Project {

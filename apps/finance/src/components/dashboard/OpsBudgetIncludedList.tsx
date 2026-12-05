@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useToast, Badge, Button, TextField } from 'trust-ui-react'
 import { useRemoveInclusion } from '../../hooks/queries/useOpsBudget'
-import type { OpsBudgetCategory, OpsBudgetInclusion, RequestStatus } from '../../types'
+import type { OpsBudgetCategory, OpsBudgetInclusion } from '../../types'
 import EmptyState from '../EmptyState'
 import { categoryColor, effectiveKrwForSnapshot } from './opsBudgetSelectors'
 import { OPS_BUDGET_INCLUDED_PAGE_SIZE, LoadMoreButton } from './listPaging'
@@ -22,8 +22,6 @@ interface Props {
   usdToKrwRate: number
   readOnly: boolean
 }
-
-const STALE_STATUSES: ReadonlySet<RequestStatus> = new Set(['cancelled', 'force_rejected'])
 
 function InclusionAmount({
   inclusion,
@@ -96,11 +94,12 @@ export default function OpsBudgetIncludedList({
   const visibleRows = filtered.slice(0, visible)
   const hasMore = filtered.length > visibleRows.length
 
-  const subtotalKrw = filtered.reduce(
+  const counted = filtered.filter((i) => !i.stale)
+  const subtotalKrw = counted.reduce(
     (s, i) => s + effectiveKrwForSnapshot(i.snapshot, usdToKrwRate),
     0
   )
-  const subtotalUsd = filtered.reduce(
+  const subtotalUsd = counted.reduce(
     (s, i) => s + (i.snapshot.currency === 'USD' ? i.snapshot.amountUsd : 0),
     0
   )
@@ -196,7 +195,7 @@ export default function OpsBudgetIncludedList({
                         <span>
                           {inc.snapshot.date} · {inc.snapshot.session} · {inc.snapshot.budgetCode}
                         </span>
-                        {STALE_STATUSES.has(inc.snapshot.requestStatus) && (
+                        {inc.stale && (
                           <Badge size="sm" variant="subtle" color="warning">
                             {t('dashboard.opsBudget.staleSource')}
                           </Badge>

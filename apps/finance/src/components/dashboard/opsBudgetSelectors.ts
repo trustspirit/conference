@@ -65,6 +65,46 @@ export function inclusionId(requestId: string, itemIndex: number): string {
   return `${requestId}__${itemIndex}`
 }
 
+export function itemSnapshot(
+  req: PaymentRequest,
+  itemIndex: number
+): OpsBudgetInclusionSnapshot | null {
+  const it = req.items[itemIndex]
+  if (!it) return null
+  const currency = it.currency ?? 'KRW'
+  return {
+    amount: currency === 'USD' ? 0 : it.amount,
+    amountUsd: currency === 'USD' ? it.amount : 0,
+    currency,
+    budgetCode: it.budgetCode,
+    budgetDescKey: it.budgetDescKey,
+    description: it.description,
+    payee: req.payee,
+    submitterName: req.requestedBy?.name ?? '',
+    date: req.date,
+    session: req.session,
+    requestStatus: req.status
+  }
+}
+
+/**
+ * Amounts and status come from the live request; an inclusion whose request is no longer
+ * approved/settled (force-rejected, rolled back, deleted) keeps its stored snapshot for
+ * display and is marked stale, which drops it from every total.
+ */
+export function withLiveRequests(
+  inclusions: OpsBudgetInclusion[],
+  countedRequests: PaymentRequest[]
+): OpsBudgetInclusion[] {
+  const byId = new Map(countedRequests.map((r) => [r.id, r]))
+  return inclusions.map((inc) => {
+    const req = byId.get(inc.requestId)
+    const live =
+      req && INCLUDABLE_STATUSES.has(req.status) ? itemSnapshot(req, inc.itemIndex) : null
+    return live ? { ...inc, snapshot: live } : { ...inc, stale: true }
+  })
+}
+
 export function effectiveKrwForSnapshot(
   snapshot: OpsBudgetInclusionSnapshot,
   usdToKrwRate: number
@@ -92,7 +132,7 @@ export function computeCategoryTotals(
 
   for (const inc of inclusions) {
     const t = byCategory[inc.categoryId]
-    if (!t) continue
+    if (!t || inc.stale) continue
     const s = inc.snapshot
     const currency = s.currency ?? 'KRW'
     if (currency === 'USD') {
@@ -196,26 +236,12 @@ export function diffIncludableItems(
   for (const req of requests) {
     if (req.committee !== 'operations') continue
     if (!INCLUDABLE_STATUSES.has(req.status)) continue
-    req.items.forEach((it, itemIndex) => {
-      const id = inclusionId(req.id, itemIndex)
-      if (takenIds.has(id)) return
-      const currency = it.currency ?? 'KRW'
+    req.items.forEach((_, itemIndex) => {
+      if (takenIds.has(inclusionId(req.id, itemIndex))) return
       out.push({
         requestId: req.id,
         itemIndex,
-        snapshot: {
-          amount: currency === 'USD' ? 0 : it.amount,
-          amountUsd: currency === 'USD' ? it.amount : 0,
-          currency,
-          budgetCode: it.budgetCode,
-          budgetDescKey: it.budgetDescKey,
-          description: it.description,
-          payee: req.payee,
-          submitterName: req.requestedBy?.name ?? '',
-          date: req.date,
-          session: req.session,
-          requestStatus: req.status
-        },
+        snapshot: itemSnapshot(req, itemIndex)!,
         source: {
           requestCreatedAt: req.createdAt,
           requestStatus: req.status

@@ -116,11 +116,16 @@ export function groupItemsByCode(
 }
 
 export function includedKrwByCategory(
-  inclusions: ReadonlyArray<{ categoryId: string; snapshot: AnnotatedOperationsItem['snapshot'] }>,
+  inclusions: ReadonlyArray<{
+    categoryId: string
+    snapshot: AnnotatedOperationsItem['snapshot']
+    stale?: boolean
+  }>,
   usdToKrwRate: number
 ): Map<string, number> {
   const m = new Map<string, number>()
   for (const inc of inclusions) {
+    if (inc.stale) continue
     const eff = effectiveKrwForSnapshot(inc.snapshot, usdToKrwRate)
     m.set(inc.categoryId, (m.get(inc.categoryId) ?? 0) + eff)
   }

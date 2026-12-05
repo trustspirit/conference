@@ -4,7 +4,7 @@ import { Badge, Banner, Skeleton } from 'trust-ui-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useProject } from '../../contexts/ProjectContext'
 import {
-  useOpsBudgetInclusions,
+  useLiveOpsBudgetInclusions,
   useOpsBudgetIncludableItems
 } from '../../hooks/queries/useOpsBudget'
 import { resolveUsdToKrwRate, sortCategories } from './opsBudgetSelectors'
@@ -52,7 +52,7 @@ export default function OpsBudgetTab() {
   const { currentProject } = useProject()
   const projectId = currentProject?.id
 
-  const inclusions = useOpsBudgetInclusions(projectId)
+  const inclusions = useLiveOpsBudgetInclusions(projectId)
   const includable = useOpsBudgetIncludableItems(projectId)
 
   const categories = useMemo(

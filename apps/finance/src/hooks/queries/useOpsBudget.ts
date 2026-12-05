@@ -22,7 +22,12 @@ import { firestoreToDate } from '../../lib/utils'
 import { queryKeys } from './queryKeys'
 import type { OpsBudgetCategory, OpsBudgetInclusion } from '../../types'
 import { useRequestsByStatus } from './useRequests'
-import { diffIncludableItems, inclusionId } from '../../components/dashboard/opsBudgetSelectors'
+import {
+  diffIncludableItems,
+  inclusionId,
+  itemSnapshot,
+  withLiveRequests
+} from '../../components/dashboard/opsBudgetSelectors'
 
 const INCLUDABLE_REQUEST_STATUSES = ['approved', 'settled'] as const
 const OPERATIONS_ONLY = { committee: 'operations' } as const
@@ -185,6 +190,22 @@ export function useOpsBudgetInclusions(projectId: string | undefined) {
   })
 }
 
+/** Inclusions joined with their live requests (see withLiveRequests). */
+export function useLiveOpsBudgetInclusions(projectId: string | undefined) {
+  const requests = useRequestsByStatus(projectId, INCLUDABLE_REQUEST_STATUSES, OPERATIONS_ONLY)
+  const inclusions = useOpsBudgetInclusions(projectId)
+
+  const data = useMemo(
+    () =>
+      requests.data && inclusions.data
+        ? withLiveRequests(inclusions.data, requests.data)
+        : undefined,
+    [requests.data, inclusions.data]
+  )
+
+  return { data, error: inclusions.error ?? requests.error }
+}
+
 /**
  * Computed list of items eligible for inclusion: operations-committee requests
  * in approved+settled status minus items already included anywhere.
@@ -233,30 +254,16 @@ export function annotateAllOperationsItems(
   for (const req of requests) {
     if (req.committee !== 'operations') continue
     if (!INCLUDABLE.has(req.status)) continue
-    req.items.forEach((it, itemIndex) => {
-      const id = inclusionId(req.id, itemIndex)
-      const currency = it.currency ?? 'KRW'
+    req.items.forEach((_, itemIndex) => {
       out.push({
         requestId: req.id,
         itemIndex,
-        snapshot: {
-          amount: currency === 'USD' ? 0 : it.amount,
-          amountUsd: currency === 'USD' ? it.amount : 0,
-          currency,
-          budgetCode: it.budgetCode,
-          budgetDescKey: it.budgetDescKey,
-          description: it.description,
-          payee: req.payee,
-          submitterName: req.requestedBy?.name ?? '',
-          date: req.date,
-          session: req.session,
-          requestStatus: req.status
-        },
+        snapshot: itemSnapshot(req, itemIndex)!,
         source: {
           requestCreatedAt: req.createdAt,
           requestStatus: req.status
         },
-        assignedCategoryId: categoryByInclusionId.get(id) ?? null
+        assignedCategoryId: categoryByInclusionId.get(inclusionId(req.id, itemIndex)) ?? null
       })
     })
   }

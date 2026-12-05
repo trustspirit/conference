@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from 'trust-ui-react'
 import {
   useAddInclusion,
-  useOpsBudgetInclusions,
+  useLiveOpsBudgetInclusions,
   useUpdateOpsBudgetCategories,
   type AnnotatedOperationsItem
 } from '../../hooks/queries/useOpsBudget'
@@ -81,7 +81,7 @@ export function useOpsBudgetAddFlow({ project, currentUser, onSelectionChange }:
   const totalKrw = project.opsBudget?.totalKrw ?? 0
   const usdToKrwRate = resolveUsdToKrwRate(project)
 
-  const inclusions = useOpsBudgetInclusions(projectId)
+  const inclusions = useLiveOpsBudgetInclusions(projectId)
   const add = useAddInclusion()
   const updateCategories = useUpdateOpsBudgetCategories()
 
