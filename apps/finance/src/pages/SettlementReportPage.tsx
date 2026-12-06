@@ -206,7 +206,7 @@ export default function SettlementReportPage() {
   }
 
   const currency = batchCurrency(settlements)
-  const payees = uniquePayees(settlements)
+  const payees = uniquePayees(settlements, originalRequests)
   const needsIndividualForms = needsSeparateForms(settlements, originalRequests)
   const payeeDisplay = needsIndividualForms
     ? `${t('settlement.multiPayee')} (${t('settlement.payeeCount', { count: payees.length })})`

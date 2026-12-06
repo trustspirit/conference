@@ -272,7 +272,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="light">
-        <ToastProvider position={isWide ? 'bottom-right' : 'top-center'}>
+        <ToastProvider position={isWide ? 'bottom-center' : 'top-center'}>
           <AuthProvider>
             <RoleLabelsSync />
             <RouterProvider router={router} />

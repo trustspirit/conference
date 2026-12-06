@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { Banner, Button, useToast } from 'trust-ui-react'
 import { useAuth } from '../contexts/AuthContext'
@@ -7,6 +8,7 @@ import { effectiveProjectRole, effectiveSystemRole } from '../hooks/useProjectRo
 import { useDeletedProjects, useRestoreProject } from '../hooks/queries/useProjects'
 import { queryKeys } from '../hooks/queries/queryKeys'
 import { getRemainingDeletionDays } from '../lib/projectDeletion'
+import { listRouteAfterSwitch } from '../lib/globalPaths'
 import type { Project } from '../types'
 
 export default function DeletedProjectsBanner({ className = '' }: { className?: string }) {
@@ -14,6 +16,8 @@ export default function DeletedProjectsBanner({ className = '' }: { className?: 
   const { toast } = useToast()
   const { appUser } = useAuth()
   const { setCurrentProject } = useProject()
+  const navigate = useNavigate()
+  const location = useLocation()
   const queryClient = useQueryClient()
   const sys = effectiveSystemRole(appUser)
   const isAdmin = sys === 'admin' || sys === 'super_admin'
@@ -31,7 +35,9 @@ export default function DeletedProjectsBanner({ className = '' }: { className?: 
     try {
       await restore.mutateAsync(projectId)
       await queryClient.refetchQueries({ queryKey: queryKeys.projects.root() })
+      const fallback = listRouteAfterSwitch(location.pathname)
       setCurrentProject({ id: projectId } as Project)
+      if (fallback) navigate(fallback)
     } catch {
       toast({ variant: 'danger', message: t('project.restoreFailed') })
     }

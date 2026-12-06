@@ -1,4 +1,4 @@
-import type { SystemRole } from '../shared/roles'
+import type { SystemRole } from './roles'
 
 const PROTECTED_FROM_ADMINS: (SystemRole | null)[] = ['admin', 'super_admin']
 

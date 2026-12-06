@@ -336,8 +336,8 @@ importers:
         specifier: ^3.7.3
         version: 3.7.3
       trust-ui-react:
-        specifier: ^2.3.1
-        version: 2.3.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+        specifier: ^2.3.2
+        version: 2.3.2(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
     devDependencies:
       '@conference/config':
         specifier: workspace:*
@@ -5833,8 +5833,8 @@ packages:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
 
-  trust-ui-react@2.3.1:
-    resolution: {integrity: sha512-NOAnL7NO5O2taR8Egk78Dgplmw38LYYVrEVB1d54t2a5HgJ3cpNFMmPpun0wf9hIgXoluOOCN49RzKozSR4xQQ==}
+  trust-ui-react@2.3.2:
+    resolution: {integrity: sha512-+9wfoBan/RdAiJI6elKOVDEJPXPkfAR//jM6+E8ZEwpLE0EXyFVoz3bN7BPO7c7TFFlxv1xEA5Z0Y8c87lVTbQ==}
     peerDependencies:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
@@ -11976,7 +11976,7 @@ snapshots:
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
 
-  trust-ui-react@2.3.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
+  trust-ui-react@2.3.2(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
     dependencies:
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)

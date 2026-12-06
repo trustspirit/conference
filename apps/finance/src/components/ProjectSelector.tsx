@@ -12,20 +12,13 @@ import { useDeletedProjects, useRestoreProject } from '../hooks/queries/useProje
 import { queryKeys } from '../hooks/queries/queryKeys'
 import { getRemainingDeletionDays } from '../lib/projectDeletion'
 import { isProjectClosed } from '../lib/projectClosed'
-import { GLOBAL_PATHS } from '../lib/globalPaths'
+import { GLOBAL_PATHS, listRouteAfterSwitch } from '../lib/globalPaths'
 import type { Project } from '../types'
 import { createPortal } from 'react-dom'
 import { cn } from '../lib/cn'
 
 const MENU_ITEM_CLASS =
   'flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-finance-primary-subtle focus-visible:bg-finance-primary-subtle focus-visible:outline-none'
-
-/** Detail routes belong to one project; after a switch they fall back to their list (a request's is the main page). */
-function listRouteAfterSwitch(pathname: string): string | null {
-  if (/^\/admin\/settlement\/[^/]+$/.test(pathname)) return '/admin/settlements'
-  if (/^\/request\/[^/]+$/.test(pathname)) return '/'
-  return null
-}
 
 export default function ProjectSelector({ onMasthead = false }: { onMasthead?: boolean }) {
   const { t } = useTranslation()
@@ -67,18 +60,22 @@ export default function ProjectSelector({ onMasthead = false }: { onMasthead?: b
     }
   }, [open])
 
-  const handleSelect = (project: Project) => {
-    setOpen(false)
-    if (project.id === currentProject?.id) return
+  const switchTo = (project: Pick<Project, 'id'>) => {
     const fallback = listRouteAfterSwitch(location.pathname)
     setCurrentProject(project)
     if (fallback) navigate(fallback)
   }
 
+  const handleSelect = (project: Project) => {
+    setOpen(false)
+    if (project.id === currentProject?.id) return
+    switchTo(project)
+  }
+
   const handleCreated = async (newId: string) => {
     await queryClient.refetchQueries({ queryKey: queryKeys.projects.root() })
     setShowCreate(false)
-    setCurrentProject({ id: newId })
+    switchTo({ id: newId })
   }
 
   const handleRestore = async (projectId: string) => {
@@ -86,7 +83,7 @@ export default function ProjectSelector({ onMasthead = false }: { onMasthead?: b
       await restoreProject.mutateAsync(projectId)
       await queryClient.refetchQueries({ queryKey: queryKeys.projects.root() })
       setOpen(false)
-      setCurrentProject({ id: projectId })
+      switchTo({ id: projectId })
     } catch {
       toast({ variant: 'danger', message: t('project.restoreFailed') })
     }

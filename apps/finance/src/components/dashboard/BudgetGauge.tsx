@@ -66,12 +66,18 @@ function Figure({
       <span
         className={cn('mt-1 h-2 w-2 shrink-0 rounded-sm sm:mt-1.5 sm:h-2.5 sm:w-2.5', swatch)}
       />
-      <div className="min-w-0">
+      <div className="flex min-w-0 flex-1 items-baseline justify-between gap-3 sm:block">
         <p className="text-xs text-finance-muted">{label}</p>
-        <p className={cn('text-xs font-bold break-words tabular-nums sm:text-sm', valueClassName)}>
-          {value}
+        <p className="shrink-0 text-right sm:text-left">
+          <span
+            className={cn('text-xs font-bold tabular-nums sm:block sm:text-sm', valueClassName)}
+          >
+            {value}
+          </span>
+          {percent !== undefined && (
+            <span className="ml-1.5 text-xs text-finance-muted sm:ml-0 sm:block">{percent}%</span>
+          )}
         </p>
-        {percent !== undefined && <p className="text-xs text-finance-muted">{percent}%</p>}
       </div>
     </div>
   )
@@ -185,7 +191,7 @@ export default function BudgetGauge({
         </div>
       )}
 
-      <div className={cn('grid grid-cols-3 gap-3 sm:gap-4', showChart && 'mt-3')}>
+      <div className={cn('grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-4', showChart && 'mt-3')}>
         <Figure
           swatch={usedSwatch}
           label={t('dashboard.used')}

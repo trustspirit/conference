@@ -50,8 +50,8 @@ describe('getRequestPermissions', () => {
     const executive = getRequestPermissions(
       input({ role: 'executive', isDirectorRequest: true }, { status: 'reviewed' })
     )
-    expect(approver).toMatchObject({ canApprove: false, canReject: false })
-    expect(executive).toMatchObject({ canApprove: true, canReject: true })
+    expect(approver).toMatchObject({ canApprove: false, canReject: false, directorBlocked: true })
+    expect(executive).toMatchObject({ canApprove: true, canReject: true, directorBlocked: false })
   })
 
   it('offers rollback only to super admins and force-reject to finance_prep/admin on approved', () => {

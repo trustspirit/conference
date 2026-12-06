@@ -27,7 +27,11 @@ export default function RequesterActions({ request, uid, cancelPending, onCancel
     return (
       <div className="mb-6 flex flex-col gap-3 rounded-lg border border-finance-border bg-finance-primary-surface p-4 sm:flex-row sm:items-center sm:justify-between">
         <span className="text-sm text-finance-primary">
-          {t('approval.resubmitDescription').split('.')[0]}.
+          {t(
+            request.status === 'cancelled'
+              ? 'approval.resubmitCancelledHint'
+              : 'approval.resubmitRejectedHint'
+          )}
         </span>
         {ownResubmissionId ? (
           <Link
@@ -53,7 +57,7 @@ export default function RequesterActions({ request, uid, cancelPending, onCancel
   if (isOwner && request.status === 'pending') {
     return (
       <div className="mb-6 flex flex-col gap-3 rounded-lg border border-finance-border bg-finance-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-        <span className="text-sm text-finance-muted">{t('approval.cancelConfirm')}</span>
+        <span className="text-sm text-finance-muted">{t('approval.cancelHint')}</span>
         <Button shape="pill" variant="danger" onClick={onCancel} loading={cancelPending}>
           {t('approval.cancelRequest')}
         </Button>

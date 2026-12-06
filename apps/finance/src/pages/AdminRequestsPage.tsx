@@ -41,6 +41,7 @@ import StatusFilter from '../components/requestDetail/StatusFilter'
 import StageDoneNotice from '../components/requestDetail/StageDoneNotice'
 import { useDecider } from '../hooks/useDecider'
 import { canDecide, stageOf } from '../lib/decisionQueue'
+import SelectAllBar from '../components/SelectAllBar'
 import { cn } from '../lib/cn'
 
 type SortKey = 'date' | 'payee' | 'totalAmount' | 'status'
@@ -148,9 +149,14 @@ export default function AdminRequestsPage() {
   const usdRate = approvalUsdRate(currentProject)
   const decider = useDecider()
 
-  // Originals replaced by a loaded resubmission are hidden.
+  // Originals replaced by a loaded, non-cancelled resubmission are hidden.
   const resubmittedIds = useMemo(
-    () => new Set(allRequests.filter((r) => r.originalRequestId).map((r) => r.originalRequestId!)),
+    () =>
+      new Set(
+        allRequests
+          .filter((r) => r.originalRequestId && r.status !== 'cancelled')
+          .map((r) => r.originalRequestId!)
+      ),
     [allRequests]
   )
 
@@ -587,10 +593,15 @@ export default function AdminRequestsPage() {
           </div>
 
           <div className="lg:hidden">
-            <label className="finance-panel mb-3 flex items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium text-finance-body">
-              <Checkbox checked={allSelected} onChange={toggleAll} />
-              {t('filter.selectAllLoaded', { count: accessible.length })}
-            </label>
+            <div className="mb-2">
+              <SelectAllBar
+                inset="p-4"
+                checked={allSelected}
+                indeterminate={selectedIds.size > 0 && !allSelected}
+                onChange={toggleAll}
+                label={t('filter.selectAllLoaded', { count: accessible.length })}
+              />
+            </div>
             <div className={cn('space-y-3 transition-opacity', refetching && 'opacity-40')}>
               {accessible.map((req) => {
                 const remarks = renderRemarks(req)

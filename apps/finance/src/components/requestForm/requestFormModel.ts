@@ -151,5 +151,18 @@ export function profileRequesterValues(appUser: AppUser | null): Omit<RequesterV
   }
 }
 
-/** UTC day, matching what the form has always defaulted to. */
-export const todayIsoDate = () => new Date().toISOString().slice(0, 10)
+/** Local-calendar parse/format so the stored 'YYYY-MM-DD' string round-trips unchanged. */
+export function parseIsoDate(value: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : null
+}
+
+export function toIsoDate(date: Date | null): string {
+  if (!date) return ''
+  const mm = String(date.getMonth() + 1).padStart(2, '0')
+  const dd = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${mm}-${dd}`
+}
+
+/** Local calendar day, so early-morning KST does not default to yesterday. */
+export const todayIsoDate = () => toIsoDate(new Date())

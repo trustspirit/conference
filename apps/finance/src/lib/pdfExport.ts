@@ -284,7 +284,7 @@ async function buildBatchSettlementHtml(
   const originalRequests = options.originalRequests || []
   const currency: Currency | undefined = batchCurrency(settlements)
 
-  const payees = uniquePayees(settlements)
+  const payees = uniquePayees(settlements, originalRequests)
   const needsIndividualForms = needsSeparateForms(settlements, originalRequests)
   const payeeDisplay = needsIndividualForms ? 'Multi' : payees[0]
   const bankDisplay = needsIndividualForms

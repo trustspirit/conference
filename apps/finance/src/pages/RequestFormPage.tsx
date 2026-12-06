@@ -185,6 +185,9 @@ export default function RequestFormPage() {
   useBeforeUnloadGuard(useCallback(() => hasContent() && !submitted, [hasContent, submitted]))
 
   const patchValues = (patch: Partial<RequesterValues>) => {
+    const typeUnavailable =
+      patch.committee && !(projectRole && canCreateVendorRequest(projectRole, patch.committee))
+    if (typeUnavailable && requestType !== 'regular') handleRequestTypeChange('regular')
     setValues((prev) => ({ ...prev, ...patch }))
     clearErrors(...(Object.keys(patch) as (keyof RequesterValues)[]))
   }

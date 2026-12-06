@@ -31,14 +31,18 @@ export interface RequestPermissions {
   canRollback: boolean
   canDelete: boolean
   canSplit: boolean
+  /** Could act on this step, but the requester is a director: executive/admin only. */
+  directorBlocked: boolean
 }
 
 export function directorRequiredText(
   t: TFunction,
   request: Pick<PaymentRequest, 'totalAmount' | 'totalAmountUsd'>,
   threshold: number,
-  usdRate: number
+  usdRate: number,
+  requesterIsDirector = false
 ): string {
+  if (requesterIsDirector) return t('approval.directorRequest', roleNameValues(t))
   const noRate = krwEquivalent(request.totalAmount, request.totalAmountUsd, usdRate) === null
   return t(noRate ? 'approval.directorRequiredNoRate' : 'approval.directorRequired', {
     amount: formatAmount(threshold, 'KRW'),
@@ -114,6 +118,12 @@ export function getRequestPermissions({
       !request.isCorporateCard &&
       !request.isVendorRequest &&
       (status === 'pending' || status === 'reviewed') &&
-      (canReviewCommittee(role, committee) || canFinalApproveCommittee(role, committee))
+      (canReviewCommittee(role, committee) || canFinalApproveCommittee(role, committee)),
+    directorBlocked:
+      !frozen &&
+      status === 'reviewed' &&
+      !isSelf &&
+      !directorGateOk &&
+      canFinalApproveCommittee(role, committee)
   }
 }

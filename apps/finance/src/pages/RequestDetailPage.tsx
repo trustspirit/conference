@@ -174,10 +174,11 @@ export default function RequestDetailPage() {
     />
   )
   const showDirectorHint =
-    request.status === 'reviewed' &&
-    !permissions.canApprove &&
-    !isSelf &&
-    exceedsApprovalThreshold(request.totalAmount, threshold, request.totalAmountUsd, usdRate)
+    permissions.directorBlocked ||
+    (request.status === 'reviewed' &&
+      !permissions.canApprove &&
+      !isSelf &&
+      exceedsApprovalThreshold(request.totalAmount, threshold, request.totalAmountUsd, usdRate))
   const convertedKrw = krwEquivalent(request.totalAmount, request.totalAmountUsd, usdRate)
   const bankBookUrl = request.isVendorRequest
     ? request.vendorBankBookUrl
@@ -241,7 +242,7 @@ export default function RequestDetailPage() {
               <Banner
                 className="mb-6"
                 status="warning"
-                title={directorRequiredText(t, request, threshold, usdRate)}
+                title={directorRequiredText(t, request, threshold, usdRate, isDirectorRequest)}
               />
             )}
 
@@ -267,7 +268,12 @@ export default function RequestDetailPage() {
                   ? [
                       {
                         label: t('field.bankAndAccount'),
-                        value: `${request.bankName} ${request.bankAccount}`
+                        value: (
+                          <>
+                            {request.bankName}{' '}
+                            <span className="whitespace-nowrap">{request.bankAccount}</span>
+                          </>
+                        )
                       }
                     ]
                   : []),

@@ -32,6 +32,7 @@ import { formatTotals } from '../lib/currency'
 import CorporateCardBadge from '../components/settlement/CorporateCardBadge'
 import CommitteeFilter, { type CommitteeFilterValue } from '../components/CommitteeFilter'
 import { groupByBatch, type BatchGroup } from '../components/settlement/groupByBatch'
+import SelectAllBar from '../components/SelectAllBar'
 import { cn } from '../lib/cn'
 
 type Selection = { all: true } | { all: false; ids: Set<string> }
@@ -288,14 +289,13 @@ export default function SettlementListPage() {
           </div>
 
           <div className="space-y-2 sm:hidden">
-            <label className="finance-panel flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-finance-body">
-              <Checkbox
-                checked={allBatchesSelected}
-                indeterminate={someBatchesSelected}
-                onChange={toggleAllBatches}
-              />
-              {t('settlement.selectAll')}
-            </label>
+            <SelectAllBar
+              inset="p-3"
+              checked={allBatchesSelected}
+              indeterminate={someBatchesSelected}
+              onChange={toggleAllBatches}
+              label={t('settlement.selectAll')}
+            />
             {batches.map((b) => (
               <div
                 key={b.batchId}

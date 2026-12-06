@@ -1,7 +1,12 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import type { TFunction } from 'i18next'
 import type { AppUser, RequestItem } from '../../types'
-import { isOnlyCarTransport, itemsDiffer, validateRequestForm } from './requestFormModel'
+import {
+  isOnlyCarTransport,
+  itemsDiffer,
+  todayIsoDate,
+  validateRequestForm
+} from './requestFormModel'
 
 const t = ((key: string) => key) as unknown as TFunction
 
@@ -140,5 +145,17 @@ describe('itemsDiffer', () => {
     expect(itemsDiffer([item], [{ ...item, currency: 'KRW' }])).toBe(false)
     expect(itemsDiffer([item], [{ ...item, amount: 2000 }])).toBe(true)
     expect(itemsDiffer([item], [])).toBe(true)
+  })
+})
+
+describe('todayIsoDate', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('uses the local calendar day', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 7, 18, 0, 30))
+    expect(todayIsoDate()).toBe('2026-08-18')
   })
 })

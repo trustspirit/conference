@@ -5,6 +5,7 @@ import { Banner, IconButton, Menu, Popover, Select, TextField, useToast } from '
 import { useAuth } from '../contexts/AuthContext'
 import { useProject } from '../contexts/ProjectContext'
 import { effectiveSystemRole, useProjectRole } from '../hooks/useProjectRole'
+import { accountDeletionDenial } from '../../functions/src/shared/accountDeletion'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useProjectMembers, ProjectMember } from '../hooks/queries/useProjectMembers'
 import { useJoinRequests } from '../hooks/queries/useSignupRequest'
@@ -157,7 +158,6 @@ export default function AdminUsersPage() {
   // One layout at a time: a hidden duplicate would also own a Menu anchored to nothing.
   const isWide = useMediaQuery('(min-width: 768px)')
   const sysRole = effectiveSystemRole(currentUser)
-  const canDeleteAccounts = sysRole === 'admin' || sysRole === 'super_admin'
   const [search, setSearch] = useState('')
   const [pendingAction, setPendingAction] = useState<ConfirmAction | null>(null)
 
@@ -246,6 +246,17 @@ export default function AdminUsersPage() {
   }
 
   const isMe = (m: ProjectMember) => m.uid === currentUser?.uid
+  // Mirrors the deleteUser function's check, so the action is offered only where it succeeds.
+  const deleteAccountFor = (m: ProjectMember) =>
+    currentUser &&
+    accountDeletionDenial({
+      callerUid: currentUser.uid,
+      callerRole: sysRole,
+      targetUid: m.uid,
+      targetRole: m.systemRole ?? null
+    }) === null
+      ? handleDeleteAccount
+      : undefined
 
   const renderList = () => {
     if (isLoading)
@@ -310,7 +321,7 @@ export default function AdminUsersPage() {
                     locked={closed}
                     onRoleChange={handleRoleChange}
                     onRemove={handleRemove}
-                    onDeleteAccount={canDeleteAccounts ? handleDeleteAccount : undefined}
+                    onDeleteAccount={deleteAccountFor(m)}
                   />
                 </FinanceTable.Td>
               </FinanceTable.Row>
@@ -335,7 +346,7 @@ export default function AdminUsersPage() {
               locked={closed}
               onRoleChange={handleRoleChange}
               onRemove={handleRemove}
-              onDeleteAccount={canDeleteAccounts ? handleDeleteAccount : undefined}
+              onDeleteAccount={deleteAccountFor(m)}
             />
           </li>
         ))}

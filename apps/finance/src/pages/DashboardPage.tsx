@@ -81,6 +81,7 @@ function OverviewTab() {
   if (isLoading || requestsLoading) return <OverviewSkeleton />
   if (error && !stats) return <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
   if (!stats) return <EmptyState title={t('common.noData')} />
+  const inProgressAmount = stats.pendingAmount + (stats.reviewedAmount ?? 0)
 
   return (
     <>
@@ -92,8 +93,8 @@ function OverviewTab() {
           value={t('form.itemCount', { count: stats.total })}
         />
         <StatCard
-          label={t('dashboard.pendingRequests')}
-          value={`${t('form.itemCount', { count: stats.pending })} (${formatAmount(stats.pendingAmount, 'KRW')})`}
+          label={t('dashboard.pendingAmount')}
+          value={`${t('form.itemCount', { count: stats.pending + (stats.reviewed ?? 0) })} (${formatAmount(inProgressAmount, 'KRW')})`}
           color="yellow"
         />
         <StatCard
@@ -113,7 +114,7 @@ function OverviewTab() {
         <BudgetGauge
           totalBudget={budget.totalBudget}
           approvedAmount={stats.approvedAmount}
-          pendingAmount={stats.pendingAmount + (stats.reviewedAmount ?? 0)}
+          pendingAmount={inProgressAmount}
           requests={gaugeRequests}
         />
         {canEditBudget && (

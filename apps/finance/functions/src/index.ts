@@ -33,7 +33,7 @@ import { newJoinRequest } from './lib/joinRequest'
 import { computeProjectStats, archiveProjectSummary } from './lib/projectSummary'
 import { isOwnBankBookPath, routeMapPathsOf, purgeablePathsOf } from './lib/storagePaths'
 import { totalsCorrection } from './lib/requestTotals'
-import { accountDeletionDenial, accountsToPurgeWithProject } from './lib/accountDeletion'
+import { accountDeletionDenial, accountsToPurgeWithProject } from './shared/accountDeletion'
 import {
   ALLOWED_UPLOAD_TYPES,
   MAX_UPLOAD_BYTES,

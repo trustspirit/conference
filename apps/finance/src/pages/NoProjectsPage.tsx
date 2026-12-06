@@ -26,7 +26,9 @@ export default function NoProjectsPage() {
   if (projects.length > 0 && (appUser?.assignedProjectCount ?? 0) > 0) {
     return <Navigate to="/" replace />
   }
-  if (projects.length > 0) {
+  // Only a member is waiting on that trigger; an admin who merely sees conferences is not.
+  const isMember = !!appUser && projects.some((p) => p.memberRoles?.[appUser.uid] != null)
+  if (isMember) {
     return (
       <ProjectEntryShell
         title={t('noProjects.preparingTitle')}

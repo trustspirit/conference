@@ -11,6 +11,7 @@ import { BudgetUsage } from '../../hooks/useBudgetUsage'
 import FinanceTable from '../table/FinanceTable'
 import { formatRequestTotal } from '../../lib/currency'
 import DecisionBar, { DecisionBarSpacer } from '../DecisionBar'
+import SelectAllBar from '../SelectAllBar'
 import { cn } from '../../lib/cn'
 
 interface Props {
@@ -120,10 +121,15 @@ export default function SettlementSelectTable({
       ) : (
         <>
           <div className="sm:hidden">
-            <label className="finance-panel mb-2 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-finance-body">
-              <Checkbox checked={allSelected} indeterminate={someSelected} onChange={onToggleAll} />
-              {t('settlement.selectAll')}
-            </label>
+            <div className="mb-1">
+              <SelectAllBar
+                inset="p-3"
+                checked={allSelected}
+                indeterminate={someSelected}
+                onChange={onToggleAll}
+                label={t('settlement.selectAll')}
+              />
+            </div>
             <div className="space-y-2">
               {requests.map((req, index) => {
                 const isSelected = selected.has(req.id)

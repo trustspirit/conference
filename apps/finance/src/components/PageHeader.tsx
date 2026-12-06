@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { Button } from 'trust-ui-react'
 import TextLink from './TextLink'
+import { cn } from '../lib/cn'
 
 type ActionItem = {
   label: string
@@ -26,7 +27,7 @@ function ActionButton({ action }: { action: ActionItem }) {
   const { to, onClick } = action
   if (action.variant === 'link') {
     return (
-      <TextLink to={to} onClick={onClick}>
+      <TextLink to={to} onClick={onClick} className="whitespace-nowrap">
         {action.label}
       </TextLink>
     )
@@ -63,7 +64,12 @@ export default function PageHeader({ title, description, backTo, action, actions
           {description && <p className="mt-1.5 text-sm text-finance-muted">{description}</p>}
         </div>
         {allActions.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div
+            className={cn(
+              'flex flex-wrap items-center gap-y-2',
+              allActions.every((a) => a.variant === 'link') ? 'gap-x-4' : 'gap-x-2'
+            )}
+          >
             {allActions.map((a, i) => (
               <ActionButton key={i} action={a} />
             ))}

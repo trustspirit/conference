@@ -25,6 +25,7 @@ import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
 import FinanceTable from '../components/table/FinanceTable'
 import ReceiptThumb from '../components/ReceiptThumb'
 import JSZip from 'jszip'
+import SelectAllBar from '../components/SelectAllBar'
 import { cn } from '../lib/cn'
 
 interface ReceiptRow {
@@ -340,10 +341,13 @@ export default function ReceiptsPage() {
           </div>
 
           <div className="sm:hidden space-y-2">
-            <label className="finance-panel flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-finance-body">
-              <Checkbox checked={allSelected} onChange={toggleAll} />
-              {t('receipts.selectAllLoaded', { count: filtered.length })}
-            </label>
+            <SelectAllBar
+              inset="p-3"
+              checked={allSelected}
+              indeterminate={selected.size > 0 && !allSelected}
+              onChange={toggleAll}
+              label={t('receipts.selectAllLoaded', { count: filtered.length })}
+            />
             {filtered.map((row) => {
               const key = getRowKey(row)
               return (

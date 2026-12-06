@@ -53,9 +53,9 @@ function NavMenu({
           size="sm"
           aria-current={hasActive ? 'page' : undefined}
           className={cn('finance-masthead-link', !hasActive && 'font-normal')}
-          endIcon={<ChevronDownIcon className="h-3.5 w-3.5" />}
         >
           {label}
+          <ChevronDownIcon className="ml-1 h-3.5 w-3.5" />
           <CountBadge count={pending} reserve={badgeable} className="ml-1.5" />
         </Button>
       </Menu.Trigger>

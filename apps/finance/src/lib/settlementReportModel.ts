@@ -26,8 +26,24 @@ function uniqueApproverIds(settlements: Settlement[], originalRequests: PaymentR
   return [...new Set(source.map((r) => r.approvedBy?.uid).filter(Boolean))]
 }
 
-export function uniquePayees(settlements: Settlement[]) {
-  return [...new Set(settlements.map((s) => s.payee))]
+/**
+ * Mirrors SettlementPage's payeeKey: requester plus bank account (vendors by account alone),
+ * so namesakes stay apart. The payee name stands in when the source request is not loaded.
+ */
+function payeeIdentity(s: Settlement, originalRequests: PaymentRequest[]) {
+  const req = originalRequests.find((r) => s.requestIds.includes(r.id))
+  const who = !req ? s.payee : req.isVendorRequest ? 'vendor' : req.requestedBy.uid
+  return `${who}|${s.bankName ?? ''}|${s.bankAccount ?? ''}`
+}
+
+/** One display name per distinct payee. */
+export function uniquePayees(settlements: Settlement[], originalRequests: PaymentRequest[]) {
+  const names = new Map<string, string>()
+  for (const s of settlements) {
+    const key = payeeIdentity(s, originalRequests)
+    if (!names.has(key)) names.set(key, s.payee)
+  }
+  return [...names.values()]
 }
 
 /** One combined form only works for a single payee approved by a single approver. */
@@ -36,7 +52,7 @@ export function needsIndividualForms(
   originalRequests: PaymentRequest[]
 ) {
   return (
-    uniquePayees(settlements).length > 1 ||
+    uniquePayees(settlements, originalRequests).length > 1 ||
     uniqueApproverIds(settlements, originalRequests).length > 1
   )
 }

@@ -40,6 +40,7 @@ import { useRequestItems, type ItemUpdate } from '../components/requestForm/useR
 import { useRequestSubmission } from '../components/requestForm/useRequestSubmission'
 import { sumByCurrency } from '../lib/currency'
 import { staleRouteMapPaths } from '../lib/routePaths'
+import { isProjectClosed } from '../lib/projectClosed'
 import { RESUBMITTABLE_STATUSES } from '../lib/roles'
 import TextLink from '../components/TextLink'
 
@@ -68,6 +69,7 @@ export default function ResubmitPage() {
         </div>
       </Layout>
     )
+  if (isProjectClosed(currentProject)) return <Layout>{null}</Layout>
   if (!original) return notice(t('detail.notFound'))
   if (!RESUBMITTABLE_STATUSES.includes(original.status)) return notice(t('approval.rejectedOnly'))
   if (original.requestedBy.uid !== user?.uid) return notice(t('detail.notFound'))
@@ -162,21 +164,21 @@ function ResubmitForm({ original }: { original: PaymentRequest }) {
     values.committee !== original.committee ||
     comments !== original.comments
   const hasChanges =
-    requesterOrCommentsChanged || files.length > 0 || itemsDiffer(original.items, validItems)
-  const hasUnsavedInput =
-    hasChanges ||
+    requesterOrCommentsChanged ||
+    files.length > 0 ||
     vendorBankBookFile !== null ||
     inlineBankBookFile !== null ||
-    inlineSignature !== ''
+    inlineSignature !== '' ||
+    itemsDiffer(original.items, validItems)
 
   const blocker = useBlocker(({ nextLocation }) => {
     if (submitting) return false
     if (showConfirm) return true
     if (nextLocation.pathname.startsWith('/request/')) return false
-    return hasUnsavedInput
+    return hasChanges
   })
 
-  useBeforeUnloadGuard(useCallback(() => hasUnsavedInput, [hasUnsavedInput]))
+  useBeforeUnloadGuard(useCallback(() => hasChanges, [hasChanges]))
 
   const patchValues = (patch: Partial<RequesterValues>) => {
     setValues((prev) => ({ ...prev, ...patch }))

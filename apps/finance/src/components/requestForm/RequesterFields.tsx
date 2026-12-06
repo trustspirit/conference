@@ -4,7 +4,13 @@ import type { Committee } from '../../types'
 import BankSelect from '../BankSelect'
 import CommitteeSelect from '../CommitteeSelect'
 import { formatBankAccount, formatPhone } from '../../lib/utils'
-import type { FieldError, RequestFormField, RequesterValues } from './requestFormModel'
+import {
+  parseIsoDate,
+  toIsoDate,
+  type FieldError,
+  type RequestFormField,
+  type RequesterValues
+} from './requestFormModel'
 
 interface Props {
   values: RequesterValues
@@ -13,19 +19,6 @@ interface Props {
   errors: FieldError[]
   isVendorRequest: boolean
   isCorporateCard: boolean
-}
-
-/** Local-calendar parse/format so the stored 'YYYY-MM-DD' string round-trips unchanged. */
-function parseIsoDate(value: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : null
-}
-
-function toIsoDate(date: Date | null): string {
-  if (!date) return ''
-  const mm = String(date.getMonth() + 1).padStart(2, '0')
-  const dd = String(date.getDate()).padStart(2, '0')
-  return `${date.getFullYear()}-${mm}-${dd}`
 }
 
 export default function RequesterFields({
