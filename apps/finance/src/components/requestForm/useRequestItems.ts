@@ -10,6 +10,11 @@ export function useRequestItems(initialItems: () => RequestItem[]) {
     const initial = initialItems()
     return initial.length > 0 ? initial : [emptyItem()]
   })
+  // Stable React keys for the rows (ItemRow keeps per-row state); kept out of RequestItem
+  // because items are persisted.
+  const nextKeyRef = useRef(0)
+  const newKey = () => nextKeyRef.current++
+  const [keys, setKeys] = useState<number[]>(() => items.map(newKey))
   /** Kakao route polylines keyed by row index; read when the route map images are drawn. */
   const routePathsRef = useRef(new Map<number, number[]>())
 
@@ -27,10 +32,13 @@ export function useRequestItems(initialItems: () => RequestItem[]) {
     const next = items.filter((_, i) => i !== index)
     routePathsRef.current = remapRoutePaths(items, routePathsRef.current, (_, i) => i !== index)
     setItems(next.length > 0 ? next : [emptyItem()])
+    setKeys(next.length > 0 ? keys.filter((_, i) => i !== index) : [newKey()])
   }
 
   const addItem = () => {
-    if (items.length < MAX_ITEMS) setItems([...items, emptyItem()])
+    if (items.length >= MAX_ITEMS) return
+    setItems([...items, emptyItem()])
+    setKeys([...keys, newKey()])
   }
 
   const setRoutePath = (index: number, path: number[] | undefined) => {
@@ -41,7 +49,8 @@ export function useRequestItems(initialItems: () => RequestItem[]) {
   const resetItems = () => {
     routePathsRef.current = new Map()
     setItems([emptyItem()])
+    setKeys([newKey()])
   }
 
-  return { items, updateItem, removeItem, addItem, setRoutePath, resetItems, routePathsRef }
+  return { items, keys, updateItem, removeItem, addItem, setRoutePath, resetItems, routePathsRef }
 }

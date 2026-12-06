@@ -9,6 +9,8 @@ import type { ItemUpdate } from './useRequestItems'
 
 interface Props {
   items: RequestItem[]
+  /** Stable row keys from useRequestItems, parallel to `items`. */
+  keys: number[]
   hint: ReactNode
   errors: FieldError[]
   perKmRate?: number
@@ -28,6 +30,7 @@ function keepEnterInsideRows(e: KeyboardEvent<HTMLDivElement>) {
 
 export default function RequestItemsSection({
   items,
+  keys,
   hint,
   errors,
   perKmRate,
@@ -61,7 +64,7 @@ export default function RequestItemsSection({
         onKeyDown={keepEnterInsideRows}
       >
         {items.map((item, i) => (
-          <div key={i} className="py-3 first:pt-0 sm:py-1" data-field={`item-${i}`}>
+          <div key={keys[i]} className="py-3 first:pt-0 sm:py-1" data-field={`item-${i}`}>
             <ItemRow
               index={i}
               item={item}

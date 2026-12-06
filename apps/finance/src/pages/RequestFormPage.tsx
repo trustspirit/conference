@@ -43,7 +43,7 @@ import { formatTotals, sumByCurrency } from '../lib/currency'
 import { isProjectClosed } from '../lib/projectClosed'
 import { canCreateVendorRequest } from '../lib/roles'
 
-const DRAFT_KEY = 'request-form-draft'
+const draftKey = (projectId: string | undefined) => `request-form-draft:${projectId ?? ''}`
 
 type RequestType = 'regular' | 'vendor' | 'corporate_card'
 
@@ -61,9 +61,9 @@ interface DraftData {
   savedAt: string
 }
 
-function loadDraft(): DraftData | null {
+function loadDraft(projectId: string | undefined): DraftData | null {
   try {
-    const raw = sessionStorage.getItem(DRAFT_KEY)
+    const raw = sessionStorage.getItem(draftKey(projectId))
     if (!raw) return null
     return JSON.parse(raw)
   } catch {
@@ -71,12 +71,15 @@ function loadDraft(): DraftData | null {
   }
 }
 
-function saveDraft(data: Omit<DraftData, 'savedAt'>) {
-  sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...data, savedAt: new Date().toISOString() }))
+function saveDraft(projectId: string | undefined, data: Omit<DraftData, 'savedAt'>) {
+  sessionStorage.setItem(
+    draftKey(projectId),
+    JSON.stringify({ ...data, savedAt: new Date().toISOString() })
+  )
 }
 
-function clearDraft() {
-  sessionStorage.removeItem(DRAFT_KEY)
+function clearDraft(projectId: string | undefined) {
+  sessionStorage.removeItem(draftKey(projectId))
 }
 
 const VENDOR_REQUESTER: Omit<RequesterValues, 'date'> = {
@@ -98,7 +101,8 @@ export default function RequestFormPage() {
   const projectRole = useProjectRole()
   const { data: myRequests = [] } = useMyRequests(currentProject?.id, user?.uid)
 
-  const [draft] = useState(loadDraft)
+  const projectId = currentProject?.id
+  const [draft] = useState(() => loadDraft(projectId))
   const [values, setValues] = useState<RequesterValues>(() => {
     const profile = profileRequesterValues(appUser)
     return {
@@ -110,7 +114,7 @@ export default function RequestFormPage() {
       committee: draft?.committee || profile.committee
     }
   })
-  const { items, updateItem, removeItem, addItem, setRoutePath, resetItems, routePathsRef } =
+  const { items, keys, updateItem, removeItem, addItem, setRoutePath, resetItems, routePathsRef } =
     useRequestItems(() => draft?.items ?? [])
   const [files, setFiles] = useState<File[]>([])
   const [comments, setComments] = useState(draft?.comments || '')
@@ -133,7 +137,7 @@ export default function RequestFormPage() {
   const prepare = usePrepareRequest()
   const { submitting, submit, splitDialogProps } = useRequestSubmission(() => {
     setSubmitted(true)
-    clearDraft()
+    clearDraft(projectId)
     toast({ variant: 'success', message: t('form.submitSuccess') })
     navigate('/')
   })
@@ -161,9 +165,9 @@ export default function RequestFormPage() {
 
   const saveDraftNow = useCallback(() => {
     if (!submitted && hasContent()) {
-      saveDraft({ ...values, items, comments, isVendorRequest, isCorporateCard })
+      saveDraft(projectId, { ...values, items, comments, isVendorRequest, isCorporateCard })
     }
-  }, [values, items, comments, isVendorRequest, isCorporateCard, hasContent, submitted])
+  }, [projectId, values, items, comments, isVendorRequest, isCorporateCard, hasContent, submitted])
 
   useEffect(() => {
     const timer = setTimeout(saveDraftNow, 500)
@@ -199,7 +203,7 @@ export default function RequestFormPage() {
   )
 
   const handleClearDraft = () => {
-    clearDraft()
+    clearDraft(projectId)
     setValues({ ...profileRequesterValues(appUser), date: todayIsoDate() })
     resetItems()
     setComments('')
@@ -381,6 +385,7 @@ export default function RequestFormPage() {
 
           <RequestItemsSection
             items={items}
+            keys={keys}
             hint={`${t('form.itemsHint')}. (${t('form.currencyToggleHint')}.)`}
             errors={errors.filter((e) => e.field === 'items')}
             perKmRate={currentProject?.perKmRate}

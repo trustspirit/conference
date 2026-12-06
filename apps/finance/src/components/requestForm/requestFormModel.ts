@@ -80,7 +80,11 @@ export function validateRequestForm(input: ValidationInput, t: TFunction): Field
   const validRows = items
     .map((item, index) => ({ item, index }))
     .filter(({ item }) => isValidItem(item))
-  if (validRows.length === 0) add('items', 'validation.itemsRequired', 0)
+  const incompleteIndex = items.findIndex(
+    (item) => !isValidItem(item) && (!!item.description || item.amount > 0)
+  )
+  if (incompleteIndex >= 0) add('items', 'validation.itemIncomplete', incompleteIndex)
+  else if (validRows.length === 0) add('items', 'validation.itemsRequired', 0)
 
   const missingBudgetCode = validRows.find(({ item }) => !item.budgetCode)
   if (missingBudgetCode) add('items', 'validation.budgetCodeRequired', missingBudgetCode.index)
@@ -109,7 +113,11 @@ export function validateRequestForm(input: ValidationInput, t: TFunction): Field
     add('receipts', 'validation.receiptsRequired')
 
   const hasSignature = !!appUser?.signature || (!isVendorRequest && !!input.inlineSignature)
-  if (!hasSignature) add('signature', 'validation.signatureRequired')
+  if (!hasSignature)
+    add(
+      'signature',
+      isVendorRequest ? 'validation.vendorSignatureRequired' : 'validation.signatureRequired'
+    )
 
   if (isVendorRequest) {
     if (!input.hasVendorBankBook) add('vendorBankBook', 'validation.vendorBankBookRequired')

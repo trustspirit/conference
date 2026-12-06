@@ -89,8 +89,11 @@ export default function ReceiptsPage() {
 
   const rows: ReceiptRow[] = useMemo(() => {
     const requests = data?.pages.flatMap((p) => p.items) ?? []
+    // A resubmission reuses its original's receipts, so the replaced original is hidden.
+    const resubmittedIds = new Set(requests.map((r) => r.originalRequestId).filter(Boolean))
     const result: ReceiptRow[] = []
-    for (const req of requests.filter((r) => r.status !== 'cancelled')) {
+    for (const req of requests) {
+      if (req.status === 'cancelled' || resubmittedIds.has(req.id)) continue
       for (const receipt of req.receipts) {
         result.push({
           receipt,
@@ -263,7 +266,7 @@ export default function ReceiptsPage() {
         />
       ) : error && !data ? (
         <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
-      ) : filtered.length === 0 ? (
+      ) : filtered.length === 0 && !hasNextPage ? (
         <EmptyState title={t('receipts.noReceipts')} />
       ) : (
         <>

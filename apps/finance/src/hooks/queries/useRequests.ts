@@ -43,6 +43,7 @@ export function invalidateRequestCaches(
   queryClient.invalidateQueries({ queryKey: ['requests', projectId] })
   queryClient.invalidateQueries({ queryKey: ['requests', 'byIds'] })
   queryClient.invalidateQueries({ queryKey: ['requests', 'resubmissionCount'] })
+  queryClient.invalidateQueries({ queryKey: ['requests', 'ownResubmission'] })
   if (requestId) {
     queryClient.invalidateQueries({ queryKey: queryKeys.requests.detail(requestId) })
   }

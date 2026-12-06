@@ -101,7 +101,20 @@ describe('validateRequestForm', () => {
       },
       t
     )
-    expect(errors.map((e) => e.field)).toEqual(['signature'])
+    expect(errors).toEqual([{ field: 'signature', message: 'validation.vendorSignatureRequired' }])
+  })
+
+  it('flags a partially filled row instead of dropping it, but ignores a blank one', () => {
+    const blank = { description: '', budgetCode: 0, amount: 0 }
+    const errorsFor = (partial: RequestItem) =>
+      validateRequestForm({ ...base, items: [item, blank, partial] }, t)
+    expect(errorsFor({ description: '', budgetCode: 5200, amount: 3000 })).toEqual([
+      { field: 'items', message: 'validation.itemIncomplete', itemIndex: 2 }
+    ])
+    expect(errorsFor({ description: 'taxi', budgetCode: 0, amount: 0 })).toEqual([
+      { field: 'items', message: 'validation.itemIncomplete', itemIndex: 2 }
+    ])
+    expect(validateRequestForm({ ...base, items: [item, blank] }, t)).toEqual([])
   })
 
   it('does not require receipts when only car transport is claimed', () => {

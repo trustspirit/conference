@@ -108,9 +108,8 @@ function ResubmitForm({ original }: { original: PaymentRequest }) {
     date: original.date,
     committee: original.committee
   })
-  const { items, updateItem, removeItem, addItem, setRoutePath, routePathsRef } = useRequestItems(
-    () => original.items
-  )
+  const { items, keys, updateItem, removeItem, addItem, setRoutePath, routePathsRef } =
+    useRequestItems(() => original.items)
   const [files, setFiles] = useState<File[]>([])
   const [comments, setComments] = useState(original.comments)
   const [showConfirm, setShowConfirm] = useState(false)
@@ -286,6 +285,7 @@ function ResubmitForm({ original }: { original: PaymentRequest }) {
 
         <RequestItemsSection
           items={items}
+          keys={keys}
           hint={`(${t('form.currencyToggleHint')}.)`}
           errors={errors.filter((e) => e.field === 'items')}
           perKmRate={currentProject?.perKmRate}

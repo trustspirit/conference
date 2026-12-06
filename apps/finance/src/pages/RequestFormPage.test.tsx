@@ -46,7 +46,7 @@ vi.mock('trust-ui-react', async (importOriginal) => ({
 describe('RequestFormPage', () => {
   it('keeps the draft when the user leaves through the dialog', () => {
     const draft = JSON.stringify({ comments: 'taxi', items: [], savedAt: '' })
-    sessionStorage.setItem('request-form-draft', draft)
+    sessionStorage.setItem('request-form-draft:p1', draft)
     const router = createMemoryRouter(
       [
         { path: '/', element: <p>home page</p> },
@@ -64,6 +64,6 @@ describe('RequestFormPage', () => {
     fireEvent.click(screen.getByRole('button', { name: ko.form.leavePage }))
 
     expect(screen.getByText('home page')).toBeInTheDocument()
-    expect(JSON.parse(sessionStorage.getItem('request-form-draft')!).comments).toBe('taxi')
+    expect(JSON.parse(sessionStorage.getItem('request-form-draft:p1')!).comments).toBe('taxi')
   })
 })

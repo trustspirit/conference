@@ -108,11 +108,7 @@ export default function MyRequestsList() {
   }
 
   const firestoreStatus: RequestStatus | RequestStatus[] | undefined =
-    filter === 'all'
-      ? undefined
-      : filter === 'rejected'
-        ? ['rejected', 'force_rejected', 'cancelled']
-        : filter
+    filter === 'all' ? undefined : filter === 'rejected' ? ['rejected', 'force_rejected'] : filter
 
   const {
     data,

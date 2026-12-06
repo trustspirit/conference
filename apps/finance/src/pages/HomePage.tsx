@@ -14,6 +14,7 @@ import { useJoinRequests } from '../hooks/queries/useSignupRequest'
 import { useBudgetUsage } from '../hooks/useBudgetUsage'
 import Layout from '../components/Layout'
 import TextLink from '../components/TextLink'
+import LoadErrorBanner from '../components/LoadErrorBanner'
 import MyRequestsList from '../components/myRequests/MyRequestsList'
 import { HomeSkeleton, TextSkeleton } from '../components/skeletons'
 import { can } from '../lib/permissions'
@@ -63,13 +64,25 @@ function Section({
   )
 }
 
-function Tasks({ counts }: { counts: Partial<Record<HomeTask, number>> }) {
+function Tasks({
+  counts,
+  failed,
+  onRetry,
+  retrying
+}: {
+  counts: Partial<Record<HomeTask, number>>
+  failed: boolean
+  onRetry: () => void
+  retrying: boolean
+}) {
   const { t } = useTranslation()
   const tasks = TASK_ORDER.filter((task) => counts[task] !== undefined)
   const anything = tasks.some((task) => (counts[task] ?? 0) > 0)
   return (
     <Section title={t('home.tasksTitle')}>
-      {anything ? (
+      {failed ? (
+        <LoadErrorBanner onRetry={onRetry} retrying={retrying} />
+      ) : anything ? (
         <ul className="divide-y divide-finance-border border-y border-finance-border">
           {tasks.map((task) => {
             const n = counts[task] ?? 0
@@ -276,6 +289,10 @@ export default function HomePage() {
     [role, uid, open.data, approved.data, joins.data, currentProject]
   )
 
+  const taskQueries = [open, approved, joins]
+  const failedTaskQueries = taskQueries.filter((q) => q.isError && !q.data)
+  const retryTasks = () => failedTaskQueries.forEach((q) => q.refetch())
+
   const loading =
     projectsLoading ||
     !appUser ||
@@ -336,7 +353,14 @@ export default function HomePage() {
             </div>
           )}
           {currentProject && showTasks && <StageDoneNotice />}
-          {currentProject && showTasks && <Tasks counts={counts} />}
+          {currentProject && showTasks && (
+            <Tasks
+              counts={counts}
+              failed={failedTaskQueries.length > 0}
+              onRetry={retryTasks}
+              retrying={failedTaskQueries.some((q) => q.isFetching)}
+            />
+          )}
           {currentProject && can(role, 'project.viewDashboard') && (
             <Budget totalBudget={currentProject.budgetConfig?.totalBudget || 0} />
           )}

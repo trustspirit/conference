@@ -260,7 +260,9 @@ export async function captureAndUploadRouteMaps(
       !detail ||
       detail.transportType !== 'car' ||
       !detail.departureCoord ||
-      !detail.destinationCoord
+      !detail.destinationCoord ||
+      // An unchanged route keeps its map; ItemRow drops the image when the route changes.
+      (detail.routeMapImage && !routePaths.has(i))
     ) {
       continue
     }

@@ -1,4 +1,4 @@
-import { useState, useEffect, useId } from 'react'
+import { useState, useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Currency, RequestItem, TransportDetail, TransportType, TripType } from '../types'
 import { BUDGET_CODES } from '../constants/budgetCodes'
@@ -82,7 +82,12 @@ export default function ItemRow({
   const itemCurrency: Currency = isAmountDisabled ? 'KRW' : getItemCurrency(item)
 
   const applyTransportPatch = (prev: RequestItem, patch: Partial<TransportDetail>): RequestItem => {
-    const updated = { ...(prev.transportDetail || emptyTransportDetail()), ...patch }
+    const before = prev.transportDetail || emptyTransportDetail()
+    const updated = { ...before, ...patch }
+    const routeChanged = (['departureCoord', 'destinationCoord', 'transportType'] as const).some(
+      (key) => key in patch && JSON.stringify(patch[key]) !== JSON.stringify(before[key])
+    )
+    if (routeChanged) delete updated.routeMapImage
     if (patch.transportType === 'public') {
       delete updated.distanceKm
       delete updated.departureCoord
@@ -145,9 +150,23 @@ export default function ItemRow({
     }
   }, [isTransport, isCar])
 
+  const lookupKey = [
+    detail.departureCoord?.lat,
+    detail.departureCoord?.lng,
+    detail.destinationCoord?.lat,
+    detail.destinationCoord?.lng,
+    detail.transportType
+  ].join()
+  // A loaded row whose distance and map were already computed (e.g. a rejected request
+  // being resubmitted) must keep its amount until the route itself changes. Comparing
+  // keys rather than a "first run" flag keeps StrictMode's double mount from looking up.
+  const skipLookupKeyRef = useRef(detail.distanceKm && detail.routeMapImage ? lookupKey : null)
+
   useEffect(() => {
     const depCoord = detail.departureCoord
     const destCoord = detail.destinationCoord
+    if (lookupKey === skipLookupKeyRef.current) return
+    skipLookupKeyRef.current = null
     if (!depCoord || !destCoord || !isCar) return
 
     // Per-run flag so a late response can't overwrite a newer distance.
@@ -187,13 +206,7 @@ export default function ItemRow({
     }
     // Only a coordinate or mode change warrants a new (billed) route lookup.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    detail.departureCoord?.lat,
-    detail.departureCoord?.lng,
-    detail.destinationCoord?.lat,
-    detail.destinationCoord?.lng,
-    detail.transportType
-  ])
+  }, [lookupKey])
 
   const amountPlaceholder = isAmountDisabled
     ? t('field.carAmountAutoCalc')
