@@ -1,87 +1,28 @@
 import { AppUser, ProjectRole, Committee, Project, RequestStatus, SystemRole } from '../types'
+import { PROJECT_ROLES } from '../../functions/src/shared/roles'
 import { ACTION_PERMISSIONS } from './permissions'
+
+export {
+  DEFAULT_APPROVAL_THRESHOLD,
+  canApproveDirectorRequest,
+  canFinalApproveCommittee,
+  canFinalApproveRequest,
+  canReviewCommittee,
+  canSeeCommitteeRequests,
+  exceedsApprovalThreshold,
+  isDirectorRole,
+  krwEquivalent
+} from '../../functions/src/shared/roles'
+export { RESUBMITTABLE_STATUSES } from '../../functions/src/shared/requestStatus'
 
 export function effectiveSystemRole(appUser: AppUser | null | undefined): SystemRole | null {
   if (!appUser) return null
   return appUser.systemRole ?? null
 }
 
-/** Default amount threshold: requests above this require director/executive/admin approval */
-export const DEFAULT_APPROVAL_THRESHOLD = 600000
-
-/** Check if role has admin-level privileges */
-function isAdmin(role: ProjectRole): boolean {
-  return role === 'admin'
-}
-
-/** Can review a specific committee's requests */
-export function canReviewCommittee(role: ProjectRole, committee: Committee): boolean {
-  if (isAdmin(role) || role === 'finance_prep') return true
-  if (role === 'finance_ops' && committee === 'operations') return true
-  return false
-}
-
-/** Can final-approve a specific committee's requests (ignoring amount) */
-export function canFinalApproveCommittee(role: ProjectRole, committee: Committee): boolean {
-  if (isAdmin(role) || role === 'executive') return true
-  if (role === 'session_director' && committee === 'operations') return true
-  if (role === 'logistic_admin' && committee === 'preparation') return true
-  if (role === 'approver_ops' && committee === 'operations') return true
-  if (role === 'approver_prep' && committee === 'preparation') return true
-  return false
-}
-
 export function approvalUsdRate(project: Pick<Project, 'usdToKrwRate'> | null | undefined): number {
   const rate = project?.usdToKrwRate
   return typeof rate === 'number' && rate > 0 ? rate : 0
-}
-
-/** KRW total with USD converted at the conference rate; null when USD has no rate to convert with. */
-export function krwEquivalent(amount: number, amountUsd = 0, usdRate = 0): number | null {
-  if (!(amountUsd > 0)) return amount
-  return usdRate > 0 ? amount + amountUsd * usdRate : null
-}
-
-/** Mirrors firestore.rules withinApprovalThreshold: an unconvertible USD amount counts as above. */
-export function exceedsApprovalThreshold(
-  amount: number,
-  threshold: number,
-  amountUsd = 0,
-  usdRate = 0
-): boolean {
-  const krw = krwEquivalent(amount, amountUsd, usdRate)
-  return krw === null || (threshold > 0 && krw > threshold)
-}
-
-/** Can final-approve a specific request considering both committee and amount. */
-export function canFinalApproveRequest(
-  role: ProjectRole,
-  committee: Committee,
-  amount: number,
-  threshold = DEFAULT_APPROVAL_THRESHOLD,
-  amountUsd = 0,
-  usdRate = 0
-): boolean {
-  if (!canFinalApproveCommittee(role, committee)) return false
-  if (exceedsApprovalThreshold(amount, threshold, amountUsd, usdRate)) {
-    return (
-      isAdmin(role) ||
-      role === 'executive' ||
-      role === 'session_director' ||
-      role === 'logistic_admin'
-    )
-  }
-  return true
-}
-
-/** Roles whose own requests need executive/admin approval (see canApproveDirectorRequest). */
-export function isDirectorRole(role: ProjectRole | null | undefined): boolean {
-  return role === 'session_director' || role === 'logistic_admin'
-}
-
-/** Can final-approve a request filed by a director (session_director/logistic_admin) — only executive/admin */
-export function canApproveDirectorRequest(role: ProjectRole): boolean {
-  return isAdmin(role) || role === 'executive'
 }
 
 /** Committee approvers read only their own committee's settlements; other readers see all. */
@@ -91,28 +32,10 @@ export function settlementCommitteeScope(role: ProjectRole | null): Committee | 
   return undefined
 }
 
-/** Can see a committee's requests in admin views (reviewer or final approver) */
-export function canSeeCommitteeRequests(role: ProjectRole, committee: Committee): boolean {
-  return canReviewCommittee(role, committee) || canFinalApproveCommittee(role, committee)
-}
-
 /** Can access admin menu (any non-user role) */
 export function isStaff(role: ProjectRole): boolean {
   return role !== 'user'
 }
-
-/** Project roles, least → most privileged (super_admin is a system role, not listed). */
-export const ALL_ROLES: ProjectRole[] = [
-  'user',
-  'finance_ops',
-  'approver_ops',
-  'finance_prep',
-  'approver_prep',
-  'session_director',
-  'logistic_admin',
-  'executive',
-  'admin'
-]
 
 /**
  * Roles allowed on each role-guarded route. App.tsx guards the routes and the
@@ -127,7 +50,7 @@ export type GuardedRoute =
   | 'settlements'
 
 export const ROUTE_ROLES: Record<GuardedRoute, ProjectRole[]> = {
-  adminRequests: ALL_ROLES.filter((role) => role !== 'user'),
+  adminRequests: PROJECT_ROLES.filter((role) => role !== 'user'),
   dashboard: [
     ...new Set([
       ...ACTION_PERMISSIONS['project.viewDashboard'],
@@ -146,7 +69,7 @@ export function canOpenRoute(role: ProjectRole | null, route: GuardedRoute): boo
 
 /** Can create vendor requests (prep committee all + ops finance/approver + admins) */
 export function canCreateVendorRequest(role: ProjectRole, committee?: Committee): boolean {
-  if (isAdmin(role)) return true
+  if (role === 'admin') return true
   if (
     ['finance_prep', 'approver_prep', 'logistic_admin', 'finance_ops', 'approver_ops'].includes(
       role
@@ -157,13 +80,6 @@ export function canCreateVendorRequest(role: ProjectRole, committee?: Committee)
   if (role === 'user' && committee === 'preparation') return true
   return false
 }
-
-/** Closed statuses the requester may resubmit from (mirrored in functions/src/index.ts). */
-export const RESUBMITTABLE_STATUSES: readonly RequestStatus[] = [
-  'rejected',
-  'cancelled',
-  'force_rejected'
-]
 
 /** Statuses a super_admin may permanently delete (initial/terminal states only) */
 export const DELETABLE_STATUSES: readonly RequestStatus[] = [

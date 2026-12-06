@@ -31,6 +31,8 @@ import { DELETABLE_STATUSES } from '../../lib/roles'
 import { buildRejectUpdate, buildForceRejectUpdate } from '../../lib/rejectUpdate'
 import { queryKeys } from './queryKeys'
 import type { PaymentRequest, ReceiptDisplaySizes, RequestStatus } from '../../types'
+import { COLLECTIONS } from '../../../functions/src/shared/collections'
+import { isRequestStatus } from '../../../functions/src/shared/requestStatus'
 
 const PAGE_SIZE = 20
 
@@ -70,7 +72,7 @@ export async function fetchAllRequests(
 ): Promise<PaymentRequest[]> {
   const committeeConstraint = committee ? [where('committee', '==', committee)] : []
   const q = query(
-    collection(db, 'requests'),
+    collection(db, COLLECTIONS.requests),
     where('projectId', '==', projectId),
     ...committeeConstraint,
     orderBy('createdAt', 'desc')
@@ -96,7 +98,7 @@ export function useRequestsByStatus(
     queryKey: queryKeys.requests.byStatus(projectId!, statusKey, committee),
     queryFn: async () => {
       const q = query(
-        collection(db, 'requests'),
+        collection(db, COLLECTIONS.requests),
         where('projectId', '==', projectId),
         where('status', 'in', [...statuses]),
         ...(committee ? [where('committee', '==', committee)] : []),
@@ -114,7 +116,10 @@ export function useResubmissionCount(requestId: string | undefined, enabled: boo
   return useQuery({
     queryKey: queryKeys.requests.resubmissionCount(requestId!),
     queryFn: async () => {
-      const q = query(collection(db, 'requests'), where('originalRequestId', '==', requestId))
+      const q = query(
+        collection(db, COLLECTIONS.requests),
+        where('originalRequestId', '==', requestId)
+      )
       const snap = await getCountFromServer(q)
       return snap.data().count
     },
@@ -128,7 +133,7 @@ export function useOwnResubmission(requestId: string | undefined, uid: string | 
     queryKey: queryKeys.requests.ownResubmission(requestId!, uid!),
     queryFn: async () => {
       const q = query(
-        collection(db, 'requests'),
+        collection(db, COLLECTIONS.requests),
         where('requestedBy.uid', '==', uid),
         where('originalRequestId', '==', requestId),
         limit(1)
@@ -145,7 +150,7 @@ export function useMyRequests(projectId: string | undefined, uid: string | undef
     queryKey: queryKeys.requests.byUser(projectId!, uid!),
     queryFn: async () => {
       const q = query(
-        collection(db, 'requests'),
+        collection(db, COLLECTIONS.requests),
         where('projectId', '==', projectId),
         where('requestedBy.uid', '==', uid),
         orderBy('createdAt', 'desc')
@@ -162,7 +167,7 @@ export function useApprovedRequests(projectId: string | undefined) {
     queryKey: queryKeys.requests.approved(projectId!),
     queryFn: async () => {
       const q = query(
-        collection(db, 'requests'),
+        collection(db, COLLECTIONS.requests),
         where('projectId', '==', projectId),
         where('status', '==', 'approved'),
         orderBy('createdAt', 'desc')
@@ -220,7 +225,7 @@ export function useInfiniteRequests(
       if (pageParam) constraints.push(startAfter(pageParam))
       constraints.push(limit(PAGE_SIZE))
 
-      const q = query(collection(db, 'requests'), ...constraints)
+      const q = query(collection(db, COLLECTIONS.requests), ...constraints)
       const snap = await getDocs(q)
       const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as PaymentRequest)
       return { items, lastDoc: snap.docs[snap.docs.length - 1] ?? null }
@@ -256,7 +261,7 @@ export function useInfiniteMyRequests(
       if (pageParam) constraints.push(startAfter(pageParam))
       constraints.push(limit(PAGE_SIZE))
 
-      const q = query(collection(db, 'requests'), ...constraints)
+      const q = query(collection(db, COLLECTIONS.requests), ...constraints)
       const snap = await getDocs(q)
       const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as PaymentRequest)
       return { items, lastDoc: snap.docs[snap.docs.length - 1] ?? null }
@@ -273,7 +278,7 @@ export function useRequest(id: string | undefined) {
   return useQuery({
     queryKey: queryKeys.requests.detail(id!),
     queryFn: async () => {
-      const snap = await getDoc(doc(db, 'requests', id!))
+      const snap = await getDoc(doc(db, COLLECTIONS.requests, id!))
       if (!snap.exists()) return null
       return { id: snap.id, ...snap.data() } as PaymentRequest
     },
@@ -294,7 +299,7 @@ export function useCreateRequests() {
       requests: Array<Omit<PaymentRequest, 'id' | 'createdAt'> & { createdAt?: unknown }>
     ) => {
       const batch = writeBatch(db)
-      const refs = requests.map(() => doc(collection(db, 'requests')))
+      const refs = requests.map(() => doc(collection(db, COLLECTIONS.requests)))
       requests.forEach((data, i) => {
         batch.set(refs[i], stripUndefined({ ...data, createdAt: serverTimestamp() }))
       })
@@ -328,12 +333,12 @@ function useRequestTransition<P extends TransitionParams>(
 
   return useMutation({
     mutationFn: async (params: P) => {
-      const ref = doc(db, 'requests', params.requestId)
+      const ref = doc(db, COLLECTIONS.requests, params.requestId)
       await runTransaction(db, async (tx) => {
         const snap = await tx.get(ref)
         if (!snap.exists()) throw new Error('not_found')
-        const status = snap.data().status as RequestStatus
-        if (!from.includes(status)) throw new Error('already_processed')
+        const status: unknown = snap.get('status')
+        if (!isRequestStatus(status) || !from.includes(status)) throw new Error('already_processed')
         tx.update(ref, update(params, status))
       })
     },
@@ -394,13 +399,13 @@ export function useDeleteRequest() {
       const { request } = params
 
       const resubQuery = query(
-        collection(db, 'requests'),
+        collection(db, COLLECTIONS.requests),
         where('originalRequestId', '==', request.id)
       )
       const resubSnap = await getDocs(resubQuery)
       const resubIds = resubSnap.docs.map((d) => d.id)
 
-      const targetRef = doc(db, 'requests', request.id)
+      const targetRef = doc(db, COLLECTIONS.requests, request.id)
       await runTransaction(db, async (tx) => {
         const targetSnap = await tx.get(targetRef)
         if (!targetSnap.exists()) throw new Error('not_found')
@@ -410,7 +415,7 @@ export function useDeleteRequest() {
           throw new Error('not_deletable')
         }
         for (const childId of resubIds) {
-          const childRef = doc(db, 'requests', childId)
+          const childRef = doc(db, COLLECTIONS.requests, childId)
           const childSnap = await tx.get(childRef)
           if (!childSnap.exists()) continue
           if (childSnap.data().originalRequestId === request.id) {
@@ -435,7 +440,7 @@ export function useUpdateRequestReceiptDisplaySizes() {
       projectId: string
       receiptDisplaySizes: ReceiptDisplaySizes
     }) => {
-      await updateDoc(doc(db, 'requests', params.requestId), {
+      await updateDoc(doc(db, COLLECTIONS.requests, params.requestId), {
         receiptDisplaySizes: params.receiptDisplaySizes
       })
     },

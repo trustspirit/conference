@@ -13,6 +13,7 @@ import {
 import type { RequestStatus } from '../types'
 import { isStaff } from '../lib/roles'
 import { resolveUsdToKrwRate } from '../components/dashboard/opsBudgetSelectors'
+import { COLLECTIONS } from '../../functions/src/shared/collections'
 
 export type { BudgetUsage }
 
@@ -22,7 +23,7 @@ async function sumRequests(
   withUsd: boolean
 ): Promise<{ krw: number; usd: number }> {
   const q = query(
-    collection(db, 'requests'),
+    collection(db, COLLECTIONS.requests),
     where('projectId', '==', projectId),
     where('status', 'in', [...statuses])
   )

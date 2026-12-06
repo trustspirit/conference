@@ -1,6 +1,6 @@
-export type SystemRole = 'super_admin' | 'admin' | 'member' | null
+import type { SystemRole } from '../shared/roles'
 
-const PROTECTED_FROM_ADMINS: SystemRole[] = ['admin', 'super_admin']
+const PROTECTED_FROM_ADMINS: (SystemRole | null)[] = ['admin', 'super_admin']
 
 export interface ProjectMembership {
   projectId: string
@@ -15,9 +15,9 @@ export type DeleteDenial = 'self' | 'protected_target' | 'not_admin'
  */
 export function accountDeletionDenial(params: {
   callerUid: string
-  callerRole: SystemRole
+  callerRole: SystemRole | null
   targetUid: string
-  targetRole: SystemRole
+  targetRole: SystemRole | null
 }): DeleteDenial | null {
   const { callerUid, callerRole, targetUid, targetRole } = params
   if (callerUid === targetUid) return 'self'
@@ -35,7 +35,7 @@ export function accountDeletionDenial(params: {
 export function accountsToPurgeWithProject(params: {
   projectId: string
   memberUids: string[]
-  roles: Record<string, SystemRole>
+  roles: Record<string, SystemRole | null>
   otherProjects: ProjectMembership[]
 }): string[] {
   const { projectId, memberUids, roles, otherProjects } = params

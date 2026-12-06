@@ -25,6 +25,7 @@ import SettlementReviewStep from '../components/settlement/SettlementReviewStep'
 import SettlementSummary from '../components/settlement/SettlementSummary'
 import { formatTotals } from '../lib/currency'
 import UnsavedChangesGuard from '../components/settings/UnsavedChangesGuard'
+import { COLLECTIONS } from '../../functions/src/shared/collections'
 
 type ReviewPhase = 'select' | 'review' | 'summary'
 
@@ -260,7 +261,7 @@ export default function SettlementPage() {
       await Promise.all(
         requesterUids.map(async (uid) => {
           try {
-            const snap = await getDoc(doc(db, 'users', uid))
+            const snap = await getDoc(doc(db, COLLECTIONS.users, uid))
             userDataMap.set(uid, snap.exists() ? (snap.data() as AppUser) : null)
           } catch {
             userDataMap.set(uid, null)

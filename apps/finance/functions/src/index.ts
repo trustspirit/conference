@@ -13,7 +13,8 @@ import { randomUUID } from 'node:crypto'
 import { splitCorporateCard, canSplitRequest, SplitValidationError } from './lib/splitCorporateCard'
 import { canReadStoragePath, isValidUploadTarget } from './lib/storageAccess'
 import { resolvePendingSignupRecipients } from './lib/pendingSignupRecipients'
-import { DASHBOARD_ROLES, resolveProjectRole } from './lib/projectRole'
+import { resolveProjectRole } from './lib/projectRole'
+import { ACTION_PERMISSIONS } from './shared/permissions'
 import {
   approvalMailRoles,
   approverUids,
@@ -30,11 +31,22 @@ import { newJoinRequest } from './lib/joinRequest'
 import { computeProjectStats, archiveProjectSummary } from './lib/projectSummary'
 import { isOwnBankBookPath, routeMapPathsOf, purgeablePathsOf } from './lib/storagePaths'
 import { totalsCorrection } from './lib/requestTotals'
+import { accountDeletionDenial, accountsToPurgeWithProject } from './lib/accountDeletion'
 import {
-  accountDeletionDenial,
-  accountsToPurgeWithProject,
+  ALLOWED_UPLOAD_TYPES,
+  MAX_UPLOAD_BYTES,
+  PROJECT_DELETION_GRACE_DAYS
+} from './shared/limits'
+import { RESUBMITTABLE_STATUSES, isRequestStatus, type RequestStatus } from './shared/requestStatus'
+import {
+  isCommittee,
+  isDirectorRole,
+  isProjectRole,
+  isSystemRole,
+  type Committee,
+  type ProjectRole,
   type SystemRole
-} from './lib/accountDeletion'
+} from './shared/roles'
 
 admin.initializeApp()
 
@@ -69,9 +81,6 @@ interface UploadResult {
   storagePath: string
   url: string
 }
-
-const MAX_UPLOAD_BYTES = 750 * 1024
-const ALLOWED_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'application/pdf'])
 
 // Verify file content matches its declared MIME using magic bytes — prevents a
 // client from uploading an arbitrary blob (e.g. an executable) labeled as image/png.
@@ -125,7 +134,7 @@ async function isReferencedBySettlement(storagePath: string): Promise<boolean> {
   try {
     const snap = await admin
       .firestore()
-      .collection('settlements')
+      .collection(COLLECTIONS.settlements)
       .where('bankBookUrl', '>=', prefix)
       .where('bankBookUrl', '<=', `${prefix}\uf8ff`)
       .limit(1)
@@ -148,7 +157,7 @@ async function uploadFileToStorage(file: FileInput, storagePath: string): Promis
   }
   const header = file.data.slice(0, commaIdx) // e.g. "data:image/png;base64"
   const declaredMime = header.split(';')[0].split(':')[1]
-  if (!ALLOWED_MIME_TYPES.has(declaredMime)) {
+  if (!ALLOWED_UPLOAD_TYPES.includes(declaredMime)) {
     throw new HttpsError('invalid-argument', `Disallowed file type: ${declaredMime}`)
   }
 
@@ -229,7 +238,7 @@ export const uploadBankBookV2 = onCall(async (request) => {
 
   // Delete the old bank book file. bankBookPath lives in a doc the user can write,
   // so only a path inside the caller's own bankbook folder is ever deleted.
-  const userDoc = await admin.firestore().doc(`users/${request.auth.uid}`).get()
+  const userDoc = await admin.firestore().doc(`${COLLECTIONS.users}/${request.auth.uid}`).get()
   const oldPath = userDoc.data()?.bankBookPath
   if (isOwnBankBookPath(request.auth.uid, oldPath) && !(await isReferencedBySettlement(oldPath))) {
     try {
@@ -279,8 +288,6 @@ export const uploadRouteMap = onCall(async (request) => {
   return await uploadFileToStorage(file, storagePath)
 })
 
-const RESUBMITTABLE_STATUSES = new Set(['rejected', 'cancelled', 'force_rejected'])
-
 // Delete route map files of a request the caller has replaced by a resubmission.
 // Only paths that this request's own items reference can be deleted, and only once
 // the request is in a terminal state — route maps of a live request are evidence.
@@ -294,12 +301,12 @@ export const deleteStorageFiles = onCall(async (request) => {
   }
   if (!Array.isArray(paths) || paths.length === 0) return { deleted: 0 }
 
-  const snap = await admin.firestore().doc(`requests/${requestId}`).get()
+  const snap = await admin.firestore().doc(`${COLLECTIONS.requests}/${requestId}`).get()
   const data = snap.data()
   if (!data || data.requestedBy?.uid !== request.auth.uid) {
     throw new HttpsError('permission-denied', 'Not authorized to delete these files')
   }
-  if (!RESUBMITTABLE_STATUSES.has(data.status)) {
+  if (!isRequestStatus(data.status) || !RESUBMITTABLE_STATUSES.includes(data.status)) {
     throw new HttpsError('failed-precondition', 'Request is still in progress')
   }
 
@@ -320,16 +327,16 @@ export const deleteStorageFiles = onCall(async (request) => {
 
 async function uidsWithProjectRoles(
   projectId: string | undefined | null,
-  roles: string[]
-): Promise<{ uid: string; role: string }[]> {
+  roles: readonly ProjectRole[]
+): Promise<{ uid: string; role: ProjectRole }[]> {
   if (!projectId) return []
   const db = admin.firestore()
-  const projDoc = await db.doc(`projects/${projectId}`).get()
+  const projDoc = await db.doc(`${COLLECTIONS.projects}/${projectId}`).get()
   const data = projDoc.data() ?? {}
-  const result: { uid: string; role: string }[] = []
+  const result: { uid: string; role: ProjectRole }[] = []
 
-  for (const [uid, r] of Object.entries((data.memberRoles ?? {}) as Record<string, string>)) {
-    if (roles.includes(r)) result.push({ uid, role: r })
+  for (const [uid, r] of Object.entries((data.memberRoles ?? {}) as Record<string, unknown>)) {
+    if (isProjectRole(r) && roles.includes(r)) result.push({ uid, role: r })
   }
 
   return result
@@ -342,7 +349,7 @@ function isProjectClosedData(data: FirebaseFirestore.DocumentData | undefined): 
 
 async function isProjectClosed(projectId: string | undefined | null): Promise<boolean> {
   if (!projectId) return false
-  const snap = await admin.firestore().doc(`projects/${projectId}`).get()
+  const snap = await admin.firestore().doc(`${COLLECTIONS.projects}/${projectId}`).get()
   return isProjectClosedData(snap.data())
 }
 
@@ -356,17 +363,16 @@ async function callerProjectRole(
   uid: string
 ): Promise<string | null> {
   const db = admin.firestore()
-  const userDoc = await db.doc(`users/${uid}`).get()
-  const systemRole = userDoc.data()?.systemRole
+  const userDoc = await db.doc(`${COLLECTIONS.users}/${uid}`).get()
+  const systemRole = getSystemRole(userDoc.data())
   if (systemRole === 'super_admin') return 'admin'
   if (!projectId) return null
-  const projDoc = await db.doc(`projects/${projectId}`).get()
+  const projDoc = await db.doc(`${COLLECTIONS.projects}/${projectId}`).get()
   return resolveProjectRole(systemRole, projDoc.data()?.memberRoles, uid)
 }
 
-function getSystemRole(d: FirebaseFirestore.DocumentData | undefined): string | null {
-  if (!d) return null
-  return d.systemRole ?? null
+function getSystemRole(d: FirebaseFirestore.DocumentData | undefined): SystemRole | null {
+  return isSystemRole(d?.systemRole) ? d.systemRole : null
 }
 
 async function assertCanReadStoragePath(uid: string, storagePath: string): Promise<void> {
@@ -378,11 +384,11 @@ async function assertCanReadStoragePath(uid: string, storagePath: string): Promi
   const db = admin.firestore()
   const bankBookOwner = storagePath.match(/^(?:vendor-)?bankbook\/([^/]+)\//)?.[1]
   const [userDoc, projectsSnap, ownerRequestsSnap] = await Promise.all([
-    db.doc(`users/${uid}`).get(),
-    db.collection('projects').get(),
+    db.doc(`${COLLECTIONS.users}/${uid}`).get(),
+    db.collection(COLLECTIONS.projects).get(),
     bankBookOwner && bankBookOwner !== uid
       ? db
-          .collection('requests')
+          .collection(COLLECTIONS.requests)
           .where('requestedBy.uid', '==', bankBookOwner)
           .select('projectId')
           .get()
@@ -449,35 +455,38 @@ export const downloadFileV2 = onCall(async (request) => {
 })
 
 // 삭제 즉시 리포트를 만들고, 복원되면 리포트를 지운다 (복원된 대회는 '지난 대회'가 아니므로).
-export const onProjectDeletionChange = onDocumentUpdated('projects/{projectId}', async (event) => {
-  const before = event.data?.before.data()
-  const after = event.data?.after.data()
-  if (!before || !after) return
-  const projectId = event.params.projectId
-  const db = admin.firestore()
+export const onProjectDeletionChange = onDocumentUpdated(
+  `${COLLECTIONS.projects}/{projectId}`,
+  async (event) => {
+    const before = event.data?.before.data()
+    const after = event.data?.after.data()
+    if (!before || !after) return
+    const projectId = event.params.projectId
+    const db = admin.firestore()
 
-  const wasDeleted = before.isActive === false && !!before.deletedAt
-  const isDeleted = after.isActive === false && !!after.deletedAt
+    const wasDeleted = before.isActive === false && !!before.deletedAt
+    const isDeleted = after.isActive === false && !!after.deletedAt
 
-  if (!wasDeleted && isDeleted) {
-    await archiveProjectSummary(db, projectId, after)
-  } else if (wasDeleted && !isDeleted) {
-    await db.doc(`projectSummaries/${projectId}`).delete()
+    if (!wasDeleted && isDeleted) {
+      await archiveProjectSummary(db, projectId, after)
+    } else if (wasDeleted && !isDeleted) {
+      await db.doc(`${COLLECTIONS.projectSummaries}/${projectId}`).delete()
+    }
   }
-})
+)
 
 // Project admins can both edit memberRoles and soft-delete their project, so neither
 // field can decide whose account the purge removes. Only a deletion made by a system
 // admin records the member list, server-side, in a collection clients cannot write.
 export const recordProjectPurgeScope = onDocumentUpdatedWithAuthContext(
-  'projects/{projectId}',
+  `${COLLECTIONS.projects}/{projectId}`,
   async (event) => {
     const before = event.data?.before.data()
     const after = event.data?.after.data()
     if (!before || !after) return
     const wasDeleted = before.isActive === false && !!before.deletedAt
     const isDeleted = after.isActive === false && !!after.deletedAt
-    const ref = admin.firestore().doc(`projectPurgeScopes/${event.params.projectId}`)
+    const ref = admin.firestore().doc(`${COLLECTIONS.projectPurgeScopes}/${event.params.projectId}`)
 
     if (wasDeleted && !isDeleted) {
       await ref.delete()
@@ -489,7 +498,7 @@ export const recordProjectPurgeScope = onDocumentUpdatedWithAuthContext(
     const deleterUid = event.authId
     const deleter =
       deleterUid && !deleterUid.includes('/')
-        ? await admin.firestore().doc(`users/${deleterUid}`).get()
+        ? await admin.firestore().doc(`${COLLECTIONS.users}/${deleterUid}`).get()
         : null
     const role = getSystemRole(deleter?.data())
     if (role !== 'admin' && role !== 'super_admin') return
@@ -501,19 +510,16 @@ export const recordProjectPurgeScope = onDocumentUpdatedWithAuthContext(
   }
 )
 
-// 삭제 후 이 기간(일)이 지나면 상세 데이터를 영구 삭제한다. 프론트의 PROJECT_DELETION_GRACE_DAYS와 같아야 한다.
-const PROJECT_PURGE_GRACE_DAYS = 10
-
 // 삭제 후 유예 기간이 지난 프로젝트의 상세 데이터 자동 정리 (매일 실행). 리포트는 삭제 시점에 이미 보존됨.
 export const cleanupDeletedProjects = onSchedule(
   { schedule: 'every 24 hours', timeoutSeconds: 540 },
   async () => {
     const db = admin.firestore()
     const cutoff = new Date()
-    cutoff.setDate(cutoff.getDate() - PROJECT_PURGE_GRACE_DAYS)
+    cutoff.setDate(cutoff.getDate() - PROJECT_DELETION_GRACE_DAYS)
 
     const snapshot = await db
-      .collection('projects')
+      .collection(COLLECTIONS.projects)
       .where('isActive', '==', false)
       .where('deletedAt', '<=', cutoff)
       .get()
@@ -524,7 +530,7 @@ export const cleanupDeletedProjects = onSchedule(
 
       // Fallback for projects deleted before onProjectDeletionChange existed; skip on failure so it retries.
       try {
-        const existing = await db.doc(`projectSummaries/${projectId}`).get()
+        const existing = await db.doc(`${COLLECTIONS.projectSummaries}/${projectId}`).get()
         if (!existing.exists) await archiveProjectSummary(db, projectId, projectDoc.data())
       } catch (err) {
         console.error(`Failed to archive summary for ${projectId}; skipping deletion`, err)
@@ -534,7 +540,10 @@ export const cleanupDeletedProjects = onSchedule(
       // Paths are client-written, so purgeablePathsOf keeps only this project's folders.
       const storagePathSet = new Set<string>()
 
-      const requests = await db.collection('requests').where('projectId', '==', projectId).get()
+      const requests = await db
+        .collection(COLLECTIONS.requests)
+        .where('projectId', '==', projectId)
+        .get()
       for (const reqDoc of requests.docs) {
         for (const p of purgeablePathsOf(projectId, reqDoc.data())) storagePathSet.add(p)
       }
@@ -545,7 +554,7 @@ export const cleanupDeletedProjects = onSchedule(
       }
 
       const settlements = await db
-        .collection('settlements')
+        .collection(COLLECTIONS.settlements)
         .where('projectId', '==', projectId)
         .get()
       for (const setDoc of settlements.docs) {
@@ -565,7 +574,7 @@ export const cleanupDeletedProjects = onSchedule(
       for (const p of storagePathSet) {
         if (p.startsWith('vendor-bankbook/')) {
           const stillUsed = await db
-            .collection('requests')
+            .collection(COLLECTIONS.requests)
             .where('vendorBankBookPath', '==', p)
             .limit(1)
             .get()
@@ -607,19 +616,17 @@ export const cleanupDeletedProjects = onSchedule(
 
       // Members who exist only for this project leave with it (system admins stay), but
       // only those recorded when a system admin deleted it — see recordProjectPurgeScope.
-      const scopeRef = db.doc(`projectPurgeScopes/${projectId}`)
+      const scopeRef = db.doc(`${COLLECTIONS.projectPurgeScopes}/${projectId}`)
       const scope = await scopeRef.get()
       const memberUids: string[] = scope.exists ? (scope.data()?.memberUids ?? []) : []
       const [allProjects, memberDocs] = await Promise.all([
-        db.collection('projects').select('memberRoles').get(),
-        Promise.all(memberUids.map((uid) => db.doc(`users/${uid}`).get()))
+        db.collection(COLLECTIONS.projects).select('memberRoles').get(),
+        Promise.all(memberUids.map((uid) => db.doc(`${COLLECTIONS.users}/${uid}`).get()))
       ])
       const accounts = accountsToPurgeWithProject({
         projectId,
         memberUids,
-        roles: Object.fromEntries(
-          memberDocs.map((d) => [d.id, getSystemRole(d.data()) as SystemRole])
-        ),
+        roles: Object.fromEntries(memberDocs.map((d) => [d.id, getSystemRole(d.data())])),
         otherProjects: allProjects.docs.map((d) => ({
           projectId: d.id,
           memberRoles: d.data().memberRoles
@@ -662,7 +669,7 @@ async function deleteStoragePrefix(prefix: string, keep: (path: string) => boole
  */
 async function purgeUserAccount(uid: string) {
   const db = admin.firestore()
-  const projects = await db.collection('projects').select('memberRoles').get()
+  const projects = await db.collection(COLLECTIONS.projects).select('memberRoles').get()
   await Promise.all(
     projects.docs
       .filter((d) => (d.data().memberRoles ?? {})[uid] !== undefined)
@@ -671,7 +678,7 @@ async function purgeUserAccount(uid: string) {
 
   const stillReferenced = new Set<string>()
   const ownRequests = await db
-    .collection('requests')
+    .collection(COLLECTIONS.requests)
     .where('requestedBy.uid', '==', uid)
     .select('vendorBankBookPath')
     .get()
@@ -685,7 +692,7 @@ async function purgeUserAccount(uid: string) {
     await deleteStoragePrefix(`vendor-bankbook/${uid}/`, (path) => stillReferenced.has(path))
   }
 
-  await db.doc(`users/${uid}`).delete()
+  await db.doc(`${COLLECTIONS.users}/${uid}`).delete()
   try {
     await admin.auth().deleteUser(uid)
   } catch (error) {
@@ -711,14 +718,14 @@ export const deleteUserAccount = onCall(async (request) => {
 
   const db = admin.firestore()
   const [callerDoc, targetDoc] = await Promise.all([
-    db.doc(`users/${request.auth.uid}`).get(),
-    db.doc(`users/${uid}`).get()
+    db.doc(`${COLLECTIONS.users}/${request.auth.uid}`).get(),
+    db.doc(`${COLLECTIONS.users}/${uid}`).get()
   ])
   const denial = accountDeletionDenial({
     callerUid: request.auth.uid,
-    callerRole: getSystemRole(callerDoc.data()) as SystemRole,
+    callerRole: getSystemRole(callerDoc.data()),
     targetUid: uid,
-    targetRole: getSystemRole(targetDoc.data()) as SystemRole
+    targetRole: getSystemRole(targetDoc.data())
   })
   if (denial) {
     throw new HttpsError('permission-denied', denial)
@@ -864,9 +871,9 @@ export const splitCorporateCardRequest = onCall(async (request) => {
   }
 
   const db = admin.firestore()
-  const reqRef = db.doc(`requests/${requestId}`)
+  const reqRef = db.doc(`${COLLECTIONS.requests}/${requestId}`)
   // Outside the transaction so a retried callback reuses the same id.
-  const newRef = db.collection('requests').doc()
+  const newRef = db.collection(COLLECTIONS.requests).doc()
 
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(reqRef)
@@ -884,7 +891,8 @@ export const splitCorporateCardRequest = onCall(async (request) => {
       throw new HttpsError('failed-precondition', 'SPLIT_PROJECT_CLOSED')
     }
 
-    if (data.status !== 'pending' && data.status !== 'reviewed') {
+    const status = isRequestStatus(data.status) ? data.status : null
+    if (status !== 'pending' && status !== 'reviewed') {
       throw new HttpsError('failed-precondition', 'SPLIT_STATUS_NOT_ALLOWED')
     }
     if (data.isCorporateCard === true) {
@@ -896,7 +904,7 @@ export const splitCorporateCardRequest = onCall(async (request) => {
 
     // Inclusions reference items by index, which the split would shift.
     const inclusionsQuery = db
-      .collection(`projects/${data.projectId}/opsBudgetInclusions`)
+      .collection(`${COLLECTIONS.projects}/${data.projectId}/${COLLECTIONS.opsBudgetInclusions}`)
       .where('requestId', '==', requestId)
       .limit(1)
     const inclusions = await tx.get(inclusionsQuery)
@@ -983,7 +991,7 @@ export const splitCorporateCardRequest = onCall(async (request) => {
 
 // --- Email Notification Functions ---
 
-const COMMITTEE_LABELS: Record<string, string> = {
+const COMMITTEE_LABELS: Record<Committee, string> = {
   operations: '운영위원회',
   preparation: '준비위원회'
 }
@@ -1024,7 +1032,7 @@ function formatDate(date: Date | admin.firestore.Timestamp | null): string {
 // 신청서 생성 시 → 해당 위원회 재정 담당자에게 검토 요청 알림
 export const onRequestCreated = onDocumentCreated(
   {
-    document: 'requests/{requestId}',
+    document: `${COLLECTIONS.requests}/{requestId}`,
     secrets: [gmailUser, gmailAppPassword]
   },
   async (event) => {
@@ -1045,7 +1053,7 @@ export const onRequestCreated = onDocumentCreated(
       })
     }
 
-    const committee = data.committee as string
+    const committee = isCommittee(data.committee) ? data.committee : null
     const totalAmount = correction ? correction.totalAmount : (data.totalAmount as number)
     const totalAmountUsd = correction
       ? correction.totalAmountUsd
@@ -1060,20 +1068,22 @@ export const onRequestCreated = onDocumentCreated(
     }
 
     const db = admin.firestore()
-    const reviewerRoles =
+    const reviewerRoles: ProjectRole[] =
       committee === 'operations' ? ['finance_ops', 'finance_prep'] : ['finance_prep']
 
     const recipients = await uidsWithProjectRoles(projectId, reviewerRoles)
 
     if (recipients.length === 0) {
-      console.log('No finance reviewers found for committee:', committee)
+      console.log('No finance reviewers found for committee:', data.committee)
       return
     }
 
     const transporter = createTransporter()
-    const committeeLabel = COMMITTEE_LABELS[committee] || committee
+    const committeeLabel = committee ? COMMITTEE_LABELS[committee] : data.committee
 
-    const recipientDocs = await Promise.all(recipients.map((r) => db.doc(`users/${r.uid}`).get()))
+    const recipientDocs = await Promise.all(
+      recipients.map((r) => db.doc(`${COLLECTIONS.users}/${r.uid}`).get())
+    )
     for (const userDoc of recipientDocs) {
       const user = userDoc.data()
       const email = user?.email as string | undefined
@@ -1107,7 +1117,7 @@ export const onRequestCreated = onDocumentCreated(
 // 대기 사용자가 프로젝트 가입을 요청하면 그 프로젝트의 admin 에게 알림
 export const onJoinRequestChanged = onDocumentUpdated(
   {
-    document: 'users/{uid}',
+    document: `${COLLECTIONS.users}/{uid}`,
     secrets: [gmailUser, gmailAppPassword]
   },
   async (event) => {
@@ -1117,7 +1127,7 @@ export const onJoinRequestChanged = onDocumentUpdated(
     if (!projectId || !after) return
 
     const db = admin.firestore()
-    const projSnap = await db.doc(`projects/${projectId}`).get()
+    const projSnap = await db.doc(`${COLLECTIONS.projects}/${projectId}`).get()
     const project = projSnap.data()
     if (!projSnap.exists || !project || project.isActive === false || project.deletedAt) {
       console.log('Join request notification skipped: project missing or deleted', {
@@ -1135,8 +1145,8 @@ export const onJoinRequestChanged = onDocumentUpdated(
     }
 
     const [superAdminSnap, systemAdminSnap] = await Promise.all([
-      db.collection('users').where('systemRole', '==', 'super_admin').get(),
-      db.collection('users').where('systemRole', '==', 'admin').get()
+      db.collection(COLLECTIONS.users).where('systemRole', '==', 'super_admin').get(),
+      db.collection(COLLECTIONS.users).where('systemRole', '==', 'admin').get()
     ])
     const superAdminUids = new Set(superAdminSnap.docs.map((d) => d.id))
     // 시스템 관리자는 멤버인 대회에서 관리자이므로 가입 승인 알림도 받는다.
@@ -1161,7 +1171,9 @@ export const onJoinRequestChanged = onDocumentUpdated(
     const name = (after.displayName as string) || (after.name as string) || '(이름 미입력)'
     const email = (after.email as string) || '-'
 
-    const recipientDocs = await Promise.all(targets.map((uid) => db.doc(`users/${uid}`).get()))
+    const recipientDocs = await Promise.all(
+      targets.map((uid) => db.doc(`${COLLECTIONS.users}/${uid}`).get())
+    )
     // super_admin 은 승인 화면이 달라 링크와 안내 문구가 다르다.
     for (const userDoc of recipientDocs) {
       const to = userDoc.data()?.email as string | undefined
@@ -1197,7 +1209,7 @@ export const onJoinRequestChanged = onDocumentUpdated(
 
 function buildStatusChangeEmail(
   data: Record<string, unknown>,
-  newStatus: string,
+  newStatus: RequestStatus,
   requestId?: string
 ): { subject: string; html: string } {
   const totalAmount = data.totalAmount as number
@@ -1258,7 +1270,7 @@ function buildStatusChangeEmail(
 // 신청서 상태 변경 시 이메일 알림
 export const onRequestStatusChange = onDocumentUpdated(
   {
-    document: 'requests/{requestId}',
+    document: `${COLLECTIONS.requests}/{requestId}`,
     secrets: [gmailUser, gmailAppPassword]
   },
   async (event) => {
@@ -1266,8 +1278,8 @@ export const onRequestStatusChange = onDocumentUpdated(
     const after = event.data?.after.data()
     if (!before || !after) return
 
-    const oldStatus = before.status as string
-    const newStatus = after.status as string
+    const oldStatus = isRequestStatus(before.status) ? before.status : null
+    const newStatus = isRequestStatus(after.status) ? after.status : null
 
     if (await isProjectClosed(after.projectId as string | undefined)) {
       console.log('Project closed, skipping status change notification:', event.params?.requestId)
@@ -1279,20 +1291,18 @@ export const onRequestStatusChange = onDocumentUpdated(
 
     // pending → reviewed: ask the committee's approvers
     if (oldStatus === 'pending' && newStatus === 'reviewed') {
-      const committee = after.committee as string
+      const committee = isCommittee(after.committee) ? after.committee : null
       const totalAmount = after.totalAmount as number
       const totalAmountUsd = after.totalAmountUsd as number | undefined
       const payee = after.payee as string
       const requestedByUid = (after.requestedBy as { uid: string }).uid
-      const committeeLabel = COMMITTEE_LABELS[committee] || committee
+      const committeeLabel = committee ? COMMITTEE_LABELS[committee] : after.committee
       const reqId = event.params?.requestId || ''
       const projectId = after.projectId as string
 
-      const projectSnap = await db.doc(`projects/${projectId}`).get()
-      const requesterRole =
-        (projectSnap.data()?.memberRoles?.[requestedByUid] as string | undefined) ?? 'user'
-      const isDirectorRequest =
-        requesterRole === 'session_director' || requesterRole === 'logistic_admin'
+      const projectSnap = await db.doc(`${COLLECTIONS.projects}/${projectId}`).get()
+      const requesterRole = projectSnap.data()?.memberRoles?.[requestedByUid]
+      const isDirectorRequest = isProjectRole(requesterRole) && isDirectorRole(requesterRole)
 
       const approverRoles = approvalMailRoles(
         committee,
@@ -1307,7 +1317,7 @@ export const onRequestStatusChange = onDocumentUpdated(
       let recipients = approverUids(memberRoles, approverRoles, excluded)
       if (recipients.length === 0) {
         const systemAdminSnap = await db
-          .collection('users')
+          .collection(COLLECTIONS.users)
           .where('systemRole', '==', 'admin')
           .get()
         recipients = fallbackAdminUids(
@@ -1316,7 +1326,9 @@ export const onRequestStatusChange = onDocumentUpdated(
           excluded
         )
       }
-      const recipientDocs = await Promise.all(recipients.map((uid) => db.doc(`users/${uid}`).get()))
+      const recipientDocs = await Promise.all(
+        recipients.map((uid) => db.doc(`${COLLECTIONS.users}/${uid}`).get())
+      )
 
       for (const userDoc of recipientDocs) {
         const user = userDoc.data()
@@ -1423,7 +1435,7 @@ export const weeklyApproverDigest = onSchedule(
   async () => {
     const db = admin.firestore()
 
-    const projectsSnap = await db.collection('projects').get()
+    const projectsSnap = await db.collection(COLLECTIONS.projects).get()
     const activeProjectDocs = projectsSnap.docs.filter((p) => {
       const data = p.data()
       return data.isActive !== false && !data.deletedAt && !isProjectClosedData(data)
@@ -1435,8 +1447,8 @@ export const weeklyApproverDigest = onSchedule(
 
     // super_admin은 개별 신청/상태변경 알림은 받지 않지만, 멤버인 대회의 주간 다이제스트는 받음
     const [superSnap, systemAdminSnap] = await Promise.all([
-      db.collection('users').where('systemRole', '==', 'super_admin').get(),
-      db.collection('users').where('systemRole', '==', 'admin').get()
+      db.collection(COLLECTIONS.users).where('systemRole', '==', 'super_admin').get(),
+      db.collection(COLLECTIONS.users).where('systemRole', '==', 'admin').get()
     ])
     const superUids = superSnap.docs.map((d) => d.id)
     const systemAdminUids = systemAdminSnap.docs.map((d) => d.id)
@@ -1446,7 +1458,7 @@ export const weeklyApproverDigest = onSchedule(
     const getUser = async (uid: string) => {
       let cached = userCache.get(uid)
       if (!cached) {
-        const data = (await db.doc(`users/${uid}`).get()).data()
+        const data = (await db.doc(`${COLLECTIONS.users}/${uid}`).get()).data()
         cached = {
           email: data?.email as string | undefined,
           name: (data?.displayName || data?.name || '') as string
@@ -1471,13 +1483,13 @@ export const weeklyApproverDigest = onSchedule(
       const [pendingSnap, reviewedSnap, approvedSnap] = await Promise.all(
         (['pending', 'reviewed', 'approved'] as const).map((status) =>
           db
-            .collection('requests')
+            .collection(COLLECTIONS.requests)
             .where('projectId', '==', projectId)
             .where('status', '==', status)
             .get()
         )
       )
-      const byCommittee = (docs: FirebaseFirestore.QueryDocumentSnapshot[], committee: string) =>
+      const byCommittee = (docs: FirebaseFirestore.QueryDocumentSnapshot[], committee: Committee) =>
         docs.filter((d) => d.data().committee === committee).length
 
       const counts = {
@@ -1532,15 +1544,15 @@ export const getDashboardStats = onCall(async (request) => {
   const db = admin.firestore()
   const callerUid = request.auth.uid
   const [callerSnap, projSnap] = await Promise.all([
-    db.doc(`users/${callerUid}`).get(),
-    db.doc(`projects/${projectId}`).get()
+    db.doc(`${COLLECTIONS.users}/${callerUid}`).get(),
+    db.doc(`${COLLECTIONS.projects}/${projectId}`).get()
   ])
   const role = resolveProjectRole(
     getSystemRole(callerSnap.data()),
     projSnap.data()?.memberRoles,
     callerUid
   )
-  if (!role || !DASHBOARD_ROLES.includes(role)) {
+  if (!isProjectRole(role) || !ACTION_PERMISSIONS['project.viewDashboard'].includes(role)) {
     throw new HttpsError('permission-denied', 'No dashboard access in this conference')
   }
 
@@ -1553,6 +1565,7 @@ export { onProjectPublicWrite } from './onProjectPublicWrite'
 
 // --- AI Chatbot ---
 import { handleChat } from './ai/chatHandler'
+import { COLLECTIONS } from './shared/collections'
 
 export const aiChat = onCall(
   {

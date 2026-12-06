@@ -3,6 +3,8 @@
  * 호출자(functions/src/index.ts)가 문서를 읽어 넘기고, 결과를 배치로 쓴다.
  */
 
+import { COMMITTEES, canSeeCommitteeRequests, isCommittee, isRoleKey } from '../shared/roles'
+
 export interface SplitItem {
   amount: number
   currency?: string
@@ -83,16 +85,13 @@ function buildSide(
 }
 
 /** 신청서를 검토하거나 최종승인할 수 있는 역할이면 분리도 할 수 있다. */
-export function canSplitRequest(role: string | null | undefined, committee: string): boolean {
-  if (!role) return false
-  if (role === 'admin' || role === 'super_admin' || role === 'executive') return true
-  if (role === 'finance_prep' || role === 'approver_prep') {
-    return role === 'finance_prep' || committee === 'preparation'
-  }
-  if (role === 'finance_ops' || role === 'approver_ops') return committee === 'operations'
-  if (role === 'session_director') return committee === 'operations'
-  if (role === 'logistic_admin') return committee === 'preparation'
-  return false
+/** A missing or unknown committee is allowed only for roles that see both committees. */
+export function canSplitRequest(role: string | null, committee: unknown): boolean {
+  if (!isRoleKey(role)) return false
+  if (role === 'super_admin') return true
+  return isCommittee(committee)
+    ? canSeeCommitteeRequests(role, committee)
+    : COMMITTEES.every((c) => canSeeCommitteeRequests(role, c))
 }
 
 export function splitCorporateCard(input: SplitInput): SplitResult {

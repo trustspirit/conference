@@ -1,16 +1,4 @@
-const STAFF_ROLES: ReadonlySet<string> = new Set([
-  'admin',
-  'super_admin',
-  'executive',
-  'session_director',
-  'logistic_admin',
-  'finance_prep',
-  'finance_ops',
-  'approver_ops',
-  'approver_prep'
-])
-
-const COMMITTEES: ReadonlySet<string> = new Set(['operations', 'preparation'])
+import { isCommittee, isRoleKey, type Committee, type SystemRole } from '../shared/roles'
 
 export interface ProjectRoles {
   id: string
@@ -19,18 +7,19 @@ export interface ProjectRoles {
 
 export interface StorageReadContext {
   uid: string
-  systemRole: string | null
+  systemRole: SystemRole | null
   projects: ProjectRoles[]
   /** Projects in which the bank book's owner has filed a request (they may have left since). */
   ownerRequestProjectIds?: string[]
 }
 
-function isSystemStaff(systemRole: string | null): boolean {
+function isSystemStaff(systemRole: SystemRole | null): boolean {
   return systemRole === 'super_admin' || systemRole === 'admin'
 }
 
 function isStaffOf(project: ProjectRoles, uid: string): boolean {
-  return STAFF_ROLES.has(project.memberRoles[uid] ?? '')
+  const role = project.memberRoles[uid]
+  return isRoleKey(role) && role !== 'user'
 }
 
 // Staff may read bank books only of payees who share one of their projects.
@@ -58,6 +47,9 @@ export function canReadStoragePath(ctx: StorageReadContext, storagePath: string)
   return false
 }
 
-export function isValidUploadTarget(role: string | null, committee: unknown): committee is string {
-  return role != null && typeof committee === 'string' && COMMITTEES.has(committee)
+export function isValidUploadTarget(
+  role: string | null,
+  committee: unknown
+): committee is Committee {
+  return role != null && isCommittee(committee)
 }

@@ -1,8 +1,6 @@
 import type { TFunction } from 'i18next'
+import { ALLOWED_UPLOAD_TYPES, MAX_UPLOAD_BYTES } from '../../functions/src/shared/limits'
 
-// Mirrors MAX_UPLOAD_BYTES / ALLOWED_MIME_TYPES in functions/src/index.ts (parity test).
-export const MAX_UPLOAD_BYTES = 750 * 1024
-export const ALLOWED_UPLOAD_TYPES = ['image/png', 'image/jpeg', 'application/pdf']
 const ALLOWED_UPLOAD_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.pdf']
 export const UPLOAD_ACCEPT = ALLOWED_UPLOAD_EXTENSIONS.join(',')
 

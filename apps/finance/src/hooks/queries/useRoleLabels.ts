@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { doc, onSnapshot, setDoc } from 'firebase/firestore'
 import { db } from '@conference/firebase'
 import { ROLE_KEYS, type RoleLabelMap, type RoleLabels } from '../../lib/roleNames'
+import { COLLECTIONS } from '../../../functions/src/shared/collections'
 
 export const ROLE_LABEL_MAX_LENGTH = 20
 
@@ -15,7 +16,7 @@ export function useRoleLabels(): { data: RoleLabels | undefined; isLoading: bool
 
   useEffect(() => {
     return onSnapshot(
-      doc(db, 'config', 'roleLabels'),
+      doc(db, COLLECTIONS.config, 'roleLabels'),
       (snap) => setData(snap.exists() ? (snap.data() as RoleLabels) : {}),
       (err) => {
         console.error('Role labels subscription error:', err)
@@ -39,7 +40,7 @@ function clean(map: RoleLabelMap | undefined): RoleLabelMap {
 export function useSaveRoleLabels() {
   return useMutation({
     mutationFn: async (labels: RoleLabels) => {
-      await setDoc(doc(db, 'config', 'roleLabels'), {
+      await setDoc(doc(db, COLLECTIONS.config, 'roleLabels'), {
         ko: clean(labels.ko),
         en: clean(labels.en)
       })

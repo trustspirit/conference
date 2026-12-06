@@ -20,6 +20,7 @@ import {
   onboardingSteps
 } from '../lib/onboarding'
 import type { AppUser } from '../types'
+import { COLLECTIONS } from '../../functions/src/shared/collections'
 
 /** Steps the guide can show. The project step leaves the guide itself. */
 const STEP_COMPONENTS: Record<OnboardingStep, ComponentType<StepProps>> = {
@@ -63,12 +64,12 @@ function OnboardingFlow({ appUser }: { appUser: AppUser }) {
   const markShown = () => {
     if (markedRef.current) return
     markedRef.current = true
-    updateDoc(doc(db, 'users', appUser.uid), { onboardingCompletedAt: serverTimestamp() }).catch(
-      (error) => {
-        console.error('Failed to mark the first-run guide shown:', error)
-        markedRef.current = false
-      }
-    )
+    updateDoc(doc(db, COLLECTIONS.users, appUser.uid), {
+      onboardingCompletedAt: serverTimestamp()
+    }).catch((error) => {
+      console.error('Failed to mark the first-run guide shown:', error)
+      markedRef.current = false
+    })
   }
 
   useEffect(() => {

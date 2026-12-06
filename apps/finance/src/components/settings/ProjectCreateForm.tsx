@@ -9,6 +9,7 @@ import { Project } from '../../types'
 import { useCreateProject } from '../../hooks/queries/useProjects'
 import { DEFAULT_APPROVAL_THRESHOLD } from '../../lib/roles'
 import { DEFAULT_BUDGET_WARNING_THRESHOLD } from '../../lib/budgetUsage'
+import { COLLECTIONS } from '../../../functions/src/shared/collections'
 
 /** In a dialog (`inDialog`) the buttons go to Dialog.Actions, outside the scrolling content. */
 export default function ProjectCreateForm({
@@ -35,7 +36,7 @@ export default function ProjectCreateForm({
     setSaving(true)
     setError('')
     try {
-      const newDocRef = doc(collection(db, 'projects'))
+      const newDocRef = doc(collection(db, COLLECTIONS.projects))
       await createProject.mutateAsync({
         projectId: newDocRef.id,
         project: {

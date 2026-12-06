@@ -1,5 +1,4 @@
-// Mirrors PROJECT_PURGE_GRACE_DAYS in functions/src/index.ts (parity test).
-export const PROJECT_DELETION_GRACE_DAYS = 10
+import { PROJECT_DELETION_GRACE_DAYS } from '../../functions/src/shared/limits'
 
 export function getRemainingDeletionDays(deletedAt: unknown): number {
   if (!deletedAt) return 0

@@ -12,6 +12,7 @@ import { auth, googleProvider, db } from '@conference/firebase'
 import { useToast } from 'trust-ui-react'
 import i18n from '../lib/i18n'
 import { AppUser } from '../types'
+import { COLLECTIONS } from '../../functions/src/shared/collections'
 
 interface AuthContextType {
   user: User | null
@@ -67,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const subscribeUserDoc = (uid: string) => {
       unsubscribeUserDoc = onSnapshot(
-        doc(db, 'users', uid),
+        doc(db, COLLECTIONS.users, uid),
         (snap) => {
           if (!snap.exists()) return
           // Estimate pending server timestamps: with the default they read as null until
@@ -89,7 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         setUser(firebaseUser)
         if (firebaseUser) {
-          const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid))
+          const userDoc = await getDoc(doc(db, COLLECTIONS.users, firebaseUser.uid))
           if (myGeneration !== generation) return
           if (userDoc.exists()) {
             const data = userDoc.data() as AppUser
@@ -112,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               systemRole: 'member',
               assignedProjectCount: 0
             }
-            await setDoc(doc(db, 'users', firebaseUser.uid), newUser)
+            await setDoc(doc(db, COLLECTIONS.users, firebaseUser.uid), newUser)
             if (myGeneration !== generation) return
             setAppUser(newUser)
             subscribeUserDoc(firebaseUser.uid)
@@ -181,7 +182,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     for (const [key, value] of Object.entries(fields)) {
       if (value !== undefined) updateData[key] = value
     }
-    await updateDoc(doc(db, 'users', user.uid), updateData)
+    await updateDoc(doc(db, COLLECTIONS.users, user.uid), updateData)
     setAppUser((prev) => {
       if (!prev) return prev
       const filtered = { ...prev }

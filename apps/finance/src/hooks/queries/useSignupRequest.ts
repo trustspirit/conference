@@ -13,13 +13,14 @@ import { db } from '@conference/firebase'
 import { queryKeys } from './queryKeys'
 import { isAwaitingAssignment } from '../../components/settings/userHelpers'
 import type { AppUser, PublicProject } from '../../types'
+import { COLLECTIONS } from '../../../functions/src/shared/collections'
 
 /** Projects a pending signup can request (the trigger-maintained projection). */
 export function usePublicProjects(enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.projects.public(),
     queryFn: async () => {
-      const snap = await getDocs(collection(db, 'publicProjects'))
+      const snap = await getDocs(collection(db, COLLECTIONS.publicProjects))
       return snap.docs.map((d) => ({ id: d.id, name: d.data().name }) as PublicProject)
     },
     enabled
@@ -30,7 +31,7 @@ export function useRequestProject() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (p: { uid: string; projectId: string }) => {
-      await updateDoc(doc(db, 'users', p.uid), {
+      await updateDoc(doc(db, COLLECTIONS.users, p.uid), {
         requestedProjectId: p.projectId,
         requestedAt: serverTimestamp(),
         joinRequestDeclined: deleteField()
@@ -47,7 +48,7 @@ export function useDeclineJoinRequest() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (p: { uid: string; projectId: string }) => {
-      await updateDoc(doc(db, 'users', p.uid), {
+      await updateDoc(doc(db, COLLECTIONS.users, p.uid), {
         requestedProjectId: null,
         requestedAt: deleteField(),
         joinRequestDeclined: true
@@ -67,7 +68,7 @@ export function useJoinRequests(projectId: string | undefined) {
     queryFn: async () => {
       const snap = await getDocs(
         query(
-          collection(db, 'users'),
+          collection(db, COLLECTIONS.users),
           where('requestedProjectId', '==', projectId),
           where('assignedProjectCount', '==', 0)
         )

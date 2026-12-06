@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { can } from './permissions'
-import { ALL_ROLES, canFinalApproveCommittee, canReviewCommittee } from './roles'
+import { PROJECT_ROLES } from '../../functions/src/shared/roles'
+import { canFinalApproveCommittee, canReviewCommittee } from './roles'
 
 describe('ACTION_PERMISSIONS', () => {
   it('user can submit own request', () => {
@@ -45,7 +46,7 @@ describe('dashboard tabs', () => {
 
 describe('role predicates agree with the matrix', () => {
   const committees = ['operations', 'preparation'] as const
-  it.each(ALL_ROLES)('%s', (role) => {
+  it.each(PROJECT_ROLES)('%s', (role) => {
     expect(committees.some((c) => canReviewCommittee(role, c))).toBe(can(role, 'request.review'))
     expect(committees.some((c) => canFinalApproveCommittee(role, c))).toBe(
       can(role, 'request.finalApprove')

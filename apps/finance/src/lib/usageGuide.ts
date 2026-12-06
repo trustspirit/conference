@@ -1,4 +1,10 @@
 import type { AppUser, Committee, ProjectRole, SystemRole } from '../types'
+import {
+  PROJECT_ROLES as GUIDE_ROLES,
+  SYSTEM_GUIDE_ROLES,
+  type GuideRole,
+  type SystemGuideRole
+} from '../../functions/src/shared/roles'
 import { ACTION_PERMISSIONS, can, type Action } from './permissions'
 import {
   DEFAULT_APPROVAL_THRESHOLD,
@@ -12,23 +18,7 @@ import {
 import { NAV_ITEMS, navItemVisible, type NavItemId } from './navItems'
 import { hasHomeTasks } from './homeSummary'
 
-/** Display order only; everything else about a role is derived from the permission matrix. */
-export const GUIDE_ROLES: readonly ProjectRole[] = [
-  'user',
-  'finance_ops',
-  'finance_prep',
-  'approver_ops',
-  'approver_prep',
-  'session_director',
-  'logistic_admin',
-  'executive',
-  'admin'
-]
-
-/** Account-level roles: a system admin acts as admin in their own conferences, a super admin in every one. */
-export const SYSTEM_GUIDE_ROLES = ['system_admin', 'super_admin'] as const
-export type SystemGuideRole = (typeof SYSTEM_GUIDE_ROLES)[number]
-export type GuideRole = ProjectRole | SystemGuideRole
+export { GUIDE_ROLES, SYSTEM_GUIDE_ROLES, type GuideRole }
 
 function isSystemGuideRole(role: GuideRole): role is SystemGuideRole {
   return (SYSTEM_GUIDE_ROLES as readonly string[]).includes(role)

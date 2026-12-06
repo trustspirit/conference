@@ -30,6 +30,8 @@ import {
   chunk,
   SettlementRevertBlockedError
 } from '../../lib/settlementRevert'
+import { COLLECTIONS } from '../../../functions/src/shared/collections'
+import { isRequestStatus } from '../../../functions/src/shared/requestStatus'
 
 const PAGE_SIZE = 20
 // Firestore caps `in` and `array-contains-any` filters at 30 values.
@@ -45,7 +47,7 @@ const committeeFilter = (committee?: Committee) =>
 async function fetchBatchDocs(projectId: string, batchId: string, committee?: Committee) {
   const snap = await getDocs(
     query(
-      collection(db, 'settlements'),
+      collection(db, COLLECTIONS.settlements),
       where('projectId', '==', projectId),
       where('batchId', '==', batchId),
       ...committeeFilter(committee)
@@ -64,7 +66,7 @@ export async function fetchSettlementsByBatchIds(
     chunk([...new Set(batchIds)], IN_QUERY_LIMIT).map((ids) =>
       getDocs(
         query(
-          collection(db, 'settlements'),
+          collection(db, COLLECTIONS.settlements),
           where('projectId', '==', projectId),
           where('batchId', 'in', ids),
           ...committeeFilter(committee)
@@ -80,7 +82,7 @@ function fetchSettlementsListing(projectId: string, requestIds: string[]) {
     chunk(requestIds, IN_QUERY_LIMIT).map((ids) =>
       getDocs(
         query(
-          collection(db, 'settlements'),
+          collection(db, COLLECTIONS.settlements),
           where('projectId', '==', projectId),
           where('requestIds', 'array-contains-any', ids)
         )
@@ -100,7 +102,7 @@ export function useRequestSettlementId(
     queryFn: async () => {
       const snap = await getDocs(
         query(
-          collection(db, 'settlements'),
+          collection(db, COLLECTIONS.settlements),
           where('projectId', '==', projectId),
           where('requestIds', 'array-contains', requestId),
           ...committeeFilter(committee),
@@ -125,7 +127,7 @@ export function useInfiniteSettlements(projectId: string | undefined, committee?
       if (pageParam) constraints.push(startAfter(pageParam))
       constraints.push(limit(PAGE_SIZE))
 
-      const q = query(collection(db, 'settlements'), ...constraints)
+      const q = query(collection(db, COLLECTIONS.settlements), ...constraints)
       const snap = await getDocs(q)
       const items = toSettlements(snap.docs)
       const lastDoc = snap.docs[snap.docs.length - 1] ?? null
@@ -156,7 +158,7 @@ export function useSettlement(id: string | undefined) {
   return useQuery({
     queryKey: queryKeys.settlements.detail(id!),
     queryFn: async () => {
-      const snap = await getDoc(doc(db, 'settlements', id!))
+      const snap = await getDoc(doc(db, COLLECTIONS.settlements, id!))
       if (!snap.exists()) return null
       return { id: snap.id, ...snap.data() } as Settlement
     },
@@ -184,7 +186,7 @@ export async function fetchRequestDatesByIds(ids: string[]): Promise<Map<string,
   const results = await Promise.all(
     ids.map(async (id) => {
       try {
-        const snap = await getDoc(doc(db, 'requests', id))
+        const snap = await getDoc(doc(db, COLLECTIONS.requests, id))
         if (!snap.exists()) return null
         return [id, (snap.data().date as string) ?? ''] as [string, string]
       } catch (err) {
@@ -204,7 +206,7 @@ export function useRequestsByIds(requestIds: string[]) {
       if (requestIds.length === 0) return []
       const results = await Promise.all(
         requestIds.map(async (id) => {
-          const snap = await getDoc(doc(db, 'requests', id))
+          const snap = await getDoc(doc(db, COLLECTIONS.requests, id))
           if (!snap.exists()) return null
           return { id: snap.id, ...snap.data() } as PaymentRequest
         })
@@ -225,7 +227,7 @@ export function useUsersByUids(uids: string[]) {
       await Promise.all(
         uniqueUids.map(async (uid) => {
           try {
-            const snap = await getDoc(doc(db, 'users', uid))
+            const snap = await getDoc(doc(db, COLLECTIONS.users, uid))
             if (snap.exists()) map.set(uid, { uid, ...snap.data() } as AppUser)
           } catch {
             // A missing profile only hides that payee's bank book fallback.
@@ -249,26 +251,25 @@ export function useCreateSettlement() {
       await runTransaction(db, async (tx) => {
         const allRequestIds = params.settlements.flatMap((s) => s.requestIds)
         const requestSnaps = await Promise.all(
-          allRequestIds.map((id) => tx.get(doc(db, 'requests', id)))
+          allRequestIds.map((id) => tx.get(doc(db, COLLECTIONS.requests, id)))
         )
         for (const snap of requestSnaps) {
           if (!snap.exists()) throw new Error(`Request ${snap.id} not found`)
-          if (snap.data().status !== 'approved') {
-            throw new Error(
-              `Request ${snap.id} is no longer approved (status: ${snap.data().status})`
-            )
+          const status: unknown = snap.get('status')
+          if (!(isRequestStatus(status) && status === 'approved')) {
+            throw new Error(`Request ${snap.id} is no longer approved (status: ${status})`)
           }
         }
 
         for (const settlement of params.settlements) {
-          const settlementRef = doc(collection(db, 'settlements'))
+          const settlementRef = doc(collection(db, COLLECTIONS.settlements))
           tx.set(settlementRef, {
             ...settlement,
             createdAt: serverTimestamp()
           })
 
           for (const requestId of settlement.requestIds) {
-            tx.update(doc(db, 'requests', requestId), { status: 'settled' })
+            tx.update(doc(db, COLLECTIONS.requests, requestId), { status: 'settled' })
           }
         }
       })
@@ -342,8 +343,8 @@ export function useRevertSettlementBatch() {
       }
 
       await runTransaction(db, async (tx) => {
-        const settlementRefs = settlementIds.map((id) => doc(db, 'settlements', id))
-        const requestRefs = requestIds.map((id) => doc(db, 'requests', id))
+        const settlementRefs = settlementIds.map((id) => doc(db, COLLECTIONS.settlements, id))
+        const requestRefs = requestIds.map((id) => doc(db, COLLECTIONS.requests, id))
 
         const settlementSnaps = await Promise.all(settlementRefs.map((ref) => tx.get(ref)))
         const requestSnaps = await Promise.all(requestRefs.map((ref) => tx.get(ref)))

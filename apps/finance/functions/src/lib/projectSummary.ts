@@ -1,12 +1,12 @@
 import * as admin from 'firebase-admin'
 import { projectAdminUids } from './projectRole'
-
-// 클라이언트 src/lib/budgetUsage.ts 와 같은 규칙 (parity test 로 고정).
-// 사용액 = 승인 + 정산완료, 진행 중 = 대기 + 검토완료. 반려·취소는 지출이 아니고, 반려 후
-// 재제출하면 원본과 재제출본이 함께 남기 때문에 포함하면 같은 지출이 두 번 잡힌다.
-export const SPENT_STATUSES = ['approved', 'settled']
-export const IN_PROGRESS_STATUSES = ['pending', 'reviewed']
-const BUDGET_STATUSES = [...IN_PROGRESS_STATUSES, ...SPENT_STATUSES]
+import { COLLECTIONS } from '../shared/collections'
+import {
+  BUDGET_STATUSES,
+  budgetBucket,
+  isRequestStatus,
+  toBudgetKrw
+} from '../shared/requestStatus'
 
 interface StatsItem {
   budgetCode: number
@@ -38,13 +38,12 @@ export function aggregateProjectStats(
   const dailyCount: Record<string, number> = {}
 
   for (const d of requests) {
-    const status = d.status as string
+    const status = isRequestStatus(d.status) ? d.status : null
     // When usdToKrwRate is set, USD amounts are converted to KRW and included in all
     // aggregations. When unset (or 0), USD amounts contribute 0.
     const amount = (d.totalAmount as number) || 0
     const amountUsd = (d.totalAmountUsd as number) || 0
-    // Not rounded, like the client's toBudgetKrw: views round once when they format.
-    const effectiveAmount = amount + (usdToKrwRate > 0 ? amountUsd * usdToKrwRate : 0)
+    const effectiveAmount = toBudgetKrw(amount, amountUsd, usdToKrwRate)
     const committee = (d.committee as string) || 'operations'
     const items = (d.items as StatsItem[]) || []
     const date = (d.date as string) || ''
@@ -67,10 +66,10 @@ export function aggregateProjectStats(
       rejected++
     }
 
-    if (!BUDGET_STATUSES.includes(status)) continue
+    if (!status || !BUDGET_STATUSES.includes(status)) continue
 
     totalAmount += effectiveAmount
-    const isApproved = SPENT_STATUSES.includes(status)
+    const isApproved = budgetBucket(status) === 'spent'
 
     if (!byCommittee[committee]) byCommittee[committee] = { count: 0, amount: 0, approvedAmount: 0 }
     byCommittee[committee].count++
@@ -130,7 +129,7 @@ export async function computeProjectStats(
   const usdToKrwRate = (projectData.usdToKrwRate as number | undefined) ?? 0
 
   const snap = await db
-    .collection('requests')
+    .collection(COLLECTIONS.requests)
     .where('projectId', '==', projectId)
     .select('status', 'totalAmount', 'totalAmountUsd', 'committee', 'items', 'date', 'createdAt')
     .get()
@@ -165,7 +164,7 @@ async function buildSummaryItems(
   projectId: string
 ): Promise<{ items: SummaryItem[]; itemsTruncated: boolean }> {
   const snap = await db
-    .collection('requests')
+    .collection(COLLECTIONS.requests)
     .where('projectId', '==', projectId)
     .where('status', 'in', BUDGET_STATUSES)
     .select('status', 'committee', 'items', 'date')
@@ -213,7 +212,7 @@ export async function archiveProjectSummary(
     buildSummaryItems(db, projectId),
     // 조회가 실패해도 리포트는 남긴다 — 저장된 admin 만으로 범위를 정한다.
     db
-      .collection('users')
+      .collection(COLLECTIONS.users)
       .where('systemRole', '==', 'admin')
       .select()
       .get()
@@ -237,7 +236,7 @@ export async function archiveProjectSummary(
     stats,
     archivedAt: admin.firestore.FieldValue.serverTimestamp()
   }
-  const ref = db.doc(`projectSummaries/${projectId}`)
+  const ref = db.doc(`${COLLECTIONS.projectSummaries}/${projectId}`)
   try {
     await ref.set({ ...summary, items, itemsTruncated })
   } catch (err) {

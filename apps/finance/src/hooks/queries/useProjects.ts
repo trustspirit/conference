@@ -16,12 +16,13 @@ import { queryKeys } from './queryKeys'
 import type { AppUser, Project, ProjectRole, ProjectVisibility } from '../../types'
 import type { DashboardStats } from './useCloudFunctions'
 import { effectiveSystemRole } from '../useProjectRole'
+import { COLLECTIONS } from '../../../functions/src/shared/collections'
 
 async function fetchProjects(appUser: AppUser): Promise<Project[]> {
   const sys = effectiveSystemRole(appUser)
   // Pending signups read publicProjects (see usePublicProjects) instead.
   if (sys === 'member' && (appUser.assignedProjectCount ?? 0) === 0) return []
-  const col = collection(db, 'projects')
+  const col = collection(db, COLLECTIONS.projects)
   const memberOnly = sys !== 'super_admin' && sys !== 'admin'
   // Rules let members read only their own conferences, so their list must filter on
   // memberRoles.<uid>. A second filter would need a per-uid composite index, so
@@ -59,7 +60,7 @@ export function useCreateProject() {
 
   return useMutation({
     mutationFn: async (params: { project: Omit<Project, 'id'>; projectId: string }) => {
-      await setDoc(doc(db, 'projects', params.projectId), params.project)
+      await setDoc(doc(db, COLLECTIONS.projects, params.projectId), params.project)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.root() })
@@ -72,7 +73,7 @@ export function useUpdateProject() {
 
   return useMutation({
     mutationFn: async (params: { projectId: string; data: Partial<Project> }) => {
-      await setDoc(doc(db, 'projects', params.projectId), params.data, { merge: true })
+      await setDoc(doc(db, COLLECTIONS.projects, params.projectId), params.data, { merge: true })
     },
     onSuccess: (_, { projectId }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.root() })
@@ -86,7 +87,7 @@ export function useDeletedProjects(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.projects.deleted(),
     queryFn: async () => {
-      const q = query(collection(db, 'projects'), where('isActive', '==', false))
+      const q = query(collection(db, COLLECTIONS.projects), where('isActive', '==', false))
       const snap = await getDocs(q)
       return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Project).filter((p) => p.deletedAt)
     },
@@ -100,7 +101,7 @@ export function useSoftDeleteProject() {
   return useMutation({
     mutationFn: async (projectId: string) => {
       await setDoc(
-        doc(db, 'projects', projectId),
+        doc(db, COLLECTIONS.projects, projectId),
         { isActive: false, deletedAt: serverTimestamp() },
         { merge: true }
       )
@@ -118,7 +119,7 @@ export function useRestoreProject() {
   return useMutation({
     mutationFn: async (projectId: string) => {
       await setDoc(
-        doc(db, 'projects', projectId),
+        doc(db, COLLECTIONS.projects, projectId),
         { isActive: true, deletedAt: deleteField() },
         { merge: true }
       )
@@ -135,7 +136,9 @@ export function useAddProjectMember() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (p: { projectId: string; uid: string; role: ProjectRole }) => {
-      await updateDoc(doc(db, 'projects', p.projectId), { [`memberRoles.${p.uid}`]: p.role })
+      await updateDoc(doc(db, COLLECTIONS.projects, p.projectId), {
+        [`memberRoles.${p.uid}`]: p.role
+      })
     },
     onSuccess: (_d, p) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.root() })
@@ -151,7 +154,7 @@ export function useSetProjectVisibility() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (p: { projectId: string; visibility: ProjectVisibility }) => {
-      await updateDoc(doc(db, 'projects', p.projectId), { visibility: p.visibility })
+      await updateDoc(doc(db, COLLECTIONS.projects, p.projectId), { visibility: p.visibility })
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.root() })
@@ -168,7 +171,7 @@ export function useCloseProject() {
       closedBy: { uid: string; name: string; email: string }
     }) => {
       await setDoc(
-        doc(db, 'projects', params.projectId),
+        doc(db, COLLECTIONS.projects, params.projectId),
         { closedAt: serverTimestamp(), closedBy: params.closedBy },
         { merge: true }
       )
@@ -185,7 +188,7 @@ export function useReopenProject() {
   return useMutation({
     mutationFn: async (projectId: string) => {
       await setDoc(
-        doc(db, 'projects', projectId),
+        doc(db, COLLECTIONS.projects, projectId),
         { closedAt: deleteField(), closedBy: deleteField() },
         { merge: true }
       )
@@ -230,7 +233,7 @@ export function useProjectSummaries(appUser: AppUser | null, options?: { enabled
     queryFn: async () => {
       // Rules only allow super_admin to list everything; others must filter by
       // memberAdminUids so the query is provably within the allowed scope.
-      const col = collection(db, 'projectSummaries')
+      const col = collection(db, COLLECTIONS.projectSummaries)
       const snap = await getDocs(
         isSuper ? col : query(col, where('memberAdminUids', 'array-contains', appUser!.uid))
       )

@@ -1,5 +1,6 @@
 import { ChatMessage } from './types'
 import { resolveProjectRole } from '../lib/projectRole'
+import { isProjectRole, isSystemRole, type GuideRole } from '../shared/roles'
 
 export const MAX_MESSAGES = 20
 export const MAX_CHARS_PER_MESSAGE = 2000
@@ -51,12 +52,13 @@ export function resolveChatRole(
   systemRole: unknown,
   memberRoles: Record<string, unknown> | null | undefined,
   uid: string
-): string {
-  if (systemRole === 'super_admin') return 'super_admin'
-  if (memberRoles == null) return systemRole === 'admin' ? 'system_admin' : 'user'
-  const role = resolveProjectRole(systemRole, memberRoles, uid)
-  if (role === 'admin' && systemRole === 'admin') return 'system_admin'
-  return role ?? 'user'
+): GuideRole {
+  const sys = isSystemRole(systemRole) ? systemRole : null
+  if (sys === 'super_admin') return 'super_admin'
+  if (memberRoles == null) return sys === 'admin' ? 'system_admin' : 'user'
+  const role = resolveProjectRole(sys, memberRoles, uid)
+  if (role === 'admin' && sys === 'admin') return 'system_admin'
+  return isProjectRole(role) ? role : 'user'
 }
 
 export interface ChatUsage {

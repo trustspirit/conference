@@ -2,36 +2,24 @@ import * as fs from 'fs'
 import * as path from 'path'
 import * as admin from 'firebase-admin'
 import { AiSettings } from './types'
+import { COLLECTIONS } from '../shared/collections'
+import { ROLE_KEYS, type GuideRole, type RoleKey } from '../shared/roles'
 
 const db = admin.firestore()
 
 export async function getAiSettings(): Promise<AiSettings> {
-  const doc = await db.collection('ai-settings').doc('config').get()
+  const doc = await db.collection(COLLECTIONS.aiSettings).doc('config').get()
   if (!doc.exists) {
     throw new Error('AI settings not configured')
   }
   return doc.data() as AiSettings
 }
 
-/** Roles that can access admin-guide context */
-const ADMIN_GUIDE_ROLES = new Set([
-  'admin',
-  'system_admin',
-  'super_admin',
-  'finance_ops',
-  'finance_prep',
-  'approver_ops',
-  'approver_prep',
-  'session_director',
-  'logistic_admin',
-  'executive'
-])
-
 /**
  * The app's bundled role names (src/locales/{ko,en}.json role.*), used when
  * config/roleLabels has no custom name. promptBuilder.test.ts keeps them in step.
  */
-export const DEFAULT_ROLE_NAMES: Record<'ko' | 'en', Record<string, string>> = {
+export const DEFAULT_ROLE_NAMES: Record<'ko' | 'en', Record<RoleKey, string>> = {
   ko: {
     user: '일반 사용자',
     finance_ops: '운영위 재정',
@@ -57,8 +45,6 @@ export const DEFAULT_ROLE_NAMES: Record<'ko' | 'en', Record<string, string>> = {
     super_admin: 'Super Admin'
   }
 }
-
-const ROLE_KEYS = Object.keys(DEFAULT_ROLE_NAMES.ko)
 
 /**
  * How the context docs name each role: the bundled Korean name, except the
@@ -118,7 +104,7 @@ async function getRoleNames(): Promise<RoleNames> {
   if (roleLabelCache && now - roleLabelCache.at < ROLE_LABEL_CACHE_MS) return roleLabelCache.value
   let value: RoleNames = { ko: {}, en: {} }
   try {
-    const snap = await db.collection('config').doc('roleLabels').get()
+    const snap = await db.collection(COLLECTIONS.config).doc('roleLabels').get()
     const data = snap.exists ? (snap.data() ?? {}) : {}
     value = { ko: cleanNames(data.ko), en: cleanNames(data.en) }
   } catch (err) {
@@ -151,7 +137,7 @@ Always call a role by its on-screen name (the English one in English answers), n
 `
 }
 
-function loadContextFiles(userRole: string): string {
+function loadContextFiles(userRole: GuideRole): string {
   const contextDir = path.join(__dirname, 'context')
   const files = fs
     .readdirSync(contextDir)
@@ -159,7 +145,7 @@ function loadContextFiles(userRole: string): string {
     .filter((f) => {
       // Only load admin-guide for staff roles that need it
       if (f === 'admin-guide.md') {
-        return ADMIN_GUIDE_ROLES.has(userRole)
+        return userRole !== 'user'
       }
       return true
     })
@@ -178,7 +164,7 @@ const BASIC =
   'Every role has: 홈 (my request summary and list, new request, cancel a pending request, "수정 후 재신청" for rejected, force-rejected or cancelled requests), 대회 전환, 내 설정, 사용법, AI 도우미.'
 
 /** Screens and actions per role, matching the app's permission code; `n` gives on-screen role names. */
-function roleAccess(role: string, n: (key: string) => string): string[] {
+function roleAccess(role: GuideRole, n: (key: RoleKey) => string): string[] {
   const director = `Requests this user files can be approved only by ${n('executive')} or ${n('admin')}.`
   const adminOnlyLater = `Not for this role: creating, restoring or deleting conferences, setting the default conference, deleting accounts and 지난 대회 리포트 need a ${SYSTEM_ADMIN_NAME}; 가입 승인·사용자, 역할 이름, deleting requests, 검토완료로 되돌리기 and 정산 되돌리기 are ${n('super_admin')} only.`
   const conferenceAdmin = `In the conference: 신청 관리 (both committees; review, approve at any amount, reject, force-reject approved unsettled requests, split corporate-card items, CSV export), 정산 (new settlements, reports, CSV/PDF export), 대시보드 both tabs (전체 예산 with 예산 설정, and 운영위 예산 view/edit), 영수증 관리, 대회 멤버 (add, change role, remove, approve or decline join requests; the ${n('admin')} role itself cannot be assigned there), 대회 설정 (incl. closing and reopening), 대회 시작 가이드.`
@@ -235,13 +221,11 @@ function roleAccess(role: string, n: (key: string) => string): string[] {
       return [
         `Acts as the conference admin in every conference, with every ${SYSTEM_ADMIN_NAME} ability, plus 가입 승인·사용자 (assign signups, make system admins, delete accounts), 역할 이름, deleting pending/rejected/cancelled/force-rejected requests, 검토완료로 되돌리기 and 정산 되돌리기. Answer any question about the app.`
       ]
-    default:
-      return []
   }
 }
 
-function buildRoleGuidelines(userRole: string, shown: RoleNames, lang: 'ko' | 'en'): string {
-  const n = (key: string) => shown[lang][key] ?? key
+function buildRoleGuidelines(userRole: GuideRole, shown: RoleNames, lang: 'ko' | 'en'): string {
+  const n = (key: RoleKey) => shown[lang][key] ?? key
   const roleLabel =
     userRole === 'system_admin'
       ? lang === 'en'
@@ -252,17 +236,14 @@ function buildRoleGuidelines(userRole: string, shown: RoleNames, lang: 'ko' | 'e
     `The current user's role is "${roleLabel}".`,
     'Tailor your answers to this role — explain only what this role can do or see. When asked which screens they can open, list exactly these.',
     BASIC,
-    ...roleAccess(
-      ROLE_KEYS.includes(userRole) || userRole === 'system_admin' ? userRole : 'user',
-      n
-    ),
+    ...roleAccess(userRole, n),
     'In a closed conference nobody can file, review, approve, reject or settle; everything is read-only until it is reopened.'
   ].join('\n')
 }
 
 export async function buildSystemPrompt(
   settings: AiSettings,
-  userRole: string = 'user',
+  userRole: GuideRole = 'user',
   lang: 'ko' | 'en' = 'ko'
 ): Promise<string> {
   const contextText = loadContextFiles(userRole)

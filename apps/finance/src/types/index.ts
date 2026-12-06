@@ -1,15 +1,7 @@
-export type SystemRole = 'super_admin' | 'admin' | 'member'
+import type { Committee, ProjectRole, SystemRole } from '../../functions/src/shared/roles'
+import type { RequestStatus } from '../../functions/src/shared/requestStatus'
 
-export type ProjectRole =
-  | 'admin'
-  | 'finance_ops'
-  | 'approver_ops'
-  | 'finance_prep'
-  | 'approver_prep'
-  | 'session_director'
-  | 'logistic_admin'
-  | 'executive'
-  | 'user'
+export type { Committee, ProjectRole, RequestStatus, SystemRole }
 
 export interface ProjectBudgetConfig {
   totalBudget: number
@@ -127,17 +119,6 @@ export interface AppUser {
   /** Set when a conference admin declined the last join request; cleared on the next one. */
   joinRequestDeclined?: boolean
 }
-
-export type Committee = 'operations' | 'preparation'
-
-export type RequestStatus =
-  | 'pending'
-  | 'reviewed'
-  | 'approved'
-  | 'rejected'
-  | 'settled'
-  | 'cancelled'
-  | 'force_rejected'
 
 export type TransportType = 'car' | 'public'
 export type TripType = 'round' | 'one_way'

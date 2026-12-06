@@ -28,6 +28,7 @@ import {
   itemSnapshot,
   withLiveRequests
 } from '../../components/dashboard/opsBudgetSelectors'
+import { COLLECTIONS } from '../../../functions/src/shared/collections'
 
 const INCLUDABLE_REQUEST_STATUSES = ['approved', 'settled'] as const
 const OPERATIONS_ONLY = { committee: 'operations' } as const
@@ -83,7 +84,7 @@ function listen(queryClient: QueryClient, projectId: string, entry: SubEntry): v
   }
 
   entry.unsub = onSnapshot(
-    collection(db, 'projects', projectId, 'opsBudgetInclusions'),
+    collection(db, COLLECTIONS.projects, projectId, COLLECTIONS.opsBudgetInclusions),
     (snap) => {
       const data = mapInclusionDocs(snap.docs)
       settle({ data })
@@ -167,7 +168,7 @@ async function fetchInclusionsFromListener(
 }
 
 /**
- * Realtime `projects/{pid}/opsBudgetInclusions`. The query stays pending until the
+ * Realtime `${COLLECTIONS.projects}/{pid}/${COLLECTIONS.opsBudgetInclusions}`. The query stays pending until the
  * first snapshot arrives and surfaces listener errors; later snapshots are written
  * straight into the cache (the same key the optimistic mutations update).
  */
@@ -313,7 +314,7 @@ export function useAddInclusion() {
   return useMutation({
     mutationFn: async (p: AddInclusionParams) => {
       const id = inclusionId(p.requestId, p.itemIndex)
-      const ref = doc(db, 'projects', p.projectId, 'opsBudgetInclusions', id)
+      const ref = doc(db, COLLECTIONS.projects, p.projectId, COLLECTIONS.opsBudgetInclusions, id)
       await setDoc(ref, {
         categoryId: p.categoryId,
         requestId: p.requestId,
@@ -357,7 +358,13 @@ export function useRemoveInclusion() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (p: RemoveInclusionParams) => {
-      const ref = doc(db, 'projects', p.projectId, 'opsBudgetInclusions', p.inclusionId)
+      const ref = doc(
+        db,
+        COLLECTIONS.projects,
+        p.projectId,
+        COLLECTIONS.opsBudgetInclusions,
+        p.inclusionId
+      )
       await deleteDoc(ref)
     },
     onMutate: async (p) => {
@@ -391,12 +398,17 @@ export function useDeleteCategoryWithInclusions() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (p: DeleteCategoryWithInclusionsParams) => {
-      const colRef = collection(db, 'projects', p.projectId, 'opsBudgetInclusions')
+      const colRef = collection(
+        db,
+        COLLECTIONS.projects,
+        p.projectId,
+        COLLECTIONS.opsBudgetInclusions
+      )
       const q = query(colRef, where('categoryId', '==', p.categoryId))
       const snap = await getDocs(q)
 
       const batch = writeBatch(db)
-      const projectRef = doc(db, 'projects', p.projectId)
+      const projectRef = doc(db, COLLECTIONS.projects, p.projectId)
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const opsBudgetPayload: any = {
         opsBudget: {
@@ -450,7 +462,7 @@ export function useUpdateOpsBudgetCategories() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (p: UpdateCategoriesParams) => {
-      const ref = doc(db, 'projects', p.projectId)
+      const ref = doc(db, COLLECTIONS.projects, p.projectId)
       const payload: {
         opsBudget: {
           categories: OpsBudgetCategory[]

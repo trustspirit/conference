@@ -1,22 +1,9 @@
 import type { i18n as I18n, TFunction } from 'i18next'
 import ko from '../locales/ko.json'
 import en from '../locales/en.json'
-import type { ProjectRole, SystemRole } from '../types'
+import { ROLE_KEYS, type RoleKey } from '../../functions/src/shared/roles'
 
-export type RoleKey = ProjectRole | Extract<SystemRole, 'super_admin'>
-
-export const ROLE_KEYS: readonly RoleKey[] = [
-  'user',
-  'finance_ops',
-  'finance_prep',
-  'approver_ops',
-  'approver_prep',
-  'session_director',
-  'logistic_admin',
-  'executive',
-  'admin',
-  'super_admin'
-]
+export { ROLE_KEYS, type RoleKey }
 
 export type RoleLabelMap = Partial<Record<RoleKey, string>>
 export type RoleLabels = { ko?: RoleLabelMap; en?: RoleLabelMap }

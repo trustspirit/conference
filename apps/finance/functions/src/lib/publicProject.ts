@@ -1,4 +1,5 @@
 import type { DocumentData, Firestore } from 'firebase-admin/firestore'
+import { COLLECTIONS } from '../shared/collections'
 
 export interface PublicProject {
   name: string
@@ -22,8 +23,8 @@ export function publicProjectOf(data: DocumentData | undefined): PublicProject |
 // Reads the project and writes the projection in one transaction, so a late run
 // can't overwrite a newer projection with a stale one.
 export async function syncPublicProject(db: Firestore, projectId: string): Promise<void> {
-  const projectRef = db.doc(`projects/${projectId}`)
-  const ref = db.doc(`publicProjects/${projectId}`)
+  const projectRef = db.doc(`${COLLECTIONS.projects}/${projectId}`)
+  const ref = db.doc(`${COLLECTIONS.publicProjects}/${projectId}`)
   await db.runTransaction(async (tx) => {
     const projection = publicProjectOf((await tx.get(projectRef)).data())
     if (projection) tx.set(ref, projection)

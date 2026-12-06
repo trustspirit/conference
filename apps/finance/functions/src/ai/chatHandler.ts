@@ -5,6 +5,8 @@ import { OpenAIProvider } from './openaiProvider'
 import { ClaudeProvider } from './claudeProvider'
 import { getAiSettings, buildSystemPrompt } from './promptBuilder'
 import { validateMessages, resolveChatRole, nextChatUsage } from './chatPolicy'
+import { isSystemRole, type GuideRole } from '../shared/roles'
+import { COLLECTIONS } from '../shared/collections'
 
 interface ChatRequestData {
   messages: ChatMessage[]
@@ -13,14 +15,14 @@ interface ChatRequestData {
   lang?: unknown
 }
 
-async function resolveUserRole(uid: string, projectId: unknown): Promise<string> {
+async function resolveUserRole(uid: string, projectId: unknown): Promise<GuideRole> {
   const db = admin.firestore()
-  const userDoc = await db.doc(`users/${uid}`).get()
+  const userDoc = await db.doc(`${COLLECTIONS.users}/${uid}`).get()
   const systemRole = userDoc.data()?.systemRole
 
   let memberRoles: Record<string, unknown> | null = null
   if (typeof projectId === 'string' && projectId.length > 0 && !projectId.includes('/')) {
-    const projDoc = await db.doc(`projects/${projectId}`).get()
+    const projDoc = await db.doc(`${COLLECTIONS.projects}/${projectId}`).get()
     // A selected conference is project context even without members: {} not null.
     memberRoles = (projDoc.data()?.memberRoles ?? {}) as Record<string, unknown>
   }
@@ -28,15 +30,16 @@ async function resolveUserRole(uid: string, projectId: unknown): Promise<string>
 }
 
 async function assertAssignedToAProject(uid: string): Promise<void> {
-  const data = (await admin.firestore().doc(`users/${uid}`).get()).data()
-  if (data?.systemRole === 'admin' || data?.systemRole === 'super_admin') return
+  const data = (await admin.firestore().doc(`${COLLECTIONS.users}/${uid}`).get()).data()
+  const systemRole = isSystemRole(data?.systemRole) ? data.systemRole : null
+  if (systemRole === 'admin' || systemRole === 'super_admin') return
   if ((data?.assignedProjectCount ?? 0) > 0) return
   throw new HttpsError('permission-denied', 'Chat is available after conference assignment')
 }
 
 async function consumeRateLimit(uid: string): Promise<void> {
   const db = admin.firestore()
-  const ref = db.doc(`aiChatUsage/${uid}`)
+  const ref = db.doc(`${COLLECTIONS.aiChatUsage}/${uid}`)
   const allowed = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref)
     const next = nextChatUsage(snap.data(), Date.now())

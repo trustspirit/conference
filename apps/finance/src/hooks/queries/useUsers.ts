@@ -15,12 +15,13 @@ import { db } from '@conference/firebase'
 import { queryKeys } from './queryKeys'
 import type { AppUser, ProjectRole, SystemRole } from '../../types'
 import type { ProjectMember } from './useProjectMembers'
+import { COLLECTIONS } from '../../../functions/src/shared/collections'
 
 export function useUsers() {
   return useQuery({
     queryKey: queryKeys.users.all(),
     queryFn: async () => {
-      const snap = await getDocs(collection(db, 'users'))
+      const snap = await getDocs(collection(db, COLLECTIONS.users))
       return snap.docs.map((d) => d.data() as AppUser)
     }
   })
@@ -43,7 +44,7 @@ export function usePendingSignupCount(enabled: boolean): { data: number | undefi
       return
     }
     const q = query(
-      collection(db, 'users'),
+      collection(db, COLLECTIONS.users),
       where('assignedProjectCount', '==', 0),
       where('systemRole', '==', 'member')
     )
@@ -61,7 +62,7 @@ export function useUser(uid: string | undefined) {
   return useQuery({
     queryKey: queryKeys.users.detail(uid!),
     queryFn: async () => {
-      const snap = await getDoc(doc(db, 'users', uid!))
+      const snap = await getDoc(doc(db, COLLECTIONS.users, uid!))
       if (!snap.exists()) return null
       return snap.data() as AppUser
     },
@@ -98,7 +99,7 @@ export function useUpdateProjectMemberRole() {
       uid: string
       role: ProjectRole
     }) => {
-      await updateDoc(doc(db, 'projects', projectId), {
+      await updateDoc(doc(db, COLLECTIONS.projects, projectId), {
         [`memberRoles.${uid}`]: role
       })
     },
@@ -131,7 +132,7 @@ export function useRemoveProjectMember() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({ projectId, uid }: { projectId: string; uid: string }) => {
-      await updateDoc(doc(db, 'projects', projectId), {
+      await updateDoc(doc(db, COLLECTIONS.projects, projectId), {
         [`memberRoles.${uid}`]: deleteField()
       })
     },
@@ -164,7 +165,7 @@ export function useUpdateSystemRole() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({ uid, systemRole }: { uid: string; systemRole: SystemRole }) => {
-      await updateDoc(doc(db, 'users', uid), { systemRole })
+      await updateDoc(doc(db, COLLECTIONS.users, uid), { systemRole })
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
