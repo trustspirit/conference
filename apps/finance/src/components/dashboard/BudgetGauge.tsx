@@ -92,9 +92,7 @@ export default function BudgetGauge({
   const usagePercent = totalBudget > 0 ? Math.round((approvedAmount / totalBudget) * 100) : 0
   const pendingPercent = totalBudget > 0 ? Math.round((pendingAmount / totalBudget) * 100) : 0
   const combinedPercent =
-    totalBudget > 0
-      ? Math.min(Math.round(((approvedAmount + pendingAmount) / totalBudget) * 100), 100)
-      : 0
+    totalBudget > 0 ? Math.round(((approvedAmount + pendingAmount) / totalBudget) * 100) : 0
   const overBudget = approvedAmount + pendingAmount > totalBudget
   const usedTone = overBudget ? 'text-finance-danger' : 'text-finance-primary'
   const usedSwatch = overBudget ? 'bg-finance-danger' : 'bg-finance-primary'
@@ -264,7 +262,9 @@ function BudgetTimeChart({
   const last = chartData[chartData.length - 1]
   const maxData = Math.max(last.combined, last.used)
   const isZoomedIn = maxData > 0 && maxData < totalBudget * ZOOM_THRESHOLD
-  const domain = isZoomedIn ? [0, Math.ceil(maxData * 3)] : [0, Math.ceil(totalBudget * 1.15)]
+  const domain = isZoomedIn
+    ? [0, Math.ceil(maxData * 3)]
+    : [0, Math.ceil(Math.max(totalBudget, maxData) * 1.15)]
   const ticks = new Set([0])
   if (!isZoomedIn) ticks.add(totalBudget)
   if (last.used > 0) ticks.add(last.used)

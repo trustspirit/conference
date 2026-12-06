@@ -15,7 +15,7 @@ export function useBudgetCodeOptions() {
 }
 
 export function parseAmountInput(raw: string): number {
-  return Number(raw) || 0
+  return Math.max(0, Math.trunc(Number(raw)) || 0)
 }
 
 /** Enter saves, Escape cancels — for inline editors that cannot sit inside a <form>. */

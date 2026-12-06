@@ -85,6 +85,7 @@ function DraftCells<T extends CategoryDraft>({
         <TextField
           size="sm"
           type="number"
+          min={0}
           inputMode="numeric"
           value={value.allocatedKrw || ''}
           onChange={(e) => onChange({ ...value, allocatedKrw: parseAmountInput(e.target.value) })}
@@ -99,9 +100,11 @@ function DraftCells<T extends CategoryDraft>({
 
 function FigureCells({
   category,
+  allocatedKrw,
   totals
 }: {
   category?: OpsBudgetCategory
+  allocatedKrw: number
   totals: CategoryTotals
 }) {
   return (
@@ -128,7 +131,7 @@ function FigureCells({
         {krw(totals.remainingKrw)}
       </FinanceTable.Td>
       <FinanceTable.Td size="compact" align="right" className="tabular-nums">
-        {(totals.usageRatio * 100).toFixed(0)}%
+        {allocatedKrw > 0 ? `${(totals.usageRatio * 100).toFixed(0)}%` : '—'}
       </FinanceTable.Td>
     </>
   )
@@ -157,7 +160,7 @@ function CategoryRow({
           onCancel={edit.cancel}
           swatch={categoryColor(category)}
         />
-        <FigureCells totals={totals} />
+        <FigureCells allocatedKrw={category.allocatedKrw} totals={totals} />
         <FinanceTable.Td size="compact" align="right">
           <SaveCancelButtons onSave={edit.save} onCancel={edit.cancel} saving={isSaving} />
         </FinanceTable.Td>
@@ -176,7 +179,7 @@ function CategoryRow({
       <FinanceTable.Td size="compact">
         <span className="font-mono">{category.budgetCode}</span>
       </FinanceTable.Td>
-      <FigureCells category={category} totals={totals} />
+      <FigureCells category={category} allocatedKrw={category.allocatedKrw} totals={totals} />
       <FinanceTable.Td size="compact" align="right">
         {!editor.readOnly && (
           <span className="flex justify-end gap-1">

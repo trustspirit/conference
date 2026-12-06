@@ -81,7 +81,7 @@ function SettingPanel({
 }
 
 function parseWholeNumber(raw: string): number {
-  return parseInt(raw) || 0
+  return Math.max(0, parseInt(raw) || 0)
 }
 
 export default function BudgetSettingsSection({
@@ -151,6 +151,7 @@ export default function BudgetSettingsSection({
             <TextField
               size="sm"
               type="number"
+              min={0}
               inputMode="numeric"
               label={t('dashboard.totalBudget')}
               value={tempBudget.totalBudget || ''}
@@ -190,6 +191,7 @@ export default function BudgetSettingsSection({
                     <TextField
                       size="sm"
                       type="number"
+                      min={0}
                       inputMode="numeric"
                       aria-label={`${code} ${t('dashboard.allocatedBudget')}`}
                       value={tempBudget.byCode[code] || ''}

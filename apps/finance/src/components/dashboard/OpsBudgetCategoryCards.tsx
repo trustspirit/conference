@@ -58,6 +58,7 @@ function CategoryCardForm<T extends CategoryDraft>({
         size="sm"
         fullWidth
         type="number"
+        min={0}
         inputMode="numeric"
         label={t('dashboard.opsBudget.colAllocated')}
         value={value.allocatedKrw || ''}
@@ -150,7 +151,7 @@ function CategoryCard({
             },
             {
               label: t('dashboard.opsBudget.colUsage'),
-              value: `${(totals.usageRatio * 100).toFixed(0)}%`
+              value: category.allocatedKrw > 0 ? `${(totals.usageRatio * 100).toFixed(0)}%` : '—'
             }
           ]}
         />

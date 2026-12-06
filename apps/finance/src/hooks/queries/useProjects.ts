@@ -74,8 +74,10 @@ export function useUpdateProject() {
     mutationFn: async (params: { projectId: string; data: Partial<Project> }) => {
       await setDoc(doc(db, 'projects', params.projectId), params.data, { merge: true })
     },
-    onSuccess: () => {
+    onSuccess: (_, { projectId }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.root() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.stats(projectId) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.budget.usage(projectId) })
     }
   })
 }

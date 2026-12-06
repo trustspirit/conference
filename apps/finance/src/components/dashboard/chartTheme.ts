@@ -18,11 +18,21 @@ export const CHART_TOOLTIP_STYLE = {
   cursor: { fill: 'var(--finance-primary-subtle)' }
 }
 
-/** Axis label in 만/억 for Korean, k/B otherwise. */
+/** Axis label in 만/억 for Korean, k/M/B otherwise. */
 export function formatCompactAmount(value: number, language: string): string {
-  const isKo = language === 'ko'
-  if (value >= 100000000)
-    return `${(value / 100000000).toFixed(value % 100000000 === 0 ? 0 : 1)}${isKo ? '억' : 'B'}`
-  if (value >= 10000) return `${(value / 10000).toFixed(0)}${isKo ? '만' : 'k'}`
+  if (language === 'ko') {
+    if (value >= 100000000)
+      return `${(value / 100000000).toFixed(value % 100000000 === 0 ? 0 : 1)}억`
+    if (value >= 10000) return `${(value / 10000).toFixed(0)}만`
+  } else {
+    const units = [
+      [1e9, 'B'],
+      [1e6, 'M'],
+      [1e3, 'k']
+    ] as const
+    for (const [size, suffix] of units) {
+      if (value >= size) return `${Number((value / size).toFixed(1))}${suffix}`
+    }
+  }
   return value.toLocaleString('en-US')
 }

@@ -261,9 +261,7 @@ export default function BudgetCodeItemList({ requests, usdToKrwRate }: Props) {
                         {row.budgetCode} · {t(`budgetCode.${row.budgetCode}`)}
                       </CodeTag>
                       <span className="text-sm font-semibold whitespace-nowrap tabular-nums">
-                        {row.amountUsd > 0 && row.amountKrw === 0
-                          ? usd(row.amountUsd)
-                          : krw(row.amountKrw)}
+                        <RowAmount amountKrw={row.amountKrw} amountUsd={row.amountUsd} />
                       </span>
                     </div>
                     <p className="truncate text-xs text-finance-muted">{row.description}</p>
