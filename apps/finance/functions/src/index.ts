@@ -264,15 +264,16 @@ export const discardReceiptUploads = onCall(async (request) => {
     (p): p is string => typeof p === 'string' && p.startsWith('receipts/')
   )
   const projectIds = [...new Set(candidates.map((p) => p.split('/')[1]))]
+  // Anything in the project that lists the receipt keeps it: any requester's request, or a
+  // settlement, which copies receipts and outlives a deleted request.
   const referenced = new Set<string>()
   for (const projectId of projectIds) {
-    const snap = await admin
-      .firestore()
-      .collection(COLLECTIONS.requests)
-      .where('projectId', '==', projectId)
-      .where('requestedBy.uid', '==', uid)
-      .get()
-    for (const doc of snap.docs) {
+    const snaps = await Promise.all(
+      [COLLECTIONS.requests, COLLECTIONS.settlements].map((c) =>
+        admin.firestore().collection(c).where('projectId', '==', projectId).get()
+      )
+    )
+    for (const doc of snaps.flatMap((s) => s.docs)) {
       for (const r of (doc.data().receipts ?? []) as { storagePath?: unknown }[]) {
         if (typeof r?.storagePath === 'string') referenced.add(r.storagePath)
       }
