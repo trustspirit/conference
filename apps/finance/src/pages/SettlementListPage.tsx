@@ -20,6 +20,7 @@ import CsvExportDialog from '../components/CsvExportDialog'
 import DecisionBar, { DecisionBarSpacer } from '../components/DecisionBar'
 import type { Settlement } from '../types'
 import { can } from '../lib/permissions'
+import { settlementCommitteeScope } from '../lib/roles'
 import Layout from '../components/Layout'
 import EmptyState from '../components/EmptyState'
 import LoadErrorBanner from '../components/LoadErrorBanner'
@@ -44,7 +45,8 @@ async function loadBatchesForExport(
 ): Promise<Settlement[]> {
   const fetched = await fetchSettlementsByBatchIds(
     projectId,
-    loaded.filter((s) => s.batchId && batchIds.has(s.batchId)).map((s) => s.batchId)
+    loaded.filter((s) => s.batchId && batchIds.has(s.batchId)).map((s) => s.batchId),
+    committee === 'all' ? undefined : committee
   )
   const legacy = loaded.filter((s) => !s.batchId && batchIds.has(s.id))
   const byId = new Map([...fetched, ...legacy].map((s) => [s.id, s]))
@@ -58,7 +60,9 @@ export default function SettlementListPage() {
   const projectRole = useProjectRole() ?? 'user'
   const canProcess = can(projectRole, 'settlement.create')
   const [searchParams, setSearchParams] = useSearchParams()
-  const committeeFilter = (searchParams.get('committee') as CommitteeFilterValue | null) ?? 'all'
+  const committeeScope = settlementCommitteeScope(projectRole)
+  const committeeFilter: CommitteeFilterValue =
+    committeeScope ?? (searchParams.get('committee') as CommitteeFilterValue | null) ?? 'all'
   const {
     data,
     isLoading: loading,
@@ -166,7 +170,13 @@ export default function SettlementListPage() {
         ]}
       />
 
-      <CommitteeFilter value={committeeFilter} onChange={changeCommitteeFilter} className="mb-4" />
+      {!committeeScope && (
+        <CommitteeFilter
+          value={committeeFilter}
+          onChange={changeCommitteeFilter}
+          className="mb-4"
+        />
+      )}
 
       {loading ? (
         <TableSkeleton

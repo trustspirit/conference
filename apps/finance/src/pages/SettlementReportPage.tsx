@@ -22,7 +22,7 @@ import {
 } from '../hooks/queries/useSettlements'
 import { useUser } from '../hooks/queries/useUsers'
 import { DEFAULT_PER_KM_RATE } from '../components/ItemRow'
-import { isStaff } from '../lib/roles'
+import { isStaff, settlementCommitteeScope } from '../lib/roles'
 import { isProjectClosed } from '../lib/projectClosed'
 import { SettlementRevertBlockedError } from '../lib/settlementRevert'
 import type { PaymentRequest } from '../types'
@@ -59,7 +59,8 @@ export default function SettlementReportPage() {
 
   const settlementQuery = useSettlement(id)
   const { data: settlement, isLoading } = settlementQuery
-  const batchQuery = useSettlementBatch(settlement?.batchId, settlement?.projectId)
+  const committeeScope = settlementCommitteeScope(role)
+  const batchQuery = useSettlementBatch(settlement?.batchId, settlement?.projectId, committeeScope)
   const { data: batchSettlements, isLoading: batchLoading } = batchQuery
   const settlements =
     batchSettlements && batchSettlements.length > 0
@@ -182,7 +183,11 @@ export default function SettlementReportPage() {
       </Layout>
     )
   }
-  if (!settlement || (currentProject && settlement.projectId !== currentProject.id)) {
+  if (
+    !settlement ||
+    (currentProject && settlement.projectId !== currentProject.id) ||
+    (committeeScope && settlement.committee !== committeeScope)
+  ) {
     return (
       <Layout>
         <EmptyState title={t('detail.notFound')} />

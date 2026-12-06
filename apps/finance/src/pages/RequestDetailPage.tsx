@@ -19,7 +19,8 @@ import {
   approvalUsdRate,
   exceedsApprovalThreshold,
   krwEquivalent,
-  DEFAULT_APPROVAL_THRESHOLD
+  DEFAULT_APPROVAL_THRESHOLD,
+  settlementCommitteeScope
 } from '../lib/roles'
 import { formatAmount, formatRequestTotal } from '../lib/currency'
 import { REVIEW_CHECKLIST, APPROVAL_CHECKLIST } from '../constants/reviewChecklist'
@@ -125,7 +126,8 @@ export default function RequestDetailPage() {
   const { data: settlementId } = useRequestSettlementId(
     request?.projectId,
     request?.id,
-    request?.status === 'settled' && canOpenRoute(role, 'settlements')
+    request?.status === 'settled' && canOpenRoute(role, 'settlements'),
+    settlementCommitteeScope(role)
   )
 
   if (loading)

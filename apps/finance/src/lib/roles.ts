@@ -84,6 +84,13 @@ export function canApproveDirectorRequest(role: ProjectRole): boolean {
   return isAdmin(role) || role === 'executive'
 }
 
+/** Committee approvers read only their own committee's settlements; other readers see all. */
+export function settlementCommitteeScope(role: ProjectRole | null): Committee | undefined {
+  if (role === 'approver_ops') return 'operations'
+  if (role === 'approver_prep') return 'preparation'
+  return undefined
+}
+
 /** Can see a committee's requests in admin views (reviewer or final approver) */
 export function canSeeCommitteeRequests(role: ProjectRole, committee: Committee): boolean {
   return canReviewCommittee(role, committee) || canFinalApproveCommittee(role, committee)

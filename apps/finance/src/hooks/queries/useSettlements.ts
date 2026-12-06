@@ -39,12 +39,16 @@ function toSettlements(docs: QueryDocumentSnapshot<DocumentData>[]) {
   return docs.map((d) => ({ id: d.id, ...d.data() }) as Settlement)
 }
 
-async function fetchBatchDocs(projectId: string, batchId: string) {
+const committeeFilter = (committee?: Committee) =>
+  committee ? [where('committee', '==', committee)] : []
+
+async function fetchBatchDocs(projectId: string, batchId: string, committee?: Committee) {
   const snap = await getDocs(
     query(
       collection(db, 'settlements'),
       where('projectId', '==', projectId),
-      where('batchId', '==', batchId)
+      where('batchId', '==', batchId),
+      ...committeeFilter(committee)
     )
   )
   return toSettlements(snap.docs)
@@ -53,7 +57,8 @@ async function fetchBatchDocs(projectId: string, batchId: string) {
 /** Every settlement doc of the given batches (all payees), regardless of list pagination. */
 export async function fetchSettlementsByBatchIds(
   projectId: string,
-  batchIds: string[]
+  batchIds: string[],
+  committee?: Committee
 ): Promise<Settlement[]> {
   const snaps = await Promise.all(
     chunk([...new Set(batchIds)], IN_QUERY_LIMIT).map((ids) =>
@@ -61,7 +66,8 @@ export async function fetchSettlementsByBatchIds(
         query(
           collection(db, 'settlements'),
           where('projectId', '==', projectId),
-          where('batchId', 'in', ids)
+          where('batchId', 'in', ids),
+          ...committeeFilter(committee)
         )
       )
     )
@@ -86,16 +92,18 @@ function fetchSettlementsListing(projectId: string, requestIds: string[]) {
 export function useRequestSettlementId(
   projectId: string | undefined,
   requestId: string | undefined,
-  enabled: boolean
+  enabled: boolean,
+  committee?: Committee
 ) {
   return useQuery({
-    queryKey: queryKeys.settlements.byRequest(projectId!, requestId!),
+    queryKey: queryKeys.settlements.byRequest(projectId!, requestId!, committee),
     queryFn: async () => {
       const snap = await getDocs(
         query(
           collection(db, 'settlements'),
           where('projectId', '==', projectId),
           where('requestIds', 'array-contains', requestId),
+          ...committeeFilter(committee),
           limit(1)
         )
       )
@@ -129,9 +137,9 @@ export function useInfiniteSettlements(projectId: string | undefined, committee?
       const trailingBatchId = items[items.length - 1]?.batchId
       if (hasMore && trailingBatchId) {
         const seen = new Set(items.map((s) => s.id))
-        const rest = await fetchBatchDocs(projectId!, trailingBatchId)
+        const rest = await fetchBatchDocs(projectId!, trailingBatchId, committee)
         for (const s of rest) {
-          if (seen.has(s.id) || (committee && s.committee !== committee)) continue
+          if (seen.has(s.id)) continue
           items.push(s)
         }
       }
@@ -156,10 +164,14 @@ export function useSettlement(id: string | undefined) {
   })
 }
 
-export function useSettlementBatch(batchId: string | undefined, projectId: string | undefined) {
+export function useSettlementBatch(
+  batchId: string | undefined,
+  projectId: string | undefined,
+  committee?: Committee
+) {
   return useQuery({
-    queryKey: queryKeys.settlements.batch(projectId!, batchId!),
-    queryFn: () => fetchBatchDocs(projectId!, batchId!),
+    queryKey: queryKeys.settlements.batch(projectId!, batchId!, committee),
+    queryFn: () => fetchBatchDocs(projectId!, batchId!, committee),
     enabled: !!batchId && !!projectId
   })
 }

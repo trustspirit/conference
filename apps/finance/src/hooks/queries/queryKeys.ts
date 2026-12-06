@@ -38,10 +38,10 @@ export const queryKeys = {
     detail: (id: string) => ['settlements', id] as const,
     infinite: (projectId: string, committee?: string) =>
       ['settlements', projectId, 'infinite', committee] as const,
-    batch: (projectId: string, batchId: string) =>
-      ['settlements', projectId, 'batch', batchId] as const,
-    byRequest: (projectId: string, requestId: string) =>
-      ['settlements', projectId, 'byRequest', requestId] as const
+    batch: (projectId: string, batchId: string, committee?: string) =>
+      ['settlements', projectId, 'batch', batchId, committee] as const,
+    byRequest: (projectId: string, requestId: string, committee?: string) =>
+      ['settlements', projectId, 'byRequest', requestId, committee] as const
   },
   users: {
     all: () => ['users'] as const,
