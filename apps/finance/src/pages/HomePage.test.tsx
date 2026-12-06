@@ -78,7 +78,8 @@ const usage = (spentAmount: number, percent: number): BudgetUsage => ({
   committedPercent: percent,
   warningThreshold: 85,
   warning: false,
-  exceeded: false
+  exceeded: false,
+  excludedUsd: 0
 })
 
 const completeUser = {

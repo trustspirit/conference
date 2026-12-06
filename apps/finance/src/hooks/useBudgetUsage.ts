@@ -19,8 +19,7 @@ export type { BudgetUsage }
 
 async function sumRequests(
   projectId: string,
-  statuses: readonly RequestStatus[],
-  withUsd: boolean
+  statuses: readonly RequestStatus[]
 ): Promise<{ krw: number; usd: number }> {
   const q = query(
     collection(db, COLLECTIONS.requests),
@@ -32,7 +31,6 @@ async function sumRequests(
   // totalAmountUsd field.
   const krwSnap = await getAggregateFromServer(q, { total: sum('totalAmount') })
   const krw = (krwSnap.data().total as number | null) ?? 0
-  if (!withUsd) return { krw, usd: 0 }
   try {
     const usdSnap = await getAggregateFromServer(q, { total: sum('totalAmountUsd') })
     return { krw, usd: (usdSnap.data().total as number | null) ?? 0 }
@@ -55,16 +53,15 @@ export function useBudgetUsage(): BudgetUsage | null {
   const canAggregate = role != null && isStaff(role)
 
   const { data: sums } = useQuery({
-    queryKey: [...queryKeys.budget.usage(projectId!), usdToKrwRate > 0],
+    queryKey: queryKeys.budget.usage(projectId!),
     queryFn: async () => {
       const [spent, inProgress] = await Promise.all([
-        sumRequests(projectId!, SPENT_STATUSES, usdToKrwRate > 0),
-        sumRequests(projectId!, IN_PROGRESS_STATUSES, usdToKrwRate > 0)
+        sumRequests(projectId!, SPENT_STATUSES),
+        sumRequests(projectId!, IN_PROGRESS_STATUSES)
       ])
       return { spent, inProgress }
     },
-    enabled: !!projectId && totalBudget > 0 && canAggregate,
-    staleTime: 30_000
+    enabled: !!projectId && totalBudget > 0 && canAggregate
   })
 
   // null until loaded, so nothing shows 0% in the meantime.

@@ -195,6 +195,7 @@
   },
   "filter": {
     "corporateCardOnly": "Corp. Card only",
+    "myTurnOnly": "My turn only",
     "sortLockedByCorporateCard": "Sorted by newest while the corporate card filter is on.",
     "selectAll": "Select all",
     "selectAllLoaded": "Select all {{count}} loaded",
@@ -546,6 +547,8 @@
       "editCategorySource": "Changing '{{name}}' allocation from ₩{{from}} to ₩{{to}}",
       "cannotRedistributeNoOthers": "No other categories to redistribute from. Increase total budget or add another category first.",
       "insufficientPoolCapacity": "Not enough capacity to redistribute (available ₩{{available}}, needed ₩{{deficit}}). Increase the total budget or reduce some category allocations first.",
+      "allocationBelowIncluded": "Cannot allocate less than the ₩{{amount}} already included.",
+      "totalBelowIncluded": "The operations total cannot be less than the ₩{{amount}} already included.",
       "createCategoryTitle": "Create new category",
       "createCategoryHelp": "No category for budget code {{code}}. Create one to include {{count}} item(s).",
       "createNewSource": "Allocating ₩{{amount}} to new category '{{name}}'",
@@ -676,7 +679,9 @@
     "warning": "Spent and in-progress amounts reach {{percent}}% of the budget. (Warning threshold: {{threshold}}%)",
     "exceeded": "Budget exceeded! Spent and in-progress amounts are at {{percent}}%.",
     "warningThreshold": "Budget Warning Threshold (%)",
-    "warningThresholdHint": "A warning is shown when spent plus in-progress amounts reach this share of the budget."
+    "warningThresholdHint": "A warning is shown when spent plus in-progress amounts reach this share of the budget.",
+    "usdExcluded": "No exchange rate is set, so {{amount}} in USD requests is left out of the budget figures.",
+    "setRate": "Set the exchange rate"
   },
   "setupGuide": {
     "title": "Conference setup guide",

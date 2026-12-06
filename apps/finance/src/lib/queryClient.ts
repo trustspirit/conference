@@ -10,3 +10,8 @@ export const queryClient = new QueryClient({
     }
   }
 })
+
+// Data other people change: refresh sooner and when the tab regains focus.
+for (const root of ['requests', 'settlements', 'dashboard', 'budget']) {
+  queryClient.setQueryDefaults([root], { staleTime: 30_000, refetchOnWindowFocus: true })
+}

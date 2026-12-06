@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { useMemo } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { Skeleton } from 'trust-ui-react'
 import { useProject } from '../contexts/ProjectContext'
 import { useProjectRole } from '../hooks/useProjectRole'
@@ -11,6 +11,7 @@ import EmptyState from '../components/EmptyState'
 import LoadErrorBanner from '../components/LoadErrorBanner'
 import { StatGridSkeleton } from '../components/skeletons'
 import BudgetWarningBanner from '../components/BudgetWarningBanner'
+import UsdExcludedNotice, { BUDGET_SETTINGS_ID } from '../components/UsdExcludedNotice'
 import Tabs, { type TabDef } from '../components/Tabs'
 import BudgetGauge from '../components/dashboard/BudgetGauge'
 import TextLink from '../components/TextLink'
@@ -77,6 +78,15 @@ function OverviewTab() {
     [requests, usdToKrwRate]
   )
 
+  const loaded = !isLoading && !requestsLoading && !!stats
+  const { hash } = useLocation()
+  const goToBudgetSettings = () =>
+    document.getElementById(BUDGET_SETTINGS_ID)?.scrollIntoView({ behavior: 'smooth' })
+  useEffect(() => {
+    if (loaded && hash === `#${BUDGET_SETTINGS_ID}`)
+      document.getElementById(BUDGET_SETTINGS_ID)?.scrollIntoView()
+  }, [loaded, hash])
+
   // The item list grows with requests; holding the skeleton keeps it from pushing what follows.
   if (isLoading || requestsLoading) return <OverviewSkeleton />
   if (error && !stats) return <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />
@@ -117,13 +127,9 @@ function OverviewTab() {
           pendingAmount={inProgressAmount}
           requests={gaugeRequests}
         />
+        <UsdExcludedNotice usage={budgetUsage} linkToSettings={false} className="mt-2" />
         {canEditBudget && (
-          <TextLink
-            className="mt-2"
-            onClick={() =>
-              document.getElementById('budget-settings')?.scrollIntoView({ behavior: 'smooth' })
-            }
-          >
+          <TextLink className="mt-2" onClick={goToBudgetSettings}>
             {t('dashboard.goToBudgetSettings')}
           </TextLink>
         )}
@@ -143,7 +149,7 @@ function OverviewTab() {
       <BudgetCodeItemList requests={requests} usdToKrwRate={usdToKrwRate} />
 
       {canEditBudget && currentProject && (
-        <div id="budget-settings">
+        <div id={BUDGET_SETTINGS_ID}>
           <BudgetSettingsSection key={currentProject.id} project={currentProject} />
         </div>
       )}

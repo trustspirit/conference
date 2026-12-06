@@ -68,17 +68,38 @@ function stripUndefined<T>(obj: T): T {
 
 export async function fetchAllRequests(
   projectId: string,
-  committee?: 'operations' | 'preparation'
+  committee?: 'operations' | 'preparation',
+  status?: RequestStatus | RequestStatus[]
 ): Promise<PaymentRequest[]> {
   const committeeConstraint = committee ? [where('committee', '==', committee)] : []
+  const statusConstraint = status
+    ? [where('status', Array.isArray(status) ? 'in' : '==', status)]
+    : []
   const q = query(
     collection(db, COLLECTIONS.requests),
     where('projectId', '==', projectId),
+    ...statusConstraint,
     ...committeeConstraint,
     orderBy('createdAt', 'desc')
   )
   const snap = await getDocs(q)
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as PaymentRequest)
+}
+
+/** Every request matching the filters in one read, for orders and filters Firestore cannot page by. */
+export function useAllRequests(
+  projectId: string | undefined,
+  status: RequestStatus | RequestStatus[] | undefined,
+  committee: 'operations' | 'preparation' | undefined,
+  enabled: boolean
+) {
+  const statusKey = Array.isArray(status) ? status.join(',') : status
+  return useQuery({
+    queryKey: queryKeys.requests.full(projectId!, statusKey, committee),
+    queryFn: () => fetchAllRequests(projectId!, committee, status),
+    placeholderData: keepPreviousData,
+    enabled: !!projectId && enabled
+  })
 }
 
 /**
@@ -184,7 +205,8 @@ export function useInfiniteRequests(
   status?: RequestStatus | RequestStatus[],
   sort?: { field: string; dir: 'asc' | 'desc' },
   committee?: 'operations' | 'preparation',
-  corporateCardOnly?: boolean
+  corporateCardOnly?: boolean,
+  enabled = true
 ) {
   // 법인카드 필터는 정렬을 createdAt desc 로 고정한다. 정렬 축을 전부 열면
   // projectId × status × committee × isCorporateCard × 정렬 5종 조합으로
@@ -234,7 +256,7 @@ export function useInfiniteRequests(
     getNextPageParam: (lastPage) =>
       lastPage.items.length < PAGE_SIZE ? undefined : lastPage.lastDoc,
     placeholderData: keepPreviousData,
-    enabled: !!projectId
+    enabled: !!projectId && enabled
   })
 }
 

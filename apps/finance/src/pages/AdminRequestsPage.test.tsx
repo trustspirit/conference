@@ -36,6 +36,7 @@ vi.mock('../hooks/queries/useRequests', () => ({
       fetchNextPage: vi.fn()
     }
   },
+  useAllRequests: () => ({ data: undefined, isLoading: false, isFetching: false }),
   fetchAllRequests: vi.fn()
 }))
 

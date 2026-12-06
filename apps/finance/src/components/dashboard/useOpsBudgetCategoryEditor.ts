@@ -12,12 +12,15 @@ import {
   paletteColor,
   computeCategoryTotals,
   checkRedistribution,
+  checkTotalReduction,
   effectiveTotalKrw,
   newCategoryId,
   resolveUsdToKrwRate,
   sortCategories,
+  type RedistributePoolEntry,
   type RedistributionCheck
 } from './opsBudgetSelectors'
+import { includedKrwByCategory } from './opsBudgetPickerModel'
 
 export interface CategoryDraft {
   name: string
@@ -25,7 +28,7 @@ export interface CategoryDraft {
   allocatedKrw: number
 }
 
-type RedistributePool = Array<{ id: string; name: string; allocatedKrw: number }>
+type RedistributePool = RedistributePoolEntry[]
 
 type RedistributeState =
   | {
@@ -80,6 +83,10 @@ export function useOpsBudgetCategoryEditor({
   const totals = useMemo(
     () => computeCategoryTotals(categories, inclusions, usdToKrwRate),
     [categories, inclusions, usdToKrwRate]
+  )
+  const includedByCategory = useMemo(
+    () => includedKrwByCategory(inclusions, usdToKrwRate),
+    [inclusions, usdToKrwRate]
   )
 
   const [editingTotal, setEditingTotal] = useState(false)
@@ -153,17 +160,32 @@ export function useOpsBudgetCategoryEditor({
       setEditingTotal(false)
       return
     }
-    if (safeTotal > 0 && safeTotal < sumAllocated) {
+    const check =
+      safeTotal > 0 ? checkTotalReduction(categories, safeTotal, includedByCategory) : null
+    if (check?.kind === 'belowIncluded') {
+      toast({
+        variant: 'danger',
+        message: t('dashboard.opsBudget.totalBelowIncluded', {
+          amount: check.includedKrw.toLocaleString('en-US')
+        })
+      })
+      return
+    }
+    if (check?.kind === 'insufficient') {
+      toastBlockedRedistribution(check)
+      return
+    }
+    if (check?.kind === 'needed') {
       setRedistributeState({
         mode: 'reduce-total',
-        pool: categories.map((c) => ({ id: c.id, name: c.name, allocatedKrw: c.allocatedKrw })),
-        deficit: sumAllocated - safeTotal,
+        pool: check.context.availablePool,
+        deficit: check.context.deficit,
         newTotal: safeTotal,
         sourceLabel: t('dashboard.opsBudget.reduceTotalSource', {
           from: totalKrw.toLocaleString('en-US'),
           to: safeTotal.toLocaleString('en-US')
         }),
-        newSumBefore: sumAllocated
+        newSumBefore: check.context.newSum
       })
       return
     }
@@ -192,7 +214,7 @@ export function useOpsBudgetCategoryEditor({
 
     if (newCategory.allocatedKrw > 0) {
       const cap = effectiveTotalKrw(totalKrw, categories)
-      const check = checkRedistribution(categories, draftCategory, cap)
+      const check = checkRedistribution(categories, draftCategory, cap, includedByCategory)
       if (check.kind === 'noOthers' || check.kind === 'insufficient') {
         toastBlockedRedistribution(check)
         return
@@ -228,10 +250,20 @@ export function useOpsBudgetCategoryEditor({
     }
 
     const original = categories.find((c) => c.id === draft.id)
+    const included = includedByCategory.get(draft.id) ?? 0
+    if (original && draft.allocatedKrw < original.allocatedKrw && draft.allocatedKrw < included) {
+      toast({
+        variant: 'danger',
+        message: t('dashboard.opsBudget.allocationBelowIncluded', {
+          amount: included.toLocaleString('en-US')
+        })
+      })
+      return
+    }
     const allocationIncreased = !original || draft.allocatedKrw > original.allocatedKrw
     if (allocationIncreased) {
       const cap = effectiveTotalKrw(totalKrw, categories)
-      const check = checkRedistribution(categories, draft, cap)
+      const check = checkRedistribution(categories, draft, cap, includedByCategory)
       if (check.kind === 'noOthers' || check.kind === 'insufficient') {
         toastBlockedRedistribution(check)
         return

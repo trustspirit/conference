@@ -23,6 +23,7 @@ import {
   includedKrwByCategory,
   partitionByCategoryMatch,
   pickerItemId,
+  remainingPool,
   type CategoryOverflow,
   type ResolvedPair
 } from './opsBudgetPickerModel'
@@ -356,7 +357,7 @@ export function useOpsBudgetAddFlow({ project, currentUser, onSelectionChange }:
       color: paletteColor(categories.length)
     }
     const cap = effectiveTotalKrw(totalKrw, categories)
-    const check = checkRedistribution(categories, newCategory, cap)
+    const check = checkRedistribution(categories, newCategory, cap, includedByCategory)
     if (check.kind === 'noOthers') {
       toast({ variant: 'danger', message: t('dashboard.opsBudget.cannotRedistributeNoOthers') })
       return
@@ -396,14 +397,23 @@ export function useOpsBudgetAddFlow({ project, currentUser, onSelectionChange }:
     else setCreateFlow({ ...createFlow, pendingCodes })
   }
 
+  const currentOverflow = overflowPlan?.pending[0]
+
   return {
     categories,
     usdToKrwRate,
+    includedByCategory,
     busy: add.isPending || !!overflowPlan || !!createFlow || !!pendingNewCategory || !!disambig,
     savingCategories: updateCategories.isPending,
     addSelected,
     overflow: {
-      current: overflowPlan?.pending[0] ?? null,
+      current:
+        overflowPlan && currentOverflow
+          ? {
+              ...currentOverflow,
+              pool: remainingPool(currentOverflow.pool, overflowPlan.appliedDeductions)
+            }
+          : null,
       apply: applyOverflow,
       skip: skipOverflow
     },

@@ -19,6 +19,8 @@ export const queryKeys = {
       committee?: string,
       corporateCardOnly?: boolean
     ) => ['requests', projectId, 'infinite', status, sort, committee, corporateCardOnly] as const,
+    full: (projectId: string, status?: string, committee?: string) =>
+      ['requests', projectId, 'full', status, committee] as const,
     infiniteByUser: (projectId: string, uid: string) =>
       ['requests', projectId, 'infinite', 'user', uid] as const
   },

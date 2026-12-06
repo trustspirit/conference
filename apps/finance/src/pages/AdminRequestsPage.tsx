@@ -22,7 +22,7 @@ import {
   DEFAULT_APPROVAL_THRESHOLD
 } from '../lib/roles'
 import { directorRequiredShortText } from '../components/requestDetail/requestPermissions'
-import { useInfiniteRequests, fetchAllRequests } from '../hooks/queries/useRequests'
+import { useAllRequests, useInfiniteRequests, fetchAllRequests } from '../hooks/queries/useRequests'
 import {
   exportRequestsCsv,
   exportRequestsByBudgetCodeCsv,
@@ -34,6 +34,12 @@ import {
 import CsvExportDialog from '../components/CsvExportDialog'
 import { formatRequestTotal } from '../lib/currency'
 import { sortWithinRuns } from '../lib/sortWithinRuns'
+import {
+  compareRequests,
+  createdAtMs,
+  type RequestSortKey as SortKey,
+  type SortDir
+} from '../lib/requestSort'
 import EmptyState from '../components/EmptyState'
 import LoadErrorBanner from '../components/LoadErrorBanner'
 import { BadgeSkeleton, TableSkeleton, TextSkeleton } from '../components/skeletons'
@@ -42,10 +48,8 @@ import StageDoneNotice from '../components/requestDetail/StageDoneNotice'
 import { useDecider } from '../hooks/useDecider'
 import { canDecide, stageOf } from '../lib/decisionQueue'
 import SelectAllBar from '../components/SelectAllBar'
+import { can } from '../lib/permissions'
 import { cn } from '../lib/cn'
-
-type SortKey = 'date' | 'payee' | 'totalAmount' | 'status'
-type SortDir = 'asc' | 'desc'
 
 const FILTERS = ['all', 'pending', 'reviewed', 'approved', 'settled', 'rejected'] as const
 
@@ -99,6 +103,7 @@ export default function AdminRequestsPage() {
   const setCommitteeFilter = (v: Committee | 'all') => updateParam('committee', v, 'all')
   const corporateCardOnly = searchParams.get('type') === 'corporate_card'
   const setCorporateCardOnly = (v: boolean) => updateParam('type', v ? 'corporate_card' : '', '')
+  const setMyTurnOnly = (v: boolean) => updateParam('mine', v ? '1' : '', '')
   // One navigation for both: two setSearchParams calls in a handler clobber each other.
   const setSort = useCallback(
     (key: SortKey, dir: SortDir) => {
@@ -118,23 +123,30 @@ export default function AdminRequestsPage() {
 
   const firestoreCommittee = committeeFilter === 'all' ? undefined : committeeFilter
 
-  const {
-    data,
-    error,
-    isFetchNextPageError,
-    refetch,
-    isLoading,
-    isFetching,
-    hasNextPage,
-    isFetchingNextPage,
-    fetchNextPage
-  } = useInfiniteRequests(
+  const decider = useDecider()
+  const canFilterMyTurn =
+    !!decider && (can(role, 'request.review') || can(role, 'request.finalApprove'))
+  const myTurnOnly = canFilterMyTurn && searchParams.get('mine') === '1'
+  // The corporate card filter pins the order to newest first (see useInfiniteRequests).
+  const effectiveSortKey: SortKey = corporateCardOnly ? 'date' : sortKey
+  const effectiveSortDir: SortDir = corporateCardOnly ? 'desc' : sortDir
+  // Workflow and KRW-equivalent orders and the 내 차례 filter can't be paged in Firestore,
+  // so those views load everything once and sort client-side.
+  const fullFetch =
+    myTurnOnly || effectiveSortKey === 'status' || effectiveSortKey === 'totalAmount'
+
+  const paged = useInfiniteRequests(
     currentProject?.id,
     firestoreStatus,
     sortParam,
     firestoreCommittee,
-    corporateCardOnly
+    corporateCardOnly,
+    !fullFetch
   )
+  const full = useAllRequests(currentProject?.id, firestoreStatus, firestoreCommittee, fullFetch)
+  const { data, error, refetch, isLoading, isFetching } = fullFetch ? full : paged
+  const { isFetchNextPageError, isFetchingNextPage, fetchNextPage } = paged
+  const hasNextPage = !fullFetch && paged.hasNextPage
 
   const [isExporting, setIsExporting] = useState(false)
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
@@ -143,11 +155,13 @@ export default function AdminRequestsPage() {
   // While everything is selected, rows loaded by infinite scroll join the selection too.
   const [selectAll, setSelectAll] = useState(false)
 
-  const allRequests = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data])
+  const allRequests = useMemo(
+    () => (fullFetch ? full.data : paged.data?.pages.flatMap((p) => p.items)) ?? [],
+    [fullFetch, full.data, paged.data]
+  )
 
   const threshold = currentProject?.directorApprovalThreshold ?? DEFAULT_APPROVAL_THRESHOLD
   const usdRate = approvalUsdRate(currentProject)
-  const decider = useDecider()
 
   // Originals replaced by a loaded, non-cancelled resubmission are hidden.
   const resubmittedIds = useMemo(
@@ -161,34 +175,46 @@ export default function AdminRequestsPage() {
   )
 
   const accessible = useMemo(() => {
-    const filtered =
-      filter === 'all'
-        ? allRequests.filter(
-            (r) =>
-              canSeeCommitteeRequests(role, r.committee) &&
-              r.status !== 'cancelled' &&
-              !resubmittedIds.has(r.id)
-          )
-        : allRequests.filter(
-            (r) => canSeeCommitteeRequests(role, r.committee) && !resubmittedIds.has(r.id)
-          )
-    // Firestore orders by the primary key; ties fall back to createdAt.
-    const toTime = (d: unknown): number => {
-      if (!d) return 0
-      if (d instanceof Date) return d.getTime()
-      if (typeof d === 'object' && d !== null && 'toDate' in d)
-        return (d as { toDate: () => Date }).toDate().getTime()
-      return 0
+    const filtered = allRequests.filter(
+      (r) =>
+        canSeeCommitteeRequests(role, r.committee) &&
+        (filter !== 'all' || r.status !== 'cancelled') &&
+        !resubmittedIds.has(r.id)
+    )
+    if (fullFetch) {
+      // Same rule as the 내 차례 badge and the home 처리할 일 counts.
+      const isMyTurn = (r: PaymentRequest) => {
+        const stage = stageOf(r.status)
+        return !!decider && !!stage && canDecide(stage, r, decider)
+      }
+      return filtered
+        .filter((r) => (!corporateCardOnly || r.isCorporateCard) && (!myTurnOnly || isMyTurn(r)))
+        .sort(compareRequests(effectiveSortKey, effectiveSortDir, usdRate))
     }
+    // Firestore orders by the primary key; ties fall back to createdAt.
     return sortWithinRuns(
       filtered,
       (r) => String((r as unknown as Record<string, unknown>)[sortKey] ?? ''),
       (a, b) =>
         sortDir === 'desc'
-          ? toTime(b.createdAt) - toTime(a.createdAt)
-          : toTime(a.createdAt) - toTime(b.createdAt)
+          ? createdAtMs(b.createdAt) - createdAtMs(a.createdAt)
+          : createdAtMs(a.createdAt) - createdAtMs(b.createdAt)
     )
-  }, [allRequests, filter, role, sortKey, sortDir, resubmittedIds])
+  }, [
+    allRequests,
+    filter,
+    role,
+    sortKey,
+    sortDir,
+    resubmittedIds,
+    fullFetch,
+    decider,
+    corporateCardOnly,
+    myTurnOnly,
+    effectiveSortKey,
+    effectiveSortDir,
+    usdRate
+  ])
 
   const selectedIds = useMemo(
     () => (selectAll ? new Set(accessible.map((r) => r.id)) : pickedIds),
@@ -423,6 +449,20 @@ export default function AdminRequestsPage() {
         >
           {t('filter.corporateCardOnly')}
         </Button>
+        {canFilterMyTurn && (
+          <Button
+            variant={myTurnOnly ? 'primary' : 'outline'}
+            size="sm"
+            aria-pressed={myTurnOnly}
+            startIcon={myTurnOnly ? <CheckIcon className="h-3.5 w-3.5" /> : undefined}
+            onClick={() => {
+              setMyTurnOnly(!myTurnOnly)
+              clearSelection()
+            }}
+          >
+            {t('filter.myTurnOnly')}
+          </Button>
+        )}
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-2 sm:block">
@@ -647,12 +687,14 @@ export default function AdminRequestsPage() {
             </div>
           </div>
 
-          <InfiniteScrollSentinel
-            hasNextPage={hasNextPage}
-            isFetchingNextPage={isFetchingNextPage}
-            fetchNextPage={fetchNextPage}
-            failed={isFetchNextPageError}
-          />
+          {!fullFetch && (
+            <InfiniteScrollSentinel
+              hasNextPage={hasNextPage}
+              isFetchingNextPage={isFetchingNextPage}
+              fetchNextPage={fetchNextPage}
+              failed={isFetchNextPageError}
+            />
+          )}
         </>
       )}
 

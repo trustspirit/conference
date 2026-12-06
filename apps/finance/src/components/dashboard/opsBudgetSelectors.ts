@@ -169,18 +169,46 @@ export function computeCategoryTotals(
   }
 }
 
+export interface RedistributePoolEntry {
+  id: string
+  name: string
+  allocatedKrw: number
+  /** Unspent budget: allocation minus what is already included. */
+  maxDeduction: number
+}
+
 export interface RedistributeContext {
   deficit: number
   newSum: number
   totalKrw: number
-  availablePool: Array<{ id: string; name: string; allocatedKrw: number }>
+  availablePool: RedistributePoolEntry[]
+}
+
+/** Categories that still have unspent budget to give, capped at that unspent amount. */
+export function unspentPool(
+  categories: OpsBudgetCategory[],
+  includedByCategory: ReadonlyMap<string, number>
+): RedistributePoolEntry[] {
+  return categories
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      allocatedKrw: c.allocatedKrw,
+      maxDeduction: Math.max(0, c.allocatedKrw - (includedByCategory.get(c.id) ?? 0))
+    }))
+    .filter((p) => p.maxDeduction > 0)
+}
+
+export function poolCapacity(pool: RedistributePoolEntry[]): number {
+  return pool.reduce((s, p) => s + p.maxDeduction, 0)
 }
 
 /** Deficit and pool of other categories when a draft would exceed `totalKrw` (0/unset = no limit). */
 export function computeRedistributeContext(
   currentCategories: OpsBudgetCategory[],
   draftCategory: { id: string; allocatedKrw: number },
-  totalKrw: number
+  totalKrw: number,
+  includedByCategory: ReadonlyMap<string, number>
 ): RedistributeContext {
   const others = currentCategories.filter((c) => c.id !== draftCategory.id)
   const otherSum = others.reduce((s, c) => s + c.allocatedKrw, 0)
@@ -190,7 +218,7 @@ export function computeRedistributeContext(
     deficit,
     newSum,
     totalKrw,
-    availablePool: others.map((c) => ({ id: c.id, name: c.name, allocatedKrw: c.allocatedKrw }))
+    availablePool: unspentPool(others, includedByCategory)
   }
 }
 
@@ -209,19 +237,48 @@ export type RedistributionCheck =
   | { kind: 'insufficient'; deficit: number; available: number }
   | { kind: 'needed'; context: RedistributeContext }
 
-export function checkRedistribution(
-  currentCategories: OpsBudgetCategory[],
-  draftCategory: { id: string; allocatedKrw: number },
-  totalKrw: number
-): RedistributionCheck {
-  const context = computeRedistributeContext(currentCategories, draftCategory, totalKrw)
+function checkContext(context: RedistributeContext): RedistributionCheck {
   if (context.deficit <= 0) return { kind: 'ok' }
-  if (context.availablePool.length === 0) return { kind: 'noOthers' }
-  const available = context.availablePool.reduce((s, p) => s + p.allocatedKrw, 0)
+  const available = poolCapacity(context.availablePool)
   if (available < context.deficit) {
     return { kind: 'insufficient', deficit: context.deficit, available }
   }
   return { kind: 'needed', context }
+}
+
+export function checkRedistribution(
+  currentCategories: OpsBudgetCategory[],
+  draftCategory: { id: string; allocatedKrw: number },
+  totalKrw: number,
+  includedByCategory: ReadonlyMap<string, number>
+): RedistributionCheck {
+  const context = computeRedistributeContext(
+    currentCategories,
+    draftCategory,
+    totalKrw,
+    includedByCategory
+  )
+  if (context.deficit > 0 && !currentCategories.some((c) => c.id !== draftCategory.id)) {
+    return { kind: 'noOthers' }
+  }
+  return checkContext(context)
+}
+
+/** Lowering the ops total may only take unspent budget and never go below what is included. */
+export function checkTotalReduction(
+  categories: OpsBudgetCategory[],
+  newTotal: number,
+  includedByCategory: ReadonlyMap<string, number>
+): RedistributionCheck | { kind: 'belowIncluded'; includedKrw: number } {
+  const includedKrw = categories.reduce((s, c) => s + (includedByCategory.get(c.id) ?? 0), 0)
+  if (newTotal < includedKrw) return { kind: 'belowIncluded', includedKrw }
+  const newSum = categories.reduce((s, c) => s + c.allocatedKrw, 0)
+  return checkContext({
+    deficit: newSum - newTotal,
+    newSum,
+    totalKrw: newTotal,
+    availablePool: unspentPool(categories, includedByCategory)
+  })
 }
 
 export interface IncludableItem {

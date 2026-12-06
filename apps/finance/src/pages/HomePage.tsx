@@ -14,6 +14,7 @@ import { useJoinRequests } from '../hooks/queries/useSignupRequest'
 import { useBudgetUsage } from '../hooks/useBudgetUsage'
 import Layout from '../components/Layout'
 import TextLink from '../components/TextLink'
+import UsdExcludedNotice from '../components/UsdExcludedNotice'
 import LoadErrorBanner from '../components/LoadErrorBanner'
 import MyRequestsList from '../components/myRequests/MyRequestsList'
 import { HomeSkeleton, TextSkeleton } from '../components/skeletons'
@@ -227,6 +228,7 @@ function Budget({ totalBudget }: { totalBudget: number }) {
                 total: formatAmount(totalBudget, 'KRW')
               })}
             </p>
+            <UsdExcludedNotice usage={usage} className="mt-3" />
           </>
         ) : totalBudget > 0 ? (
           <div aria-busy="true">

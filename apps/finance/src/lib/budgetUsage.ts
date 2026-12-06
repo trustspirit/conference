@@ -20,6 +20,8 @@ export interface BudgetUsage {
   warningThreshold: number
   exceeded: boolean
   warning: boolean
+  /** Spent + in-progress USD left out of every figure because the project has no rate. */
+  excludedUsd: number
 }
 
 interface Sums {
@@ -50,6 +52,7 @@ export function computeBudgetUsage(params: {
     committedPercent,
     warningThreshold,
     exceeded: spentAmount + inProgressAmount > totalBudget,
-    warning: (spentAmount + inProgressAmount) * 100 >= warningThreshold * totalBudget
+    warning: (spentAmount + inProgressAmount) * 100 >= warningThreshold * totalBudget,
+    excludedUsd: usdToKrwRate > 0 ? 0 : spent.usd + inProgress.usd
   }
 }

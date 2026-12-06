@@ -42,7 +42,8 @@ describe('computeBudgetUsage', () => {
       committedPercent: 90,
       warningThreshold: 85,
       exceeded: false,
-      warning: true
+      warning: true,
+      excludedUsd: 0
     })
   })
 
@@ -50,6 +51,16 @@ describe('computeBudgetUsage', () => {
     const args = { spent: { krw: 500_000, usd: 400 }, inProgress: none, totalBudget: 1_000_000 }
     expect(computeBudgetUsage({ ...args, usdToKrwRate: 1400 })?.spentAmount).toBe(1_060_000)
     expect(computeBudgetUsage({ ...args, usdToKrwRate: 0 })?.spentAmount).toBe(500_000)
+  })
+
+  it('reports spent + in-progress USD as excluded only without a rate', () => {
+    const args = {
+      spent: { krw: 0, usd: 400 },
+      inProgress: { krw: 0, usd: 100.5 },
+      totalBudget: 1_000_000
+    }
+    expect(computeBudgetUsage({ ...args, usdToKrwRate: 0 })?.excludedUsd).toBe(500.5)
+    expect(computeBudgetUsage({ ...args, usdToKrwRate: 1400 })?.excludedUsd).toBe(0)
   })
 
   it('judges warning and exceeded on amounts, not the rounded percent', () => {

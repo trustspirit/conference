@@ -8,6 +8,7 @@ import {
   filterPickerItems,
   groupItemsByCode,
   partitionByCategoryMatch,
+  remainingPool,
   ALL_SESSIONS
 } from './opsBudgetPickerModel'
 
@@ -130,6 +131,53 @@ describe('checkCategoryOverflow', () => {
       overflow: 4000,
       available: 2000
     })
+  })
+
+  it('does not offer budget a non-overflowing category receives in the same batch', () => {
+    const pairs = [
+      { item: item('r1', { amount: 1500 }), categoryId: 'a' },
+      { item: item('r2', { amount: 1800 }), categoryId: 'b' }
+    ]
+    expect(checkCategoryOverflow(pairs, cats, new Map(), 0)).toEqual({
+      kind: 'blocked',
+      categoryName: 'A',
+      overflow: 500,
+      available: 200
+    })
+  })
+
+  it('checks the combined overflow of several categories against one shared pool', () => {
+    const three = [cat('a', 1, 1000), cat('b', 2, 1000), cat('c', 3, 1000)]
+    const pairs = [
+      { item: item('r1', { amount: 1500 }), categoryId: 'a' },
+      { item: item('r2', { amount: 1500 }), categoryId: 'b' }
+    ]
+    expect(checkCategoryOverflow(pairs, three, new Map([['c', 100]]), 0)).toEqual({
+      kind: 'blocked',
+      categoryName: 'A, B',
+      overflow: 1000,
+      available: 900
+    })
+    const ok = checkCategoryOverflow(pairs, three, new Map(), 0)
+    expect(ok.kind).toBe('overflow')
+    if (ok.kind === 'overflow') {
+      expect(ok.overflows.map((o) => o.overflow)).toEqual([500, 500])
+      expect(ok.overflows[1].pool).toEqual([
+        { id: 'c', name: 'C', allocatedKrw: 1000, maxDeduction: 1000 }
+      ])
+    }
+  })
+})
+
+describe('remainingPool', () => {
+  it('lowers caps by earlier deductions and drops exhausted sources', () => {
+    const pool = [
+      { id: 'b', name: 'B', allocatedKrw: 2000, maxDeduction: 500 },
+      { id: 'c', name: 'C', allocatedKrw: 1000, maxDeduction: 1000 }
+    ]
+    expect(remainingPool(pool, { a: { b: 500, c: 300 } })).toEqual([
+      { id: 'c', name: 'C', allocatedKrw: 700, maxDeduction: 700 }
+    ])
   })
 })
 

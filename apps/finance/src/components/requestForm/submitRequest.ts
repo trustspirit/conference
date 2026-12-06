@@ -7,6 +7,7 @@ import { sumByCurrency } from '../../lib/currency'
 import { captureAndUploadRouteMaps } from '../../lib/captureRouteMap'
 import { remapRoutePaths } from '../../lib/routePaths'
 import { isValidItem, type RequesterValues } from './requestFormModel'
+import { batchByBase64Length } from '../../lib/receiptBatches'
 
 type UploadReceipts = (args: {
   files: { name: string; data: string }[]
@@ -23,7 +24,12 @@ export async function uploadReceiptFiles(
   const fileData = await Promise.all(
     files.map(async (f) => ({ name: f.name, data: await fileToBase64(f) }))
   )
-  return uploadReceipts({ files: fileData, committee, projectId })
+  // Sequential batches: all receipts in one request can exceed the callable size limit.
+  const receipts: Receipt[] = []
+  for (const batch of batchByBase64Length(fileData)) {
+    receipts.push(...(await uploadReceipts({ files: batch, committee, projectId })))
+  }
+  return receipts
 }
 
 /**

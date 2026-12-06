@@ -1,6 +1,12 @@
 import type { AnnotatedOperationsItem } from '../../hooks/queries/useOpsBudget'
 import type { OpsBudgetCategory } from '../../types'
-import { effectiveKrwForSnapshot, inclusionId } from './opsBudgetSelectors'
+import {
+  effectiveKrwForSnapshot,
+  inclusionId,
+  poolCapacity,
+  unspentPool,
+  type RedistributePoolEntry
+} from './opsBudgetSelectors'
 
 export type PickerSortKey = 'date' | 'amount' | 'submitter' | 'code'
 export type SortDirection = 'asc' | 'desc'
@@ -10,18 +16,11 @@ export interface ResolvedPair {
   categoryId: string
 }
 
-export interface OverflowPoolEntry {
-  id: string
-  name: string
-  allocatedKrw: number
-  maxDeduction: number
-}
-
 export interface CategoryOverflow {
   categoryId: string
   categoryName: string
   overflow: number
-  pool: OverflowPoolEntry[]
+  pool: RedistributePoolEntry[]
 }
 
 export type OverflowCheck =
@@ -134,9 +133,9 @@ export function includedKrwByCategory(
 
 /**
  * Checks whether adding `pairs` would push any category past its allocation. Items
- * with no KRW weight (USD without a rate) never count toward the cap. An overflow
- * can only be covered from other categories' unspent budget; if that is too small
- * the whole batch is blocked.
+ * with no KRW weight (USD without a rate) never count toward the cap. Overflows can
+ * only be covered from the unspent budget left after this batch; every overflow
+ * draws on that one shared pool, so the batch is blocked unless it covers them all.
  */
 export function checkCategoryOverflow(
   pairs: ResolvedPair[],
@@ -144,36 +143,57 @@ export function checkCategoryOverflow(
   includedByCategory: Map<string, number>,
   usdToKrwRate: number
 ): OverflowCheck {
-  const incomingByCat = new Map<string, number>()
+  const afterBatch = new Map(includedByCategory)
+  const receiving = new Set<string>()
   for (const { item, categoryId } of pairs) {
     const eff = effectiveKrwForSnapshot(item.snapshot, usdToKrwRate)
     if (eff === 0) continue
-    incomingByCat.set(categoryId, (incomingByCat.get(categoryId) ?? 0) + eff)
+    receiving.add(categoryId)
+    afterBatch.set(categoryId, (afterBatch.get(categoryId) ?? 0) + eff)
   }
 
-  const overflows: CategoryOverflow[] = []
-  for (const [categoryId, incoming] of incomingByCat.entries()) {
-    const cat = categories.find((c) => c.id === categoryId)
-    if (!cat) continue
-    const newIncluded = (includedByCategory.get(categoryId) ?? 0) + incoming
-    if (newIncluded <= cat.allocatedKrw) continue
-    const overflow = newIncluded - cat.allocatedKrw
-    const pool = categories
-      .filter((c) => c.id !== categoryId)
-      .map((c) => ({
-        id: c.id,
-        name: c.name,
-        allocatedKrw: c.allocatedKrw,
-        maxDeduction: Math.max(0, c.allocatedKrw - (includedByCategory.get(c.id) ?? 0))
-      }))
-      .filter((p) => p.maxDeduction > 0)
-    const available = pool.reduce((s, p) => s + p.maxDeduction, 0)
-    if (available < overflow) {
-      return { kind: 'blocked', categoryName: cat.name, overflow, available }
+  const overflowing = categories.filter(
+    (c) => receiving.has(c.id) && (afterBatch.get(c.id) ?? 0) > c.allocatedKrw
+  )
+  if (overflowing.length === 0) return { kind: 'ok' }
+
+  const pool = unspentPool(categories, afterBatch)
+  const overflows = overflowing.map((c) => ({
+    categoryId: c.id,
+    categoryName: c.name,
+    overflow: (afterBatch.get(c.id) ?? 0) - c.allocatedKrw,
+    pool
+  }))
+  const total = overflows.reduce((s, o) => s + o.overflow, 0)
+  const available = poolCapacity(pool)
+  if (available < total) {
+    return {
+      kind: 'blocked',
+      categoryName: overflows.map((o) => o.categoryName).join(', '),
+      overflow: total,
+      available
     }
-    overflows.push({ categoryId, categoryName: cat.name, overflow, pool })
   }
-  return overflows.length === 0 ? { kind: 'ok' } : { kind: 'overflow', overflows }
+  return { kind: 'overflow', overflows }
+}
+
+/** Lowers each source's cap by what earlier overflow modals already took from it. */
+export function remainingPool(
+  pool: RedistributePoolEntry[],
+  deductionsByOverflowCategory: Record<string, Record<string, number>>
+): RedistributePoolEntry[] {
+  const taken = new Map<string, number>()
+  for (const deductions of Object.values(deductionsByOverflowCategory)) {
+    for (const [sourceId, amount] of Object.entries(deductions)) {
+      taken.set(sourceId, (taken.get(sourceId) ?? 0) + amount)
+    }
+  }
+  return pool
+    .map((p) => {
+      const t = taken.get(p.id) ?? 0
+      return { ...p, allocatedKrw: p.allocatedKrw - t, maxDeduction: p.maxDeduction - t }
+    })
+    .filter((p) => p.maxDeduction > 0)
 }
 
 /** `deductionsByOverflowCategory[overflowCatId][sourceCatId] = amount moved`. */

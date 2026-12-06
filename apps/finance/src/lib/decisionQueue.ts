@@ -21,9 +21,10 @@ const STAGE_STATUS: Record<DecisionStage, RequestStatus> = {
   approve: 'reviewed'
 }
 
+/** Narrowed to the viewer's turn so the list matches the stage counts. */
 export const STAGE_LIST_PATH: Record<DecisionStage, string> = {
-  review: '/admin/requests?status=pending',
-  approve: '/admin/requests?status=reviewed'
+  review: '/admin/requests?status=pending&mine=1',
+  approve: '/admin/requests?status=reviewed&mine=1'
 }
 
 export function stageOf(status: RequestStatus): DecisionStage | null {

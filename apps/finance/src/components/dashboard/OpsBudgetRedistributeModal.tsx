@@ -3,18 +3,10 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { krw } from './moneyFormat'
 import { cn } from '../../lib/cn'
-
-interface PoolEntry {
-  id: string
-  name: string
-  allocatedKrw: number
-  /** Cap on the deduction; defaults to allocatedKrw. Category-overflow mode limits it to
-   *  the source category's still-unspent budget. */
-  maxDeduction?: number
-}
+import type { RedistributePoolEntry as PoolEntry } from './opsBudgetSelectors'
 
 interface Props {
-  pool: Array<PoolEntry>
+  pool: PoolEntry[]
   deficit: number
   sourceLabel: string
   /** null/0 → category-overflow mode: only the overflow amount is shown as context. */
@@ -25,23 +17,19 @@ interface Props {
   onCancel: () => void
 }
 
-function capOf(p: PoolEntry) {
-  return p.maxDeduction ?? p.allocatedKrw
-}
-
 function equalSplit(pool: PoolEntry[], deficit: number): Record<string, number> {
   const next: Record<string, number> = Object.fromEntries(pool.map((p) => [p.id, 0]))
-  const eligible = pool.filter((p) => capOf(p) > 0)
+  const eligible = pool.filter((p) => p.maxDeduction > 0)
   if (eligible.length === 0) return next
   const per = Math.floor(deficit / eligible.length)
   const remainder = deficit - per * eligible.length
   eligible.forEach((p, idx) => {
-    next[p.id] = Math.min(capOf(p), per + (idx === 0 ? remainder : 0))
+    next[p.id] = Math.min(p.maxDeduction, per + (idx === 0 ? remainder : 0))
   })
   let stillNeeded = deficit - Object.values(next).reduce((s, v) => s + v, 0)
   for (const p of eligible) {
     if (stillNeeded <= 0) break
-    const add = Math.min(capOf(p) - next[p.id], stillNeeded)
+    const add = Math.min(p.maxDeduction - next[p.id], stillNeeded)
     next[p.id] += add
     stillNeeded -= add
   }
@@ -144,7 +132,6 @@ export default function OpsBudgetRedistributeModal({
         ) : (
           <ul className="divide-y divide-finance-border-soft rounded border border-finance-border-soft">
             {pool.map((p) => {
-              const cap = capOf(p)
               const deduction = deductions[p.id] ?? 0
               return (
                 <li
@@ -157,7 +144,7 @@ export default function OpsBudgetRedistributeModal({
                       {t('dashboard.opsBudget.currentAlloc')} {krw(p.allocatedKrw)} →{' '}
                       {t('dashboard.opsBudget.afterChange')} {krw(p.allocatedKrw - deduction)}
                     </p>
-                    {p.maxDeduction !== undefined && p.maxDeduction < p.allocatedKrw && (
+                    {p.maxDeduction < p.allocatedKrw && (
                       <p className="text-[11px] text-finance-muted">
                         {t('dashboard.opsBudget.maxDeductibleHint', {
                           amount: p.maxDeduction.toLocaleString('en-US')
@@ -170,9 +157,9 @@ export default function OpsBudgetRedistributeModal({
                     type="number"
                     inputMode="numeric"
                     min={0}
-                    max={cap}
+                    max={p.maxDeduction}
                     value={deduction || ''}
-                    onChange={(e) => updateDeduction(p.id, Number(e.target.value), cap)}
+                    onChange={(e) => updateDeduction(p.id, Number(e.target.value), p.maxDeduction)}
                     aria-label={`${p.name} ${t('dashboard.opsBudget.takeFrom')}`}
                     className="w-28 text-right"
                   />

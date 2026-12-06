@@ -195,6 +195,7 @@
   },
   "filter": {
     "corporateCardOnly": "법인카드만",
+    "myTurnOnly": "내 차례만",
     "sortLockedByCorporateCard": "법인카드 필터가 켜져 있어 최신순으로 고정됩니다.",
     "selectAll": "전체 선택",
     "selectAllLoaded": "불러온 {{count}}건 모두 선택",
@@ -546,6 +547,8 @@
       "editCategorySource": "'{{name}}' 카테고리 배정을 ₩{{from}}에서 ₩{{to}}으로 변경",
       "cannotRedistributeNoOthers": "재배분할 다른 카테고리가 없습니다. 총 예산을 늘리거나 다른 카테고리를 먼저 추가하세요.",
       "insufficientPoolCapacity": "재배분 가능한 금액(₩{{available}})이 부족합니다 (필요 ₩{{deficit}}). 총 예산을 늘리거나 일부 카테고리 배정을 먼저 줄여주세요.",
+      "allocationBelowIncluded": "이미 포함된 지출 ₩{{amount}}보다 적게 배정할 수 없습니다.",
+      "totalBelowIncluded": "운영 총예산을 이미 포함된 지출 합계 ₩{{amount}}보다 적게 설정할 수 없습니다.",
       "createCategoryTitle": "새 카테고리 만들기",
       "createCategoryHelp": "예산 코드 {{code}}에 해당하는 카테고리가 없습니다. 새 카테고리를 만들어 {{count}}개 아이템을 포함시킵니다.",
       "createNewSource": "새 카테고리 '{{name}}'에 ₩{{amount}} 배정",
@@ -676,7 +679,9 @@
     "warning": "사용액과 진행 중 금액이 예산의 {{percent}}%입니다. (경고 기준: {{threshold}}%)",
     "exceeded": "사용액과 진행 중 금액이 예산을 넘었습니다! 현재 {{percent}}%입니다.",
     "warningThreshold": "예산 경고 기준 (%)",
-    "warningThresholdHint": "사용액과 진행 중 금액의 합이 예산의 이 비율에 이르면 경고가 표시됩니다."
+    "warningThresholdHint": "사용액과 진행 중 금액의 합이 예산의 이 비율에 이르면 경고가 표시됩니다.",
+    "usdExcluded": "환율이 설정되지 않아 USD 신청 {{amount}}이(가) 예산 집계에서 빠져 있습니다.",
+    "setRate": "환율 설정하기"
   },
   "setupGuide": {
     "title": "대회 시작 가이드",

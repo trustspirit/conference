@@ -4,6 +4,7 @@ import {
   diffIncludableItems,
   computeRedistributeContext,
   checkRedistribution,
+  checkTotalReduction,
   effectiveTotalKrw,
   sortCategories,
   effectiveKrwForSnapshot,
@@ -250,10 +251,27 @@ describe('computeRedistributeContext', () => {
 
   it('excludes the draft category from the pool when editing', () => {
     // Editing c1 (currently 1000) to 4000; others = [c2 with 2000]
-    const ctx = computeRedistributeContext(cats, { id: 'c1', allocatedKrw: 4000 }, 5000)
+    const ctx = computeRedistributeContext(cats, { id: 'c1', allocatedKrw: 4000 }, 5000, new Map())
     expect(ctx.availablePool.map((p) => p.id)).toEqual(['c2'])
     // newSum = 2000 + 4000 = 6000; deficit = 6000 - 5000 = 1000
     expect(ctx.deficit).toBe(1000)
+  })
+
+  it('caps each pool entry at its unspent budget and drops fully spent ones', () => {
+    const three = [...cats, { ...cats[1], id: 'c3', name: 'C' }]
+    const ctx = computeRedistributeContext(
+      three,
+      { id: 'new', allocatedKrw: 500 },
+      5000,
+      new Map([
+        ['c1', 1000],
+        ['c2', 1500]
+      ])
+    )
+    expect(ctx.availablePool).toEqual([
+      { id: 'c2', name: 'B', allocatedKrw: 2000, maxDeduction: 500 },
+      { id: 'c3', name: 'C', allocatedKrw: 2000, maxDeduction: 2000 }
+    ])
   })
 })
 
@@ -369,30 +387,81 @@ describe('checkRedistribution', () => {
     { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 1000, sortIndex: 0 },
     { id: 'c2', name: 'B', budgetCode: 5110, allocatedKrw: 2000, sortIndex: 1 }
   ]
+  const none = new Map<string, number>()
 
   it('is ok when the draft fits within the total', () => {
-    expect(checkRedistribution(cats, { id: 'new', allocatedKrw: 500 }, 5000)).toEqual({
+    expect(checkRedistribution(cats, { id: 'new', allocatedKrw: 500 }, 5000, none)).toEqual({
       kind: 'ok'
     })
   })
 
   it('needs redistribution when other categories can cover the deficit', () => {
-    const result = checkRedistribution(cats, { id: 'new', allocatedKrw: 3000 }, 5000)
+    const result = checkRedistribution(cats, { id: 'new', allocatedKrw: 3000 }, 5000, none)
     expect(result.kind).toBe('needed')
     if (result.kind === 'needed') expect(result.context.deficit).toBe(1000)
   })
 
   it('reports insufficient capacity when the pool is too small', () => {
-    expect(checkRedistribution(cats, { id: 'new', allocatedKrw: 9000 }, 5000)).toEqual({
+    expect(checkRedistribution(cats, { id: 'new', allocatedKrw: 9000 }, 5000, none)).toEqual({
       kind: 'insufficient',
       deficit: 7000,
       available: 3000
     })
   })
 
+  it('only counts unspent budget toward capacity', () => {
+    const included = new Map([
+      ['c1', 1000],
+      ['c2', 1800]
+    ])
+    expect(checkRedistribution(cats, { id: 'new', allocatedKrw: 500 }, 3000, included)).toEqual({
+      kind: 'insufficient',
+      deficit: 500,
+      available: 200
+    })
+  })
+
   it('reports no others when the draft is the only category', () => {
-    expect(checkRedistribution([cats[0]], { id: 'c1', allocatedKrw: 9000 }, 5000)).toEqual({
+    expect(checkRedistribution([cats[0]], { id: 'c1', allocatedKrw: 9000 }, 5000, none)).toEqual({
       kind: 'noOthers'
+    })
+  })
+})
+
+describe('checkTotalReduction', () => {
+  const cats: OpsBudgetCategory[] = [
+    { id: 'c1', name: 'A', budgetCode: 5862, allocatedKrw: 1000, sortIndex: 0 },
+    { id: 'c2', name: 'B', budgetCode: 5110, allocatedKrw: 2000, sortIndex: 1 }
+  ]
+  const included = new Map([
+    ['c1', 900],
+    ['c2', 500]
+  ])
+
+  it('is ok when the new total still covers every allocation', () => {
+    expect(checkTotalReduction(cats, 3000, included)).toEqual({ kind: 'ok' })
+  })
+
+  it('takes the deficit only from unspent budget', () => {
+    const result = checkTotalReduction(cats, 2000, included)
+    expect(result).toEqual({
+      kind: 'needed',
+      context: {
+        deficit: 1000,
+        newSum: 3000,
+        totalKrw: 2000,
+        availablePool: [
+          { id: 'c1', name: 'A', allocatedKrw: 1000, maxDeduction: 100 },
+          { id: 'c2', name: 'B', allocatedKrw: 2000, maxDeduction: 1500 }
+        ]
+      }
+    })
+  })
+
+  it('blocks a total below the included spend', () => {
+    expect(checkTotalReduction(cats, 1399, included)).toEqual({
+      kind: 'belowIncluded',
+      includedKrw: 1400
     })
   })
 })
