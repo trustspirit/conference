@@ -10,6 +10,7 @@ import SaveRow from './SaveRow'
 import { roleNameValues } from '../../lib/roleNames'
 import { DEFAULT_APPROVAL_THRESHOLD } from '../../lib/roles'
 import { DEFAULT_BUDGET_WARNING_THRESHOLD } from '../../lib/budgetUsage'
+import { isProjectClosed } from '../../lib/projectClosed'
 
 const digitsOnly = (value: string) => value.replace(/\D/g, '')
 const withThousands = (digits: string) => (digits ? Number(digits).toLocaleString('ko-KR') : '')
@@ -35,6 +36,7 @@ export default function ProjectGeneralSettings({ project }: { project: Project }
   const updateProject = useUpdateProject()
   const saved = savedValues(project)
   const [values, setValues] = useState<FormValues>(saved)
+  const closed = isProjectClosed(project)
 
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) =>
     setValues((prev) => ({ ...prev, [key]: value }))
@@ -56,7 +58,7 @@ export default function ProjectGeneralSettings({ project }: { project: Project }
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault()
-    if (!dirty || invalid || updateProject.isPending) return
+    if (closed || !dirty || invalid || updateProject.isPending) return
     try {
       await updateProject.mutateAsync({
         projectId: project.id,
@@ -80,120 +82,122 @@ export default function ProjectGeneralSettings({ project }: { project: Project }
   }
 
   return (
-    <form onSubmit={handleSave} noValidate className="space-y-4">
+    <form onSubmit={handleSave} noValidate>
       <UnsavedChangesGuard when={dirty && !updateProject.isPending} />
-      <TextField
-        label={t('project.name')}
-        required
-        size="sm"
-        fullWidth
-        autoComplete="off"
-        value={values.name}
-        onChange={(e) => set('name', e.target.value)}
-        placeholder={t('project.namePlaceholder')}
-        error={!!errors.name}
-        errorMessage={errors.name}
-      />
-      <TextField
-        label={t('project.description')}
-        size="sm"
-        fullWidth
-        autoComplete="off"
-        value={values.description}
-        onChange={(e) => set('description', e.target.value)}
-        placeholder={t('project.descriptionPlaceholder')}
-      />
-      <TextField
-        label={t('dashboard.documentNo')}
-        size="sm"
-        fullWidth
-        autoComplete="off"
-        value={values.documentNo}
-        onChange={(e) => set('documentNo', e.target.value)}
-        placeholder={t('project.documentNoPlaceholder')}
-        helperText={t('project.documentNoHint')}
-        className="font-mono"
-      />
+      <fieldset disabled={closed} className="space-y-4">
+        <TextField
+          label={t('project.name')}
+          required
+          size="sm"
+          fullWidth
+          autoComplete="off"
+          value={values.name}
+          onChange={(e) => set('name', e.target.value)}
+          placeholder={t('project.namePlaceholder')}
+          error={!!errors.name}
+          errorMessage={errors.name}
+        />
+        <TextField
+          label={t('project.description')}
+          size="sm"
+          fullWidth
+          autoComplete="off"
+          value={values.description}
+          onChange={(e) => set('description', e.target.value)}
+          placeholder={t('project.descriptionPlaceholder')}
+        />
+        <TextField
+          label={t('dashboard.documentNo')}
+          size="sm"
+          fullWidth
+          autoComplete="off"
+          value={values.documentNo}
+          onChange={(e) => set('documentNo', e.target.value)}
+          placeholder={t('project.documentNoPlaceholder')}
+          helperText={t('project.documentNoHint')}
+          className="font-mono"
+        />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
-          label={t('project.directorThreshold')}
-          size="sm"
-          fullWidth
-          inputMode="numeric"
-          autoComplete="off"
-          prefix="₩"
-          value={withThousands(values.threshold)}
-          onChange={(e) => set('threshold', digitsOnly(e.target.value))}
-          error={!!errors.threshold}
-          errorMessage={errors.threshold}
-          helperText={t('project.directorThresholdHint', roleNameValues(t))}
-        />
-        <TextField
-          label={t('budget.warningThreshold')}
-          size="sm"
-          fullWidth
-          inputMode="numeric"
-          autoComplete="off"
-          suffix="%"
-          value={values.warningPct}
-          onChange={(e) => set('warningPct', digitsOnly(e.target.value))}
-          error={!!errors.warningPct}
-          errorMessage={errors.warningPct}
-          helperText={t('budget.warningThresholdHint')}
-        />
-        <TextField
-          label={t('project.perKmRate')}
-          size="sm"
-          fullWidth
-          inputMode="numeric"
-          autoComplete="off"
-          prefix="₩"
-          suffix="/ km"
-          value={withThousands(values.perKmRate)}
-          onChange={(e) => set('perKmRate', digitsOnly(e.target.value))}
-          error={!!errors.perKmRate}
-          errorMessage={errors.perKmRate}
-          helperText={t('project.perKmRateHint')}
-        />
-        <div>
-          <Select
-            label={t('project.defaultReceiptSize')}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField
+            label={t('project.directorThreshold')}
             size="sm"
             fullWidth
-            options={[
-              { value: 'normal', label: t('project.receiptSizeNormal') },
-              { value: 'large', label: t('project.receiptSizeLarge') }
-            ]}
-            value={values.receiptSize}
-            onChange={(v) => set('receiptSize', v as ReceiptDisplaySize)}
+            inputMode="numeric"
+            autoComplete="off"
+            prefix="₩"
+            value={withThousands(values.threshold)}
+            onChange={(e) => set('threshold', digitsOnly(e.target.value))}
+            error={!!errors.threshold}
+            errorMessage={errors.threshold}
+            helperText={t('project.directorThresholdHint', roleNameValues(t))}
           />
-          <p className="mt-1 text-xs text-finance-muted">{t('project.defaultReceiptSizeHint')}</p>
+          <TextField
+            label={t('budget.warningThreshold')}
+            size="sm"
+            fullWidth
+            inputMode="numeric"
+            autoComplete="off"
+            suffix="%"
+            value={values.warningPct}
+            onChange={(e) => set('warningPct', digitsOnly(e.target.value))}
+            error={!!errors.warningPct}
+            errorMessage={errors.warningPct}
+            helperText={t('budget.warningThresholdHint')}
+          />
+          <TextField
+            label={t('project.perKmRate')}
+            size="sm"
+            fullWidth
+            inputMode="numeric"
+            autoComplete="off"
+            prefix="₩"
+            suffix="/ km"
+            value={withThousands(values.perKmRate)}
+            onChange={(e) => set('perKmRate', digitsOnly(e.target.value))}
+            error={!!errors.perKmRate}
+            errorMessage={errors.perKmRate}
+            helperText={t('project.perKmRateHint')}
+          />
+          <div>
+            <Select
+              label={t('project.defaultReceiptSize')}
+              size="sm"
+              fullWidth
+              options={[
+                { value: 'normal', label: t('project.receiptSizeNormal') },
+                { value: 'large', label: t('project.receiptSizeLarge') }
+              ]}
+              value={values.receiptSize}
+              onChange={(v) => set('receiptSize', v as ReceiptDisplaySize)}
+            />
+            <p className="mt-1 text-xs text-finance-muted">{t('project.defaultReceiptSizeHint')}</p>
+          </div>
         </div>
-      </div>
 
-      <TextField
-        label={t('project.corporateCardReportTitle')}
-        size="sm"
-        fullWidth
-        autoComplete="off"
-        value={values.ccReportTitle}
-        onChange={(e) => set('ccReportTitle', e.target.value)}
-        placeholder={t('settlement.corporateCardReport')}
-        helperText={t('project.corporateCardReportTitleHint')}
-      />
+        <TextField
+          label={t('project.corporateCardReportTitle')}
+          size="sm"
+          fullWidth
+          autoComplete="off"
+          value={values.ccReportTitle}
+          onChange={(e) => set('ccReportTitle', e.target.value)}
+          placeholder={t('settlement.corporateCardReport')}
+          helperText={t('project.corporateCardReportTitleHint')}
+        />
 
-      <SaveRow dirty={dirty}>
-        <Button
-          shape="pill"
-          type="submit"
-          variant="primary"
-          disabled={!dirty || invalid}
-          loading={updateProject.isPending}
-        >
-          {t('common.save')}
-        </Button>
-      </SaveRow>
+        <SaveRow dirty={dirty}>
+          <Button
+            shape="pill"
+            type="submit"
+            variant="primary"
+            disabled={!dirty || invalid}
+            loading={updateProject.isPending}
+          >
+            {t('common.save')}
+          </Button>
+        </SaveRow>
+      </fieldset>
     </form>
   )
 }

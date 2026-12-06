@@ -142,6 +142,11 @@ export default function SettlementListPage() {
   const payeeLabel = (b: BatchGroup) =>
     b.payees.length === 1 ? b.payees[0] : `${t('settlement.multiPayee')} (${b.payees.length})`
 
+  const reportHref = (id: string) =>
+    committeeFilter === 'all'
+      ? `/admin/settlement/${id}`
+      : `/admin/settlement/${id}?committee=${committeeFilter}`
+
   const committeeLabel = (b: BatchGroup) =>
     b.committees.length === 1 ? t(`committee.${b.committees[0]}Short`) : '-'
 
@@ -270,7 +275,7 @@ export default function SettlementListPage() {
                     </FinanceTable.Td>
                     <FinanceTable.Td align="center">
                       <Link
-                        to={`/admin/settlement/${b.firstId}`}
+                        to={reportHref(b.firstId)}
                         className="text-sm text-finance-primary hover:underline"
                       >
                         {t('settlement.report')}
@@ -305,7 +310,7 @@ export default function SettlementListPage() {
                   aria-label={payeeLabel(b)}
                   className="mt-0.5"
                 />
-                <Link to={`/admin/settlement/${b.firstId}`} className="min-w-0 flex-1">
+                <Link to={reportHref(b.firstId)} className="min-w-0 flex-1">
                   <div className="mb-1 flex items-start justify-between gap-2">
                     <span className="min-w-0 break-words text-sm font-medium text-finance-text">
                       {payeeLabel(b)}

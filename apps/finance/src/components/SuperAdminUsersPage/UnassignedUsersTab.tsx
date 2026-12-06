@@ -30,13 +30,10 @@ export default function UnassignedUsersTab() {
   const [search, setSearch] = useState('')
   const [assignments, setAssignments] = useState<Record<string, Assignment>>({})
 
+  // A closed conference refuses new members (firestore.rules).
   const projectOptions = useMemo(
-    () =>
-      projects.map((p) => ({
-        value: p.id,
-        label: isProjectClosed(p) ? `${p.name} (${t('project.closedBadge')})` : p.name
-      })),
-    [projects, t]
+    () => projects.filter((p) => !isProjectClosed(p)).map((p) => ({ value: p.id, label: p.name })),
+    [projects]
   )
 
   // assignedProjectCount is kept by a server trigger and lags the write, so a
@@ -58,11 +55,15 @@ export default function UnassignedUsersTab() {
   const active = projects.filter((p) => p.isActive && !isProjectClosed(p))
   const fallbackProjectId =
     active.find((p) => p.id === settings?.defaultProjectId)?.id ?? active[0]?.id ?? ''
-  const assignmentFor = (u: AppUser): Assignment =>
-    assignments[u.uid] ?? {
-      projectId: requestedProject(u)?.id ?? fallbackProjectId,
-      role: 'user'
-    }
+  const assignmentFor = (u: AppUser): Assignment => {
+    const requested = requestedProject(u)
+    return (
+      assignments[u.uid] ?? {
+        projectId: requested && !isProjectClosed(requested) ? requested.id : fallbackProjectId,
+        role: 'user'
+      }
+    )
+  }
   const updateAssignment = (u: AppUser, patch: Partial<Assignment>) =>
     setAssignments((prev) => ({ ...prev, [u.uid]: { ...assignmentFor(u), ...patch } }))
 

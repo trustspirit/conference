@@ -36,6 +36,7 @@ import {
 } from '../components/settings/userHelpers'
 import { PROJECT_ROLE_RANK, useAssignableRoleOptions } from '../lib/roleOptions'
 import { roleNameValues } from '../lib/roleNames'
+import { isProjectClosed } from '../lib/projectClosed'
 
 function MemberName({ member, isMe }: { member: ProjectMember; isMe: boolean }) {
   const { t } = useTranslation()
@@ -68,12 +69,14 @@ function MemberName({ member, isMe }: { member: ProjectMember; isMe: boolean }) 
 export function MemberControls({
   member,
   isMe,
+  locked = false,
   onRoleChange,
   onRemove,
   onDeleteAccount
 }: {
   member: ProjectMember
   isMe: boolean
+  locked?: boolean
   onRoleChange: (member: ProjectMember, role: ProjectRole) => void
   onRemove: (member: ProjectMember) => void
   onDeleteAccount?: (member: ProjectMember) => void
@@ -94,7 +97,7 @@ export function MemberControls({
           aria-label={t('role.label')}
           options={roleOptions}
           value={isSystemAdmin ? 'admin' : member.projectRole}
-          disabled={isMe || isSystemAdmin}
+          disabled={isMe || isSystemAdmin || locked}
           onChange={(v) => onRoleChange(member, v as ProjectRole)}
           fullWidth
         />
@@ -111,12 +114,14 @@ export function MemberControls({
             label={t('common.more')}
             size="sm"
             variant="ghost"
-            disabled={isMe}
+            disabled={isMe || (locked && !onDeleteAccount)}
             icon={<MoreIcon />}
           />
         </Menu.Trigger>
         <Menu.Content>
-          <Menu.Item onClick={() => onRemove(member)}>{t('members.remove')}</Menu.Item>
+          <Menu.Item onClick={() => onRemove(member)} disabled={locked}>
+            {t('members.remove')}
+          </Menu.Item>
           {onDeleteAccount && (
             <>
               <Menu.Divider />
@@ -174,6 +179,8 @@ export default function AdminUsersPage() {
     return <Navigate to="/" replace />
   }
   const projectId = currentProject.id
+  // A closed conference refuses member writes (firestore.rules); deleting an account still works.
+  const closed = isProjectClosed(currentProject)
 
   const handleRoleChange = (member: ProjectMember, role: ProjectRole) => {
     if (member.uid === currentUser?.uid) {
@@ -300,6 +307,7 @@ export default function AdminUsersPage() {
                   <MemberControls
                     member={m}
                     isMe={isMe(m)}
+                    locked={closed}
                     onRoleChange={handleRoleChange}
                     onRemove={handleRemove}
                     onDeleteAccount={canDeleteAccounts ? handleDeleteAccount : undefined}
@@ -324,6 +332,7 @@ export default function AdminUsersPage() {
             <MemberControls
               member={m}
               isMe={isMe(m)}
+              locked={closed}
               onRoleChange={handleRoleChange}
               onRemove={handleRemove}
               onDeleteAccount={canDeleteAccounts ? handleDeleteAccount : undefined}
@@ -347,6 +356,9 @@ export default function AdminUsersPage() {
         ]}
       />
 
+      {closed && (
+        <p className="mb-4 text-sm text-finance-muted">{t('project.closedDescription')}</p>
+      )}
       <div className="mb-6">
         <AddMemberPanel project={currentProject} />
       </div>

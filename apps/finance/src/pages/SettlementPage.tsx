@@ -88,10 +88,12 @@ export default function SettlementPage() {
     [allRequests, projectRole]
   )
 
+  // Requests settled or rejected elsewhere drop out of the approved list; ignore their stale ids.
   const selectedRequests = useMemo(
     () => requests.filter((r) => selected.has(r.id)),
     [requests, selected]
   )
+  const selectedIds = useMemo(() => new Set(selectedRequests.map((r) => r.id)), [selectedRequests])
 
   const currentReviewRequest = reviewSnapshot[reviewIndex] as PaymentRequest | undefined
   const { data: currentRequester } = useUser(
@@ -124,7 +126,7 @@ export default function SettlementPage() {
   )
 
   const toggleAll = () => {
-    if (selected.size === requests.length) {
+    if (selectedIds.size === requests.length) {
       setSelected(new Set())
     } else {
       setSelected(new Set(requests.map((r) => r.id)))
@@ -132,7 +134,7 @@ export default function SettlementPage() {
   }
 
   const startReview = () => {
-    if (selected.size === 0) return
+    if (selectedIds.size === 0) return
     setReviewSnapshot([...selectedRequests])
     setReviewIndex(0)
     setReviewedIds(new Set())
@@ -313,6 +315,10 @@ export default function SettlementPage() {
     } catch (error) {
       console.error('Failed to create settlement:', error)
       toast({ variant: 'danger', message: t('settlement.settleFailed') })
+      const { data: fresh } = await refetch()
+      if (fresh && includedRequests.some((r) => !fresh.some((f) => f.id === r.id))) {
+        doBackToSelect()
+      }
     } finally {
       setProcessing(false)
     }
@@ -337,9 +343,9 @@ export default function SettlementPage() {
   }
 
   const selectedSummary =
-    selected.size > 0
+    selectedIds.size > 0
       ? {
-          count: selected.size,
+          count: selectedIds.size,
           payeeCount: new Set(selectedRequests.map(payeeKey)).size,
           amount: formatTotals(
             selectedRequests.reduce((sum, r) => sum + r.totalAmount, 0),
@@ -425,7 +431,7 @@ export default function SettlementPage() {
     <Layout>
       <SettlementSelectTable
         requests={requests}
-        selected={selected}
+        selected={selectedIds}
         loading={loading}
         loadError={loadError && <LoadErrorBanner onRetry={() => refetch()} retrying={isFetching} />}
         budgetUsage={budgetUsage}

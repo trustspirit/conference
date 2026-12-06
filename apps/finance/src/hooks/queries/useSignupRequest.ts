@@ -76,6 +76,7 @@ export function useJoinRequests(projectId: string | undefined) {
       return snap.docs.map((d) => d.data() as AppUser).filter(isAwaitingAssignment)
     },
     staleTime: 60_000,
+    refetchInterval: 60_000,
     enabled: !!projectId
   })
 }

@@ -14,6 +14,7 @@ import { isAwaitingAssignment, matchesUserSearch, userDisplayName } from './user
 import { roleNameValues } from '../../lib/roleNames'
 import ConfirmActionDialog, { type ConfirmAction } from './ConfirmActionDialog'
 import { cn } from '../../lib/cn'
+import { isProjectClosed } from '../../lib/projectClosed'
 
 /** Only super admins see signups that asked for another project (or none): rules refuse project admins. */
 export default function AddMemberPanel({ project }: { project: Project }) {
@@ -21,6 +22,8 @@ export default function AddMemberPanel({ project }: { project: Project }) {
   const { toast } = useToast()
   const { appUser } = useAuth()
   const isSuperAdmin = effectiveSystemRole(appUser) === 'super_admin'
+  // A closed conference refuses new members; only a super admin may still decline a request.
+  const closed = isProjectClosed(project)
   const { data: users = [], isLoading } = useUsers()
   const { data: joinRequestUsers = [], isLoading: joinRequestsLoading } = useJoinRequests(
     project.id
@@ -101,7 +104,7 @@ export default function AddMemberPanel({ project }: { project: Project }) {
     onRoleChange: (role: ProjectRole) => setRoles((prev) => ({ ...prev, [u.uid]: role })),
     onAction: () => handleAdd(u.uid, userDisplayName(u), approving),
     busy: addMember.isPending && addMember.variables?.uid === u.uid,
-    disabled: addMember.isPending && addMember.variables?.uid !== u.uid
+    disabled: closed || (addMember.isPending && addMember.variables?.uid !== u.uid)
   })
 
   return (
@@ -147,6 +150,7 @@ export default function AddMemberPanel({ project }: { project: Project }) {
                 declineLabel={t('members.joinRequestDecline')}
                 onDecline={() => askDecline(u)}
                 {...rowProps(u, true)}
+                declineDisabled={addMember.isPending || (closed && !isSuperAdmin)}
               />
             ))}
           </ul>
@@ -219,6 +223,7 @@ function CandidateRow({
   onAction,
   declineLabel,
   onDecline,
+  declineDisabled = false,
   busy,
   disabled
 }: {
@@ -235,6 +240,7 @@ function CandidateRow({
   onAction: () => void
   declineLabel?: string
   onDecline?: () => void
+  declineDisabled?: boolean
   busy: boolean
   disabled: boolean
 }) {
@@ -264,7 +270,7 @@ function CandidateRow({
             size="sm"
             className="whitespace-nowrap text-finance-danger"
             onClick={onDecline}
-            disabled={busy || disabled}
+            disabled={declineDisabled}
           >
             {declineLabel}
           </Button>

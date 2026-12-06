@@ -52,6 +52,8 @@ function ProjectManagement({ project }: { project: Project }) {
   const projectId = project.id
   const isDefault = projectId === (globalSettings?.defaultProjectId || '')
   const closed = isProjectClosed(project)
+  // A closed conference takes only reopen and delete, but system admins may still flip visibility.
+  const visibilityLocked = closed && !isSystemAdmin
 
   const handleSetDefault = async () => {
     try {
@@ -172,6 +174,9 @@ function ProjectManagement({ project }: { project: Project }) {
             </Button>
           )}
         </div>
+        {closed && (
+          <p className="mb-4 text-sm text-finance-muted">{t('project.closedDescription')}</p>
+        )}
         <ProjectGeneralSettings key={projectId} project={project} />
       </section>
 
@@ -185,8 +190,16 @@ function ProjectManagement({ project }: { project: Project }) {
             value={visibility}
             onChange={handleVisibilityChange}
             options={[
-              { value: 'public', label: t('project.visibilityPublic') },
-              { value: 'hidden', label: t('project.visibilityHidden') }
+              {
+                value: 'public',
+                label: t('project.visibilityPublic'),
+                disabled: visibilityLocked
+              },
+              {
+                value: 'hidden',
+                label: t('project.visibilityHidden'),
+                disabled: visibilityLocked
+              }
             ]}
           />
         </SettingsRow>

@@ -294,6 +294,11 @@ export function useCreateSettlement() {
           type: 'all'
         })
       ])
+    },
+    // A request that left 'approved' fails the transaction; refresh so it drops out of the list.
+    onError: (_error, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['requests', variables.projectId] })
+      queryClient.invalidateQueries({ queryKey: ['settlements', variables.projectId] })
     }
   })
 }

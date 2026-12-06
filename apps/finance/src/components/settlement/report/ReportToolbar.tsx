@@ -5,6 +5,7 @@ import ConfirmDialog from '../../ConfirmDialog'
 import TextLink from '../../TextLink'
 
 interface Props {
+  listHref: string
   showBankBookToggle: boolean
   includeBankBooks: boolean
   onIncludeBankBooksChange: (next: boolean) => void
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export default function ReportToolbar({
+  listHref,
   showBankBookToggle,
   includeBankBooks,
   onIncludeBankBooksChange,
@@ -35,7 +37,7 @@ export default function ReportToolbar({
 
   return (
     <div className="mb-4 flex flex-col gap-3 print:hidden sm:sticky sm:top-14 sm:z-20 sm:flex-row sm:items-center sm:justify-between sm:bg-[var(--finance-bg)] sm:py-3">
-      <TextLink to="/admin/settlements" back>
+      <TextLink to={listHref} back>
         {t('settlement.backToList')}
       </TextLink>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

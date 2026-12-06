@@ -105,7 +105,14 @@ const router = createBrowserRouter([
           </ProtectedRoute>
         )
       },
-      { path: '/no-projects', element: <NoProjectsPage /> },
+      {
+        path: '/no-projects',
+        element: (
+          <ProtectedRoute>
+            <NoProjectsPage />
+          </ProtectedRoute>
+        )
+      },
       {
         path: '/',
         element: (

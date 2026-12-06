@@ -107,6 +107,13 @@ describe('UnassignedUsersTab', () => {
     expect(selectedFor('b')).toBe('cur')
   })
 
+  it('neither offers nor preselects a closed conference, even when requested', () => {
+    state.users = [pending('c', 'c@x.com', 'old')]
+    render(<UnassignedUsersTab />)
+    expect(selectedFor('c')).toBe('def')
+    expect(within(row('c')).queryByRole('option', { name: '지난 대회' })).not.toBeInTheDocument()
+  })
+
   it('assigns to the requested project by default', () => {
     render(<UnassignedUsersTab />)
     fireEvent.click(within(row('a')).getByRole('button', { name: 'superAdmin.assign' }))

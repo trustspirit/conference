@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useToast } from 'trust-ui-react'
 import { useAuth } from '../contexts/AuthContext'
@@ -25,7 +25,7 @@ import { DEFAULT_PER_KM_RATE } from '../components/ItemRow'
 import { isStaff, settlementCommitteeScope } from '../lib/roles'
 import { isProjectClosed } from '../lib/projectClosed'
 import { SettlementRevertBlockedError } from '../lib/settlementRevert'
-import type { PaymentRequest } from '../types'
+import type { Committee, PaymentRequest } from '../types'
 import { useReceiptSizeToggle } from '../hooks/useReceiptSizeToggle'
 import Layout from '../components/Layout'
 import LoadErrorBanner from '../components/LoadErrorBanner'
@@ -42,6 +42,7 @@ import RouteMapGallery from '../components/settlement/report/RouteMapGallery'
 import BankBookCopies from '../components/settlement/report/BankBookCopies'
 
 const NO_REQUESTS: PaymentRequest[] = []
+const COMMITTEES: readonly string[] = ['operations', 'preparation'] satisfies Committee[]
 
 export default function SettlementReportPage() {
   const { t } = useTranslation()
@@ -49,6 +50,15 @@ export default function SettlementReportPage() {
   const navigate = useNavigate()
   const { appUser } = useAuth()
   const { id } = useParams<{ id: string }>()
+  const [searchParams] = useSearchParams()
+  const listCommitteeParam = searchParams.get('committee')
+  // A batch can span both committees; the list's committee filter shows only one side of it.
+  const listCommittee = COMMITTEES.includes(listCommitteeParam ?? '')
+    ? (listCommitteeParam as Committee)
+    : undefined
+  const listHref = listCommittee
+    ? `/admin/settlements?committee=${listCommittee}`
+    : '/admin/settlements'
   const { currentProject } = useProject()
   const role = useProjectRole() ?? 'user'
   const isSuperAdmin = effectiveSystemRole(appUser) === 'super_admin'
@@ -59,8 +69,8 @@ export default function SettlementReportPage() {
 
   const settlementQuery = useSettlement(id)
   const { data: settlement, isLoading } = settlementQuery
-  const committeeScope = settlementCommitteeScope(role)
-  const batchQuery = useSettlementBatch(settlement?.batchId, settlement?.projectId, committeeScope)
+  const committee = settlementCommitteeScope(role) ?? listCommittee
+  const batchQuery = useSettlementBatch(settlement?.batchId, settlement?.projectId, committee)
   const { data: batchSettlements, isLoading: batchLoading } = batchQuery
   const settlements =
     batchSettlements && batchSettlements.length > 0
@@ -106,7 +116,7 @@ export default function SettlementReportPage() {
         projectId: settlement.projectId
       })
       toast({ variant: 'success', message: t('settlement.revertSuccess') })
-      navigate('/admin/settlements')
+      navigate(listHref)
     } catch (err) {
       if (err instanceof SettlementRevertBlockedError) {
         toast({
@@ -186,7 +196,7 @@ export default function SettlementReportPage() {
   if (
     !settlement ||
     (currentProject && settlement.projectId !== currentProject.id) ||
-    (committeeScope && settlement.committee !== committeeScope)
+    (committee && settlement.committee !== committee)
   ) {
     return (
       <Layout>
@@ -219,12 +229,13 @@ export default function SettlementReportPage() {
     <Layout>
       <article className="finance-panel mx-auto max-w-4xl rounded-lg p-3 sm:p-6">
         <ReportToolbar
+          listHref={listHref}
           showBankBookToggle={!isCorporateCard}
           includeBankBooks={includeBankBooks}
           onIncludeBankBooksChange={setIncludeBankBooks}
           exporting={exporting}
           onExportPdf={handleExportPdf}
-          canRevert={isSuperAdmin && !closed}
+          canRevert={isSuperAdmin && !closed && !committee}
           reverting={revertMutation.isPending}
           onRevert={handleRevert}
         />

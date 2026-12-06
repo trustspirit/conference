@@ -33,6 +33,7 @@ import {
 } from '../lib/csvExport'
 import CsvExportDialog from '../components/CsvExportDialog'
 import { formatRequestTotal } from '../lib/currency'
+import { sortWithinRuns } from '../lib/sortWithinRuns'
 import EmptyState from '../components/EmptyState'
 import LoadErrorBanner from '../components/LoadErrorBanner'
 import { BadgeSkeleton, TableSkeleton, TextSkeleton } from '../components/skeletons'
@@ -173,14 +174,14 @@ export default function AdminRequestsPage() {
         return (d as { toDate: () => Date }).toDate().getTime()
       return 0
     }
-    return filtered.slice().sort((a, b) => {
-      const aKey = String((a as unknown as Record<string, unknown>)[sortKey] ?? '')
-      const bKey = String((b as unknown as Record<string, unknown>)[sortKey] ?? '')
-      if (aKey !== bKey) return 0 // already sorted by Firestore
-      return sortDir === 'desc'
-        ? toTime(b.createdAt) - toTime(a.createdAt)
-        : toTime(a.createdAt) - toTime(b.createdAt)
-    })
+    return sortWithinRuns(
+      filtered,
+      (r) => String((r as unknown as Record<string, unknown>)[sortKey] ?? ''),
+      (a, b) =>
+        sortDir === 'desc'
+          ? toTime(b.createdAt) - toTime(a.createdAt)
+          : toTime(a.createdAt) - toTime(b.createdAt)
+    )
   }, [allRequests, filter, role, sortKey, sortDir, resubmittedIds])
 
   const selectedIds = useMemo(
