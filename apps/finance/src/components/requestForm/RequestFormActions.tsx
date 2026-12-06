@@ -29,7 +29,7 @@ export default function RequestFormActions({
       <div
         className={cn(
           typing && 'max-sm:hidden',
-          'fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 border-t border-finance-border bg-finance-panel pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-4 pr-20 pt-3 sm:static sm:border-0 sm:bg-transparent sm:p-0'
+          'finance-form-actions fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 border-t border-finance-border bg-finance-panel pl-4 pr-20 pt-3 sm:static sm:border-0 sm:bg-transparent sm:p-0'
         )}
       >
         <div className="min-w-0">{leading}</div>

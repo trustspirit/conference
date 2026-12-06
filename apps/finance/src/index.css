@@ -273,6 +273,15 @@ input[type='radio'] {
   min-width: 1.75rem;
 }
 
+/* Centres the submit button on the floating chat button (lg icon button, same bottom inset). */
+@media (max-width: 639px) {
+  .finance-form-actions {
+    padding-bottom: calc(
+      max(1rem, env(safe-area-inset-bottom)) + (var(--tui-control-lg) - var(--tui-control-md)) / 2
+    );
+  }
+}
+
 /* Destructive outline: red text and border, so it never reads as a neutral action. */
 .finance-danger-outline {
   --tui-ink: var(--finance-danger);
