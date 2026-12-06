@@ -45,7 +45,7 @@
     "recharts": "^3.8.0",
     "remark-gfm": "^4.0.1",
     "tailwind-merge": "^3.7.3",
-    "trust-ui-react": "^2.3.0"
+    "trust-ui-react": "^2.3.1"
   },
   "devDependencies": {
     "@conference/config": "workspace:*",

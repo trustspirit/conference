@@ -273,12 +273,6 @@ input[type='radio'] {
   min-width: 1.75rem;
 }
 
-/* trust-ui 2.3 SegmentedControl: its indicator ignores the track's 3px padding and 2px gaps, so it drifts off the selected label. */
-[role='radiogroup'] > span[aria-hidden='true']:first-child {
-  inset-inline-start: 3px;
-  width: calc((100% - 6px - (var(--tui-seg-count) - 1) * 2px) / var(--tui-seg-count));
-}
-
 /* Destructive outline: red text and border, so it never reads as a neutral action. */
 .finance-danger-outline {
   --tui-ink: var(--finance-danger);
