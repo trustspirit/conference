@@ -43,7 +43,8 @@ export function aggregateProjectStats(
     // aggregations. When unset (or 0), USD amounts contribute 0.
     const amount = (d.totalAmount as number) || 0
     const amountUsd = (d.totalAmountUsd as number) || 0
-    const effectiveAmount = amount + (usdToKrwRate > 0 ? Math.round(amountUsd * usdToKrwRate) : 0)
+    // Not rounded, like the client's toBudgetKrw: views round once when they format.
+    const effectiveAmount = amount + (usdToKrwRate > 0 ? amountUsd * usdToKrwRate : 0)
     const committee = (d.committee as string) || 'operations'
     const items = (d.items as StatsItem[]) || []
     const date = (d.date as string) || ''
@@ -82,11 +83,7 @@ export function aggregateProjectStats(
       byBudgetCode[code].count++
       const itemCurrency = item.currency || 'KRW'
       const itemEffectiveKrw =
-        itemCurrency === 'USD'
-          ? usdToKrwRate > 0
-            ? Math.round(item.amount * usdToKrwRate)
-            : 0
-          : item.amount
+        itemCurrency === 'USD' ? (usdToKrwRate > 0 ? item.amount * usdToKrwRate : 0) : item.amount
       byBudgetCode[code].amount += itemEffectiveKrw
       if (isApproved) byBudgetCode[code].approvedAmount += itemEffectiveKrw
     }

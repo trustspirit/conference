@@ -1,4 +1,5 @@
 import { firestoreToDate } from '../../lib/utils'
+import { toBudgetKrw } from '../../lib/budgetUsage'
 import type {
   OpsBudgetCategory,
   OpsBudgetInclusion,
@@ -115,7 +116,8 @@ export function effectiveKrwForSnapshot(
   usdToKrwRate: number
 ): number {
   if ((snapshot.currency ?? 'KRW') === 'USD') {
-    return Math.round(snapshot.amountUsd * (usdToKrwRate > 0 ? usdToKrwRate : 0))
+    // Whole won: allocations are redistributed from these, and allocations stay integers.
+    return Math.round(toBudgetKrw(0, snapshot.amountUsd, usdToKrwRate))
   }
   return snapshot.amount
 }

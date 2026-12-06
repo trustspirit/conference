@@ -194,6 +194,11 @@ export default function RequestFormPage() {
     clearErrors('items', 'receipts')
   }
 
+  const handleItemRemove = (index: number) => {
+    removeItem(index)
+    clearErrors('items')
+  }
+
   const handleInlineSignature = useCallback(
     (signature: string) => {
       setInlineSignature(signature)
@@ -390,7 +395,7 @@ export default function RequestFormPage() {
             errors={errors.filter((e) => e.field === 'items')}
             perKmRate={currentProject?.perKmRate}
             onUpdate={handleItemUpdate}
-            onRemove={removeItem}
+            onRemove={handleItemRemove}
             onAdd={addItem}
             onRoutePathChange={setRoutePath}
           />

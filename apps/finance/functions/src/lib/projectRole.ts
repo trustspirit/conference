@@ -17,6 +17,16 @@ export function resolveProjectRole(
   return typeof roles[uid] === 'string' ? (roles[uid] as string) : null
 }
 
+/** Roles that may open the overall budget dashboard (client: ACTION_PERMISSIONS['project.viewDashboard']). */
+export const DASHBOARD_ROLES = [
+  'admin',
+  'finance_prep',
+  'executive',
+  'session_director',
+  'logistic_admin',
+  'approver_prep'
+]
+
 /**
  * Members who act as this project's admins: stored 'admin' roles plus system
  * admins who are members. super_admins are not added — callers handle them.

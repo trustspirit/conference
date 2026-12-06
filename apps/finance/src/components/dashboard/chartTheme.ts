@@ -34,5 +34,5 @@ export function formatCompactAmount(value: number, language: string): string {
       if (value >= size) return `${Number((value / size).toFixed(1))}${suffix}`
     }
   }
-  return value.toLocaleString('en-US')
+  return Math.round(value).toLocaleString('en-US')
 }

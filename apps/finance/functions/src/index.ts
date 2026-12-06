@@ -13,7 +13,7 @@ import { randomUUID } from 'node:crypto'
 import { splitCorporateCard, canSplitRequest, SplitValidationError } from './lib/splitCorporateCard'
 import { canReadStoragePath, isValidUploadTarget } from './lib/storageAccess'
 import { resolvePendingSignupRecipients } from './lib/pendingSignupRecipients'
-import { resolveProjectRole } from './lib/projectRole'
+import { DASHBOARD_ROLES, resolveProjectRole } from './lib/projectRole'
 import {
   approvalMailRoles,
   approverUids,
@@ -1535,11 +1535,13 @@ export const getDashboardStats = onCall(async (request) => {
     db.doc(`users/${callerUid}`).get(),
     db.doc(`projects/${projectId}`).get()
   ])
-  const callerSystemRole = getSystemRole(callerSnap.data())
-  const isSuperAdmin = callerSystemRole === 'super_admin'
-  const isMember = projSnap.data()?.memberRoles?.[callerUid] != null
-  if (!isSuperAdmin && !isMember) {
-    throw new HttpsError('permission-denied', 'Not a member of this conference')
+  const role = resolveProjectRole(
+    getSystemRole(callerSnap.data()),
+    projSnap.data()?.memberRoles,
+    callerUid
+  )
+  if (!role || !DASHBOARD_ROLES.includes(role)) {
+    throw new HttpsError('permission-denied', 'No dashboard access in this conference')
   }
 
   const projectData = projSnap.data() ?? {}

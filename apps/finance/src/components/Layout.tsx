@@ -140,7 +140,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         {isProjectClosed(currentProject) && <ProjectClosedNotice className="mb-4" />}
         {children}
       </main>
-      <FloatingChatButton />
+      {!mobileMenuOpen && <FloatingChatButton />}
     </div>
   )
 }

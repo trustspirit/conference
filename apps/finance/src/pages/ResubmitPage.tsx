@@ -188,6 +188,11 @@ function ResubmitForm({ original }: { original: PaymentRequest }) {
     clearErrors('items', 'receipts')
   }
 
+  const handleItemRemove = (index: number) => {
+    removeItem(index)
+    clearErrors('items')
+  }
+
   const handleInlineSignature = useCallback(
     (signature: string) => {
       setInlineSignature(signature)
@@ -290,7 +295,7 @@ function ResubmitForm({ original }: { original: PaymentRequest }) {
           errors={errors.filter((e) => e.field === 'items')}
           perKmRate={currentProject?.perKmRate}
           onUpdate={handleItemUpdate}
-          onRemove={removeItem}
+          onRemove={handleItemRemove}
           onAdd={addItem}
           onRoutePathChange={setRoutePath}
         />

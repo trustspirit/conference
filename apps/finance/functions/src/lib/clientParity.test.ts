@@ -11,7 +11,9 @@ import {
   canFinalApproveRequest,
   canSeeCommitteeRequests
 } from '../../../src/lib/roles'
+import { ACTION_PERMISSIONS } from '../../../src/lib/permissions'
 import { canSplitRequest } from './splitCorporateCard'
+import { DASHBOARD_ROLES } from './projectRole'
 import { approvalMailRoles } from './notificationRecipients'
 import { aggregateProjectStats, IN_PROGRESS_STATUSES, SPENT_STATUSES } from './projectSummary'
 
@@ -25,6 +27,12 @@ function serverConst(file: string, name: string): unknown {
 
 // The functions build can't import client code, so these pin the copies together.
 describe('client parity', () => {
+  it('dashboard roles match', () => {
+    expect([...DASHBOARD_ROLES].sort()).toEqual(
+      [...ACTION_PERMISSIONS['project.viewDashboard']].sort()
+    )
+  })
+
   it('upload limits match', () => {
     expect(serverConst('index.ts', 'MAX_UPLOAD_BYTES')).toBe(MAX_UPLOAD_BYTES)
     expect(serverConst('index.ts', 'ALLOWED_MIME_TYPES')).toEqual(new Set(ALLOWED_UPLOAD_TYPES))

@@ -36,9 +36,7 @@ function InclusionAmount({
     <span className="text-finance-muted">
       {usd(snapshot.amountUsd)}
       {usdToKrwRate > 0 && (
-        <span className="block text-[11px]">
-          ≈{krw(Math.round(snapshot.amountUsd * usdToKrwRate))}
-        </span>
+        <span className="block text-[11px]">≈{krw(snapshot.amountUsd * usdToKrwRate)}</span>
       )}
     </span>
   )

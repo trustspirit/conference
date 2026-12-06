@@ -100,7 +100,15 @@ export function sortItems(
   copy.sort((a, b) => {
     // 'YYYY-MM-DD' strings sort lexicographically in chronological order.
     if (key === 'date') return a.date.localeCompare(b.date) * mult
-    if (key === 'amountKrw') return (a.amountKrw - b.amountKrw) * mult
+    if (key === 'amountKrw') {
+      // Without a rate a USD-only row has no won amount; keep those after the won rows
+      // in either direction rather than ranking them as ₩0.
+      const aUsdOnly = a.amountKrw === 0 && a.amountUsd > 0
+      const bUsdOnly = b.amountKrw === 0 && b.amountUsd > 0
+      if (aUsdOnly !== bUsdOnly) return aUsdOnly ? 1 : -1
+      if (aUsdOnly) return (a.amountUsd - b.amountUsd) * mult
+      return (a.amountKrw - b.amountKrw) * mult
+    }
     return a.submitterName.localeCompare(b.submitterName) * mult
   })
   return copy

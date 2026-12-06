@@ -255,6 +255,24 @@ describe('sortItems', () => {
     expect(sortItems(rows, 'amountKrw', 'desc').map((x) => x.requestId)).toEqual(['big', 'small'])
   })
 
+  it('keeps unconverted USD-only rows after won rows in both directions', () => {
+    const rows = [
+      r({ requestId: 'usdSmall', amountUsd: 10 }),
+      r({ requestId: 'krw', amountKrw: 500 }),
+      r({ requestId: 'usdBig', amountUsd: 90 })
+    ]
+    expect(sortItems(rows, 'amountKrw', 'desc').map((x) => x.requestId)).toEqual([
+      'krw',
+      'usdBig',
+      'usdSmall'
+    ])
+    expect(sortItems(rows, 'amountKrw', 'asc').map((x) => x.requestId)).toEqual([
+      'krw',
+      'usdSmall',
+      'usdBig'
+    ])
+  })
+
   it('sorts by submitterName locale-aware', () => {
     const rows = [
       r({ requestId: 'b', submitterName: '나' }),

@@ -20,9 +20,12 @@ export function budgetBucket(status: RequestStatus): BudgetBucket | null {
   return null
 }
 
-/** USD converted at the project rate; with no rate (0) USD contributes nothing. */
+/**
+ * USD converted at the project rate; with no rate (0) USD contributes nothing.
+ * Not rounded: sums stay exact and every view rounds once when it formats the amount.
+ */
 export function toBudgetKrw(krw: number, usd: number, usdToKrwRate: number): number {
-  return krw + (usdToKrwRate > 0 ? Math.round(usd * usdToKrwRate) : 0)
+  return krw + (usdToKrwRate > 0 ? usd * usdToKrwRate : 0)
 }
 
 export const DEFAULT_BUDGET_WARNING_THRESHOLD = 85
