@@ -50,7 +50,8 @@ export const ACTION_PERMISSIONS: Record<Action, ProjectRole[]> = {
     'finance_prep',
     'executive',
     'session_director',
-    'logistic_admin'
+    'logistic_admin',
+    'approver_prep'
   ],
   'opsBudget.access': ['admin', 'finance_ops', 'approver_ops', 'session_director'],
   'settlement.read': [
