@@ -10,6 +10,7 @@ import {
   attachRouteMaps,
   buildRequestPayload,
   collectProfileUpdates,
+  discardReceiptUploads,
   uploadReceiptFiles,
   uploadVendorBankBook
 } from './submitRequest'
@@ -54,51 +55,58 @@ export function usePrepareRequest() {
         : original && !isOnlyCarTransport(input.items)
           ? original.receipts
           : []
+    // Only receipts uploaded here are ours to roll back; a resubmission's reused ones are not.
+    const uploadedReceiptPaths = input.files.length > 0 ? receipts.map((r) => r.storagePath) : []
 
-    const { items, failedCount } = await attachRouteMaps(
-      input.items,
-      input.routePaths,
-      values.committee,
-      projectId
-    )
-    if (failedCount > 0) {
-      toast({ variant: 'info', message: t('form.routeMapCaptureFailed', { count: failedCount }) })
-    }
-
-    const vendorBankBook =
-      isVendorRequest && input.vendorBankBookFile
-        ? await uploadVendorBankBook(input.vendorBankBookFile)
-        : { storagePath: original?.vendorBankBookPath, url: original?.vendorBankBookUrl }
-
-    if (!isVendorRequest) {
-      const profileUpdates = await collectProfileUpdates({
-        appUser,
-        values,
-        isCorporateCard,
-        inlineBankBookFile: input.inlineBankBookFile,
-        inlineSignature: input.inlineSignature
-      })
-      if (Object.keys(profileUpdates).length > 0) {
-        await updateAppUser(profileUpdates)
-        queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
+    try {
+      const { items, failedCount } = await attachRouteMaps(
+        input.items,
+        input.routePaths,
+        values.committee,
+        projectId
+      )
+      if (failedCount > 0) {
+        toast({ variant: 'info', message: t('form.routeMapCaptureFailed', { count: failedCount }) })
       }
-    }
 
-    const payload = buildRequestPayload({
-      projectId,
-      values,
-      session: DEFAULT_SESSION,
-      items,
-      receipts,
-      requester: user,
-      appUser,
-      inlineSignature: input.inlineSignature,
-      comments: input.comments,
-      originalRequestId: original?.id ?? null,
-      isVendorRequest,
-      isCorporateCard,
-      vendorBankBook: { path: vendorBankBook.storagePath, url: vendorBankBook.url }
-    })
-    return { payload, items, receipts }
+      const vendorBankBook =
+        isVendorRequest && input.vendorBankBookFile
+          ? await uploadVendorBankBook(input.vendorBankBookFile)
+          : { storagePath: original?.vendorBankBookPath, url: original?.vendorBankBookUrl }
+
+      if (!isVendorRequest) {
+        const profileUpdates = await collectProfileUpdates({
+          appUser,
+          values,
+          isCorporateCard,
+          inlineBankBookFile: input.inlineBankBookFile,
+          inlineSignature: input.inlineSignature
+        })
+        if (Object.keys(profileUpdates).length > 0) {
+          await updateAppUser(profileUpdates)
+          queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
+        }
+      }
+
+      const payload = buildRequestPayload({
+        projectId,
+        values,
+        session: DEFAULT_SESSION,
+        items,
+        receipts,
+        requester: user,
+        appUser,
+        inlineSignature: input.inlineSignature,
+        comments: input.comments,
+        originalRequestId: original?.id ?? null,
+        isVendorRequest,
+        isCorporateCard,
+        vendorBankBook: { path: vendorBankBook.storagePath, url: vendorBankBook.url }
+      })
+      return { payload, items, receipts, uploadedReceiptPaths }
+    } catch (err) {
+      await discardReceiptUploads(uploadedReceiptPaths)
+      throw err
+    }
   }
 }

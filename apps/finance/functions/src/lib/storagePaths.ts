@@ -72,3 +72,22 @@ export function purgeablePathsOf(projectId: string, request: PurgeableRequest): 
 
   return paths
 }
+
+/** 업로드 후 신청서에 붙지 못한 영수증을 업로더가 되돌릴 수 있는 기간. */
+export const RECEIPT_DISCARD_WINDOW_MS = 24 * 60 * 60 * 1000
+
+/** 업로더 본인이 최근 올렸고 아직 본인 신청서가 참조하지 않는 영수증만 지울 수 있다. */
+export function isDiscardableReceipt(
+  file: { path: unknown; uploadedBy: unknown; createdMs: number },
+  uid: string,
+  nowMs: number,
+  referenced: ReadonlySet<string>
+): boolean {
+  return (
+    isSafePath(file.path) &&
+    file.path.startsWith('receipts/') &&
+    file.uploadedBy === uid &&
+    nowMs - file.createdMs < RECEIPT_DISCARD_WINDOW_MS &&
+    !referenced.has(file.path)
+  )
+}

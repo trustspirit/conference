@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { isOwnBankBookPath, routeMapPathsOf, purgeablePathsOf } from './storagePaths'
+import {
+  isDiscardableReceipt,
+  isOwnBankBookPath,
+  routeMapPathsOf,
+  purgeablePathsOf,
+  RECEIPT_DISCARD_WINDOW_MS
+} from './storagePaths'
 
 describe('isOwnBankBookPath', () => {
   it('accepts a file in the caller bankbook folder', () => {
@@ -84,5 +90,39 @@ describe('purgeablePathsOf', () => {
   it('returns nothing for an unusable project id', () => {
     expect(purgeablePathsOf('', { receipts: [{ storagePath: 'receipts//x' }] })).toEqual([])
     expect(purgeablePathsOf('a/b', { receipts: [{ storagePath: 'receipts/a/b/x' }] })).toEqual([])
+  })
+})
+
+describe('isDiscardableReceipt', () => {
+  const now = 1_000_000_000
+  const file = { path: 'receipts/p1/operations/1_a.png', uploadedBy: 'u1', createdMs: now - 1000 }
+
+  it('allows the uploader to discard a recent unattached receipt', () => {
+    expect(isDiscardableReceipt(file, 'u1', now, new Set())).toBe(true)
+  })
+
+  it('refuses another uploader, untagged files, old files and attached receipts', () => {
+    expect(isDiscardableReceipt(file, 'u2', now, new Set())).toBe(false)
+    expect(isDiscardableReceipt({ ...file, uploadedBy: undefined }, 'u1', now, new Set())).toBe(
+      false
+    )
+    expect(
+      isDiscardableReceipt(
+        { ...file, createdMs: now - RECEIPT_DISCARD_WINDOW_MS },
+        'u1',
+        now,
+        new Set()
+      )
+    ).toBe(false)
+    expect(isDiscardableReceipt(file, 'u1', now, new Set([file.path]))).toBe(false)
+  })
+
+  it('refuses paths outside receipts and traversal', () => {
+    expect(isDiscardableReceipt({ ...file, path: 'bankbook/u1/a.png' }, 'u1', now, new Set())).toBe(
+      false
+    )
+    expect(
+      isDiscardableReceipt({ ...file, path: 'receipts/../bankbook/u2/a.png' }, 'u1', now, new Set())
+    ).toBe(false)
   })
 })

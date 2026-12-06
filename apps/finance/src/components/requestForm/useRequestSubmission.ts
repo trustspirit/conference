@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from 'trust-ui-react'
 import type { Receipt, RequestItem } from '../../types'
 import { useCreateRequests } from '../../hooks/queries/useRequests'
+import { discardReceiptUploads } from './submitRequest'
 import {
   hasMixedCurrency,
   splitRequestByCurrency,
@@ -13,6 +14,8 @@ export interface PreparedRequest {
   payload: NewRequest
   items: RequestItem[]
   receipts: Receipt[]
+  /** Receipts uploaded for this submission, rolled back if it never becomes a request. */
+  uploadedReceiptPaths: string[]
 }
 
 /**
@@ -38,8 +41,9 @@ export function useRequestSubmission(onCreated: () => void) {
 
   const submit = async (prepare: () => Promise<PreparedRequest>) => {
     setSubmitting(true)
+    let prepared: PreparedRequest | null = null
     try {
-      const prepared = await prepare()
+      prepared = await prepare()
       if (hasMixedCurrency(prepared.items)) {
         setPendingSplit(prepared)
         setSplitOpen(true)
@@ -48,6 +52,8 @@ export function useRequestSubmission(onCreated: () => void) {
       await createRequests.mutateAsync([prepared.payload])
       onCreated()
     } catch (err) {
+      // A failed prepare already rolled back its own uploads.
+      if (prepared) await discardReceiptUploads(prepared.uploadedReceiptPaths)
       reportFailure(err)
     } finally {
       setSubmitting(false)
@@ -79,7 +85,12 @@ export function useRequestSubmission(onCreated: () => void) {
       receipts: pendingSplit?.receipts ?? [],
       submitting,
       onConfirm: confirmSplit,
-      onCancel: () => setSplitOpen(false)
+      // A new submit uploads again, so the receipts held for the split are let go.
+      onCancel: () => {
+        setSplitOpen(false)
+        if (pendingSplit) void discardReceiptUploads(pendingSplit.uploadedReceiptPaths)
+        setPendingSplit(null)
+      }
     }
   }
 }

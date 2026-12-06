@@ -26,10 +26,25 @@ export async function uploadReceiptFiles(
   )
   // Sequential batches: all receipts in one request can exceed the callable size limit.
   const receipts: Receipt[] = []
-  for (const batch of batchByBase64Length(fileData)) {
-    receipts.push(...(await uploadReceipts({ files: batch, committee, projectId })))
+  try {
+    for (const batch of batchByBase64Length(fileData)) {
+      receipts.push(...(await uploadReceipts({ files: batch, committee, projectId })))
+    }
+  } catch (err) {
+    await discardReceiptUploads(receipts.map((r) => r.storagePath))
+    throw err
   }
   return receipts
+}
+
+/** Best effort: removes receipts this submission uploaded but never attached to a request. */
+export async function discardReceiptUploads(paths: string[]): Promise<void> {
+  if (paths.length === 0) return
+  try {
+    await httpsCallable(functions, 'discardReceiptUploads')({ paths })
+  } catch (err) {
+    console.warn('[discardReceiptUploads] failed', err)
+  }
 }
 
 /**

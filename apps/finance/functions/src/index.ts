@@ -31,7 +31,12 @@ import {
 } from './lib/joinRequestEmail'
 import { newJoinRequest } from './lib/joinRequest'
 import { computeProjectStats, archiveProjectSummary } from './lib/projectSummary'
-import { isOwnBankBookPath, routeMapPathsOf, purgeablePathsOf } from './lib/storagePaths'
+import {
+  isDiscardableReceipt,
+  isOwnBankBookPath,
+  routeMapPathsOf,
+  purgeablePathsOf
+} from './lib/storagePaths'
 import { totalsCorrection } from './lib/requestTotals'
 import { accountDeletionDenial, accountsToPurgeWithProject } from './shared/accountDeletion'
 import {
@@ -149,7 +154,11 @@ async function isReferencedBySettlement(storagePath: string): Promise<boolean> {
   }
 }
 
-async function uploadFileToStorage(file: FileInput, storagePath: string): Promise<UploadResult> {
+async function uploadFileToStorage(
+  file: FileInput,
+  storagePath: string,
+  uploadedBy?: string
+): Promise<UploadResult> {
   if (!file?.data || typeof file.data !== 'string' || !file.data.startsWith('data:')) {
     throw new HttpsError('invalid-argument', 'File data must be a base64 data URI')
   }
@@ -187,7 +196,8 @@ async function uploadFileToStorage(file: FileInput, storagePath: string): Promis
     metadata: {
       contentType: actualMime,
       metadata: {
-        firebaseStorageDownloadTokens: downloadToken
+        firebaseStorageDownloadTokens: downloadToken,
+        ...(uploadedBy ? { uploadedBy } : {})
       }
     }
   })
@@ -219,12 +229,74 @@ export const uploadReceiptsV2 = onCall(async (request) => {
   const target = await assertCanUploadToProject(request.auth.uid, projectId, committee)
 
   const results: UploadResult[] = []
-  for (const file of files) {
-    const safeName = sanitizeFilename(file.name)
-    const storagePath = `receipts/${target.projectId}/${target.committee}/${Date.now()}_${safeName}`
-    results.push(await uploadFileToStorage(file, storagePath))
+  try {
+    for (const file of files) {
+      const safeName = sanitizeFilename(file.name)
+      const storagePath = `receipts/${target.projectId}/${target.committee}/${Date.now()}_${safeName}`
+      results.push(await uploadFileToStorage(file, storagePath, request.auth.uid))
+    }
+  } catch (err) {
+    // One bad file fails the call; don't leave the ones before it behind.
+    await Promise.all(
+      results.map((r) =>
+        bucket
+          .file(r.storagePath)
+          .delete()
+          .catch(() => {})
+      )
+    )
+    throw err
   }
   return results
+})
+
+// 신청서에 붙지 못한 영수증 되돌리기 (업로드 이후 단계가 실패했을 때)
+export const discardReceiptUploads = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Must be logged in')
+  }
+  const uid = request.auth.uid
+  const { paths } = request.data as { paths?: unknown }
+  if (!Array.isArray(paths) || paths.length === 0) return { deleted: 0 }
+  if (paths.length > 100) throw new HttpsError('invalid-argument', 'Too many paths')
+
+  const candidates = [...new Set(paths)].filter(
+    (p): p is string => typeof p === 'string' && p.startsWith('receipts/')
+  )
+  const projectIds = [...new Set(candidates.map((p) => p.split('/')[1]))]
+  const referenced = new Set<string>()
+  for (const projectId of projectIds) {
+    const snap = await admin
+      .firestore()
+      .collection(COLLECTIONS.requests)
+      .where('projectId', '==', projectId)
+      .where('requestedBy.uid', '==', uid)
+      .get()
+    for (const doc of snap.docs) {
+      for (const r of (doc.data().receipts ?? []) as { storagePath?: unknown }[]) {
+        if (typeof r?.storagePath === 'string') referenced.add(r.storagePath)
+      }
+    }
+  }
+
+  const now = Date.now()
+  let deleted = 0
+  await Promise.all(
+    candidates.map(async (path) => {
+      const fileRef = bucket.file(path)
+      const [meta] = await fileRef.getMetadata().catch(() => [null])
+      if (!meta) return
+      const file = {
+        path,
+        uploadedBy: meta.metadata?.uploadedBy,
+        createdMs: Date.parse(String(meta.timeCreated))
+      }
+      if (!isDiscardableReceipt(file, uid, now, referenced)) return
+      await fileRef.delete().catch(() => {})
+      deleted++
+    })
+  )
+  return { deleted }
 })
 
 // 통장사본 업로드
