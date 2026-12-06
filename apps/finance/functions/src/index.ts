@@ -16,6 +16,7 @@ import { resolvePendingSignupRecipients } from './lib/pendingSignupRecipients'
 import { resolveProjectRole } from './lib/projectRole'
 import { ACTION_PERMISSIONS } from './shared/permissions'
 import { COLLECTIONS } from './shared/collections'
+import { handleChat } from './ai/chatHandler'
 import {
   approvalMailRoles,
   approverUids,
@@ -1565,8 +1566,6 @@ export { onProjectMembersWrite } from './onProjectMembersWrite'
 export { onProjectPublicWrite } from './onProjectPublicWrite'
 
 // --- AI Chatbot ---
-// Imported after admin.initializeApp(): promptBuilder opens Firestore at load time.
-import { handleChat } from './ai/chatHandler'
 
 export const aiChat = onCall(
   {

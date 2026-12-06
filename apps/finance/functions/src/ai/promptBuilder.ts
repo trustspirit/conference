@@ -5,10 +5,8 @@ import { AiSettings } from './types'
 import { COLLECTIONS } from '../shared/collections'
 import { ROLE_KEYS, type GuideRole, type RoleKey } from '../shared/roles'
 
-const db = admin.firestore()
-
 export async function getAiSettings(): Promise<AiSettings> {
-  const doc = await db.collection(COLLECTIONS.aiSettings).doc('config').get()
+  const doc = await admin.firestore().collection(COLLECTIONS.aiSettings).doc('config').get()
   if (!doc.exists) {
     throw new Error('AI settings not configured')
   }
@@ -104,7 +102,7 @@ async function getRoleNames(): Promise<RoleNames> {
   if (roleLabelCache && now - roleLabelCache.at < ROLE_LABEL_CACHE_MS) return roleLabelCache.value
   let value: RoleNames = { ko: {}, en: {} }
   try {
-    const snap = await db.collection(COLLECTIONS.config).doc('roleLabels').get()
+    const snap = await admin.firestore().collection(COLLECTIONS.config).doc('roleLabels').get()
     const data = snap.exists ? (snap.data() ?? {}) : {}
     value = { ko: cleanNames(data.ko), en: cleanNames(data.en) }
   } catch (err) {
