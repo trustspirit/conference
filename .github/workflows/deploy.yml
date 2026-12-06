@@ -159,6 +159,8 @@ jobs:
         run: |
           npm ci
           npm test
+          npm run build
+          STORAGE_BUCKET=ci node -e "require('./lib/index.js')"
 
   # ─── Deploy Firestore Rules & Indexes (checkin-ba4b8 project) ────
   deploy-firestore:
