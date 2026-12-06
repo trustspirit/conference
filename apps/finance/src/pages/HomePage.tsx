@@ -228,7 +228,7 @@ function Budget({ totalBudget }: { totalBudget: number }) {
                 total: formatAmount(totalBudget, 'KRW')
               })}
             </p>
-            <UsdExcludedNotice usage={usage} className="mt-3" />
+            <UsdExcludedNotice className="mt-3" />
           </>
         ) : totalBudget > 0 ? (
           <div aria-busy="true">

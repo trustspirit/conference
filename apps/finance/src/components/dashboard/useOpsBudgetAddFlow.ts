@@ -21,6 +21,7 @@ import {
   checkCategoryOverflow,
   groupItemsByCode,
   includedKrwByCategory,
+  includedWithPairs,
   partitionByCategoryMatch,
   pickerItemId,
   remainingPool,
@@ -95,6 +96,11 @@ export function useOpsBudgetAddFlow({ project, currentUser, onSelectionChange }:
   const [createFlow, setCreateFlow] = useState<CreateCategoryFlowState | null>(null)
   const [pendingNewCategory, setPendingNewCategory] = useState<PendingNewCategory | null>(null)
   const [overflowPlan, setOverflowPlan] = useState<OverflowPlan | null>(null)
+  // Categories made earlier in this create pass already own their items, though not yet included.
+  const includedWithResolved = useMemo(
+    () => includedWithPairs(includedByCategory, createFlow?.resolved ?? [], usdToKrwRate),
+    [includedByCategory, createFlow, usdToKrwRate]
+  )
   // A ref, not state: it only carries work between async steps and never affects rendering.
   const deferredRef = useRef<DeferredPhases | null>(null)
 
@@ -192,18 +198,21 @@ export function useOpsBudgetAddFlow({ project, currentUser, onSelectionChange }:
   }
 
   const finalizeOverflowPlan = async (plan: OverflowPlan) => {
-    setOverflowPlan(null)
+    // No modal left, but stay busy so nothing else opens on the pre-save categories.
+    setOverflowPlan({ ...plan, pending: [] })
     try {
       await updateCategories.mutateAsync({
         projectId,
         categories: applyOverflowDeductions(categories, plan.appliedDeductions),
         updatedBy: currentUser
       })
+      onSelectionChange(await submitRaw(plan.pairs))
     } catch (err) {
       toastSaveError(err)
       return
+    } finally {
+      setOverflowPlan(null)
     }
-    onSelectionChange(await submitRaw(plan.pairs))
 
     const deferred = deferredRef.current
     deferredRef.current = null
@@ -357,7 +366,7 @@ export function useOpsBudgetAddFlow({ project, currentUser, onSelectionChange }:
       color: paletteColor(categories.length)
     }
     const cap = effectiveTotalKrw(totalKrw, categories)
-    const check = checkRedistribution(categories, newCategory, cap, includedByCategory)
+    const check = checkRedistribution(categories, newCategory, cap, includedWithResolved)
     if (check.kind === 'noOthers') {
       toast({ variant: 'danger', message: t('dashboard.opsBudget.cannotRedistributeNoOthers') })
       return
@@ -402,7 +411,7 @@ export function useOpsBudgetAddFlow({ project, currentUser, onSelectionChange }:
   return {
     categories,
     usdToKrwRate,
-    includedByCategory,
+    includedWithResolved,
     busy: add.isPending || !!overflowPlan || !!createFlow || !!pendingNewCategory || !!disambig,
     savingCategories: updateCategories.isPending,
     addSelected,

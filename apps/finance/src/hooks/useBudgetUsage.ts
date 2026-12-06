@@ -6,6 +6,7 @@ import { useProjectRole } from './useProjectRole'
 import { queryKeys } from './queries/queryKeys'
 import {
   computeBudgetUsage,
+  excludedUsd,
   IN_PROGRESS_STATUSES,
   SPENT_STATUSES,
   type BudgetUsage
@@ -42,12 +43,10 @@ async function sumRequests(
   }
 }
 
-export function useBudgetUsage(): BudgetUsage | null {
+function useBudgetSums() {
   const { currentProject } = useProject()
   const role = useProjectRole()
   const projectId = currentProject?.id
-  const totalBudget = currentProject?.budgetConfig?.totalBudget || 0
-  const usdToKrwRate = resolveUsdToKrwRate(currentProject)
   // The aggregation spans every request in the project, which the security rules
   // only allow for staff roles. A plain member never sees the banner anyway.
   const canAggregate = role != null && isStaff(role)
@@ -61,9 +60,14 @@ export function useBudgetUsage(): BudgetUsage | null {
       ])
       return { spent, inProgress }
     },
-    enabled: !!projectId && totalBudget > 0 && canAggregate
+    enabled: !!projectId && canAggregate
   })
+  return { sums, currentProject, usdToKrwRate: resolveUsdToKrwRate(currentProject) }
+}
 
+export function useBudgetUsage(): BudgetUsage | null {
+  const { sums, currentProject, usdToKrwRate } = useBudgetSums()
+  const totalBudget = currentProject?.budgetConfig?.totalBudget || 0
   // null until loaded, so nothing shows 0% in the meantime.
   if (!sums) return null
   return computeBudgetUsage({
@@ -72,4 +76,9 @@ export function useBudgetUsage(): BudgetUsage | null {
     totalBudget,
     warningThreshold: currentProject?.budgetWarningThreshold
   })
+}
+
+export function useExcludedUsd(): number {
+  const { sums, usdToKrwRate } = useBudgetSums()
+  return sums ? excludedUsd(sums.spent, sums.inProgress, usdToKrwRate) : 0
 }

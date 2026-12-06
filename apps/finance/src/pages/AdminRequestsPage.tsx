@@ -143,7 +143,10 @@ export default function AdminRequestsPage() {
     corporateCardOnly,
     !fullFetch
   )
-  const full = useAllRequests(currentProject?.id, firestoreStatus, firestoreCommittee, fullFetch)
+  // Only open requests can be anyone's turn.
+  const fullStatus: typeof firestoreStatus =
+    myTurnOnly && !firestoreStatus ? ['pending', 'reviewed'] : firestoreStatus
+  const full = useAllRequests(currentProject?.id, fullStatus, firestoreCommittee, fullFetch)
   const { data, error, refetch, isLoading, isFetching } = fullFetch ? full : paged
   const { isFetchNextPageError, isFetchingNextPage, fetchNextPage } = paged
   const hasNextPage = !fullFetch && paged.hasNextPage

@@ -69,7 +69,10 @@ vi.mock('../hooks/queries/useSignupRequest', () => ({
     return { data: state.joins, isLoading: false }
   }
 }))
-vi.mock('../hooks/useBudgetUsage', () => ({ useBudgetUsage: () => state.budget }))
+vi.mock('../hooks/useBudgetUsage', () => ({
+  useBudgetUsage: () => state.budget,
+  useExcludedUsd: () => 0
+}))
 
 const usage = (spentAmount: number, percent: number): BudgetUsage => ({
   spentAmount,
@@ -78,8 +81,7 @@ const usage = (spentAmount: number, percent: number): BudgetUsage => ({
   committedPercent: percent,
   warningThreshold: 85,
   warning: false,
-  exceeded: false,
-  excludedUsd: 0
+  exceeded: false
 })
 
 const completeUser = {

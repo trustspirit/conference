@@ -12,7 +12,7 @@ import type { OpsBudgetAddFlow } from './useOpsBudgetAddFlow'
 /** Renders whichever step of the add pipeline is active (at most one). */
 export default function OpsBudgetPickerModals({ flow }: { flow: OpsBudgetAddFlow }) {
   const { t } = useTranslation()
-  const { categories, usdToKrwRate, includedByCategory } = flow
+  const { categories, usdToKrwRate, includedWithResolved } = flow
 
   const overflow = flow.overflow.current
   if (overflow) {
@@ -52,7 +52,7 @@ export default function OpsBudgetPickerModals({ flow }: { flow: OpsBudgetAddFlow
       categories,
       draft,
       pendingCategory.effectiveTotalKrw,
-      includedByCategory
+      includedWithResolved
     )
     return (
       <OpsBudgetRedistributeModal

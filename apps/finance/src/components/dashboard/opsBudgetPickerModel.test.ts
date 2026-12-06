@@ -9,7 +9,8 @@ import {
   groupItemsByCode,
   partitionByCategoryMatch,
   remainingPool,
-  ALL_SESSIONS
+  ALL_SESSIONS,
+  includedWithPairs
 } from './opsBudgetPickerModel'
 
 const item = (
@@ -89,6 +90,16 @@ describe('groupItemsByCode', () => {
     ])
     expect([...grouped.keys()]).toEqual([1, 2])
     expect(grouped.get(1)?.map((i) => i.requestId)).toEqual(['a', 'c'])
+  })
+})
+
+describe('includedWithPairs', () => {
+  it('adds pending items to what is already included, skipping USD without a rate', () => {
+    const pairs = [
+      { item: item('r1', { amount: 300 }), categoryId: 'a' },
+      { item: item('r2', { currency: 'USD', amount: 0, amountUsd: 50 }), categoryId: 'b' }
+    ]
+    expect(includedWithPairs(new Map([['a', 100]]), pairs, 0)).toEqual(new Map([['a', 400]]))
   })
 })
 

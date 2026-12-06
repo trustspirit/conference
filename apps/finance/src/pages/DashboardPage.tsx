@@ -127,7 +127,7 @@ function OverviewTab() {
           pendingAmount={inProgressAmount}
           requests={gaugeRequests}
         />
-        <UsdExcludedNotice usage={budgetUsage} linkToSettings={false} className="mt-2" />
+        <UsdExcludedNotice linkToSettings={false} className="mt-2" />
         {canEditBudget && (
           <TextLink className="mt-2" onClick={goToBudgetSettings}>
             {t('dashboard.goToBudgetSettings')}

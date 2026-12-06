@@ -131,6 +131,20 @@ export function includedKrwByCategory(
   return m
 }
 
+/** Included spend once `pairs` are added; items with no KRW weight add nothing. */
+export function includedWithPairs(
+  includedByCategory: ReadonlyMap<string, number>,
+  pairs: ResolvedPair[],
+  usdToKrwRate: number
+): Map<string, number> {
+  const m = new Map(includedByCategory)
+  for (const { item, categoryId } of pairs) {
+    const eff = effectiveKrwForSnapshot(item.snapshot, usdToKrwRate)
+    if (eff > 0) m.set(categoryId, (m.get(categoryId) ?? 0) + eff)
+  }
+  return m
+}
+
 /**
  * Checks whether adding `pairs` would push any category past its allocation. Items
  * with no KRW weight (USD without a rate) never count toward the cap. Overflows can
@@ -143,14 +157,12 @@ export function checkCategoryOverflow(
   includedByCategory: Map<string, number>,
   usdToKrwRate: number
 ): OverflowCheck {
-  const afterBatch = new Map(includedByCategory)
-  const receiving = new Set<string>()
-  for (const { item, categoryId } of pairs) {
-    const eff = effectiveKrwForSnapshot(item.snapshot, usdToKrwRate)
-    if (eff === 0) continue
-    receiving.add(categoryId)
-    afterBatch.set(categoryId, (afterBatch.get(categoryId) ?? 0) + eff)
-  }
+  const afterBatch = includedWithPairs(includedByCategory, pairs, usdToKrwRate)
+  const receiving = new Set(
+    pairs
+      .filter(({ item }) => effectiveKrwForSnapshot(item.snapshot, usdToKrwRate) > 0)
+      .map((p) => p.categoryId)
+  )
 
   const overflowing = categories.filter(
     (c) => receiving.has(c.id) && (afterBatch.get(c.id) ?? 0) > c.allocatedKrw

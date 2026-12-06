@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { budgetBucket, computeBudgetUsage } from './budgetUsage'
+import { budgetBucket, computeBudgetUsage, excludedUsd } from './budgetUsage'
 
 const none = { krw: 0, usd: 0 }
 
@@ -42,8 +42,7 @@ describe('computeBudgetUsage', () => {
       committedPercent: 90,
       warningThreshold: 85,
       exceeded: false,
-      warning: true,
-      excludedUsd: 0
+      warning: true
     })
   })
 
@@ -54,13 +53,10 @@ describe('computeBudgetUsage', () => {
   })
 
   it('reports spent + in-progress USD as excluded only without a rate', () => {
-    const args = {
-      spent: { krw: 0, usd: 400 },
-      inProgress: { krw: 0, usd: 100.5 },
-      totalBudget: 1_000_000
-    }
-    expect(computeBudgetUsage({ ...args, usdToKrwRate: 0 })?.excludedUsd).toBe(500.5)
-    expect(computeBudgetUsage({ ...args, usdToKrwRate: 1400 })?.excludedUsd).toBe(0)
+    const spent = { krw: 0, usd: 400 }
+    const inProgress = { krw: 0, usd: 100.5 }
+    expect(excludedUsd(spent, inProgress, 0)).toBe(500.5)
+    expect(excludedUsd(spent, inProgress, 1400)).toBe(0)
   })
 
   it('judges warning and exceeded on amounts, not the rounded percent', () => {
