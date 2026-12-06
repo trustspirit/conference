@@ -415,8 +415,11 @@ service cloud.firestore {
         && (!('en' in request.resource.data) || validRoleNames(request.resource.data.en));
     }
     match /settlements/{docId} {
+      // Committee approvers read only their own committee's settlements.
       allow read: if request.auth != null
-        && hasProjectRole(resource.data.projectId, ['admin', 'finance_prep', 'executive', 'session_director', 'logistic_admin', 'approver_ops', 'approver_prep']);
+        && (hasProjectRole(resource.data.projectId, ['admin', 'finance_prep', 'executive', 'session_director', 'logistic_admin'])
+          || (resource.data.committee == 'operations' && hasProjectRole(resource.data.projectId, ['approver_ops']))
+          || (resource.data.committee == 'preparation' && hasProjectRole(resource.data.projectId, ['approver_prep'])));
       allow create: if request.auth != null
         && projectOpen(request.resource.data.projectId)
         && hasProjectRole(request.resource.data.projectId, ['admin', 'finance_prep'])

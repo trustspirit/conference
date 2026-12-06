@@ -891,3 +891,41 @@ describe('firestore.rules — settlement status', () => {
     await assertSucceeds(updateDoc(ref, { status: 'approved', settlementId: deleteField() }))
   })
 })
+
+describe('firestore.rules — settlement read scope', () => {
+  beforeEach(async () => {
+    await seed(env, async (db) => {
+      await setDoc(doc(db, 'users/ops'), { systemRole: 'member' })
+      await setDoc(doc(db, 'users/exec'), { systemRole: 'member' })
+      await setDoc(doc(db, 'projects/p1'), {
+        memberRoles: { ops: 'approver_ops', exec: 'executive' }
+      })
+      await setDoc(doc(db, 'settlements/sOps'), { projectId: 'p1', committee: 'operations' })
+      await setDoc(doc(db, 'settlements/sPrep'), { projectId: 'p1', committee: 'preparation' })
+    })
+  })
+
+  it('a committee approver reads only their committee', async () => {
+    const db = env.authenticatedContext('ops').firestore()
+    await assertSucceeds(getDoc(doc(db, 'settlements/sOps')))
+    await assertFails(getDoc(doc(db, 'settlements/sPrep')))
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(db, 'settlements'),
+          where('projectId', '==', 'p1'),
+          where('committee', '==', 'operations')
+        )
+      )
+    )
+    await assertFails(getDocs(query(collection(db, 'settlements'), where('projectId', '==', 'p1'))))
+  })
+
+  it('the executive reads every committee', async () => {
+    const db = env.authenticatedContext('exec').firestore()
+    await assertSucceeds(getDoc(doc(db, 'settlements/sPrep')))
+    await assertSucceeds(
+      getDocs(query(collection(db, 'settlements'), where('projectId', '==', 'p1')))
+    )
+  })
+})
